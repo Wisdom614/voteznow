@@ -22,15 +22,7 @@ export async function AuthShell({
 
   return (
     <main className="auth-page">
-      <section
-        className="auth-story"
-        style={{
-          backgroundColor: '#101827',
-          backgroundImage:
-            'linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-        }}
-      >
+      <section className="auth-story">
         <Link className="auth-back" href="/">
           <ArrowLeft size={16} /> {t('backToVotezNow')}
         </Link>
@@ -44,42 +36,10 @@ export async function AuthShell({
           <p>{storyDescription}</p>
         </div>
 
-        <ul
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            margin: '52px 0 0',
-            padding: '22px 0 0',
-            borderTop: '1px solid rgba(255,255,255,0.14)',
-            listStyle: 'none',
-            display: 'grid',
-            gap: 12,
-            maxWidth: 360,
-          }}
-        >
+        <ul className="auth-story-highlights">
           {highlights.map((item) => (
-            <li
-              key={item}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontSize: 13.5,
-                color: '#cbd5e1',
-              }}
-            >
-              <span
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: '50%',
-                  background: 'rgba(32, 201, 166, 0.16)',
-                  color: '#5eead4',
-                  display: 'grid',
-                  placeItems: 'center',
-                  flex: 'none',
-                }}
-              >
+            <li key={item}>
+              <span className="auth-story-check">
                 <Check size={13} />
               </span>
               {item}
@@ -89,10 +49,18 @@ export async function AuthShell({
       </section>
 
       <section className="auth-form-side">
+        <div className="auth-mobile-bar">
+          <Link className="auth-mobile-back" href="/" aria-label={t('backToVotezNow')}>
+            <ArrowLeft size={16} />
+          </Link>
+          <Logo />
+          <LanguageSwitcher variant="light" mode="dropdown" align="right" />
+        </div>
+
         <div className="auth-form-wrap">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div className="auth-desktop-brand">
             <Logo />
-            <LanguageSwitcher variant="light" />
+            <LanguageSwitcher variant="light" mode="dropdown" align="right" />
           </div>
           {heading}
           {children}
