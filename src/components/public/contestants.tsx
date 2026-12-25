@@ -1,11 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { Search, Trophy, ArrowRight } from 'lucide-react';
+import { ArrowRight, Check, Search, Share2, Trophy, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { formatNumber } from '@/lib/i18n/locale';
 import type { PublicContestant } from '@/lib/services/public-data';
+
+function initialsOf(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
 
 export function ContestantCard({
   contestant,
@@ -19,31 +29,89 @@ export function ContestantCard({
   const locale = useLocale();
   const tCommon = useTranslations('common');
   const tPub = useTranslations('publicPages');
+  const [copied, setCopied] = useState(false);
+
+  const profileHref = `/events/${eventSlug}/contestants/${contestant.slug}`;
+  const voteHref = `/vote/${contestant.id}`;
+  const metaParts = [
+    contestant.category?.trim() || tPub('contestantCardLabel', { number: contestant.number }),
+    contestant.city?.trim() || null,
+  ].filter(Boolean);
+
+  async function handleQuickShare() {
+    if (typeof window === 'undefined') return;
+    const absoluteUrl = `${window.location.origin}${profileHref}`;
+    const shareText = tPub('shareText', {
+      name: contestant.name,
+      number: contestant.number,
+    });
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: contestant.name,
+          text: shareText,
+          url: absoluteUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+
+    const ok = await copyTextReliable(absoluteUrl);
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    }
+  }
 
   return (
     <article className="contestant-card">
       <div className="contestant-photo" style={{ background: contestant.color }}>
-        <span>#{contestant.number}</span>
-        {contestant.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={contestant.photoUrl} alt={contestant.name} className="contestant-photo-img" />
-        ) : (
-          <div>
-            {contestant.name
-              .split(' ')
-              .map((x) => x[0])
-              .join('')}
-          </div>
-        )}
+        <span className="contestant-num">#{contestant.number}</span>
+
+        <button
+          type="button"
+          className={`contestant-share-btn${copied ? ' copied' : ''}`}
+          aria-label={tPub('shareContestant', { name: contestant.name })}
+          title={copied ? tCommon('linkCopied') : tPub('shareContestant', { name: contestant.name })}
+          onClick={handleQuickShare}
+        >
+          {copied ? <Check size={15} /> : <Share2 size={15} />}
+        </button>
+
+        <Link
+          href={profileHref}
+          className="contestant-photo-link"
+          aria-label={contestant.name}
+        >
+          {contestant.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={contestant.photoUrl}
+              alt={contestant.name}
+              className="contestant-photo-img"
+            />
+          ) : (
+            <div className="contestant-monogram" aria-hidden="true">
+              {initialsOf(contestant.name)}
+            </div>
+          )}
+        </Link>
+
         {resultsVisible && contestant.rank !== null && contestant.rank <= 3 && (
           <small>
             <Trophy size={12} /> #{contestant.rank}
           </small>
         )}
       </div>
+
       <div className="contestant-info">
-        <p>{tPub('contestantCardLabel', { number: contestant.number })}</p>
-        <h3>{contestant.name}</h3>
+        <p>{metaParts.join(' · ')}</p>
+        <h3>
+          <Link href={profileHref}>{contestant.name}</Link>
+        </h3>
         <span>
           {resultsVisible && contestant.votes !== null
             ? `${formatNumber(contestant.votes, locale)} ${
@@ -51,11 +119,9 @@ export function ContestantCard({
               }`
             : tCommon('resultsHidden')}
         </span>
-        <div>
-          <Link href={`/events/${eventSlug}/contestants/${contestant.slug}`}>
-            {tCommon('profile')}
-          </Link>
-          <Link className="card-vote" href={`/vote/${contestant.id}`}>
+        <div className="contestant-actions">
+          <Link href={profileHref}>{tCommon('profile')}</Link>
+          <Link className="card-vote" href={voteHref}>
             {tCommon('vote')} <ArrowRight size={14} />
           </Link>
         </div>
@@ -77,16 +143,22 @@ export function ContestantDirectory({
   const allKey = '__ALL__';
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(allKey);
-  const categories = [allKey, ...Array.from(new Set(contestants.map((x) => x.category)))];
-  const filtered = useMemo(
-    () =>
-      contestants.filter(
-        (x) =>
-          (category === allKey || x.category === category) &&
-          x.name.toLowerCase().includes(search.toLowerCase()),
-      ),
-    [search, category, contestants],
+  const categories = useMemo(
+    () => [allKey, ...Array.from(new Set(contestants.map((x) => x.category).filter(Boolean)))],
+    [contestants],
   );
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase().replace(/^#/, '');
+    return contestants.filter((item) => {
+      if (category !== allKey && item.category !== category) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.number.toLowerCase().includes(q) ||
+        (item.city ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [search, category, contestants]);
 
   return (
     <>
@@ -94,23 +166,36 @@ export function ContestantDirectory({
         <label>
           <Search size={18} />
           <input
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={tPub('searchContestant')}
           />
-        </label>
-        <div className="filter-row">
-          {categories.map((x) => (
+          {search && (
             <button
-              className={category === x ? 'active' : ''}
-              onClick={() => setCategory(x)}
-              key={x}
               type="button"
+              className="directory-clear-btn"
+              aria-label={tPub('clearSearch')}
+              onClick={() => setSearch('')}
             >
-              {x === allKey ? tPub('allCategories') : x}
+              <X size={15} />
             </button>
-          ))}
-        </div>
+          )}
+        </label>
+        {categories.length > 2 && (
+          <div className="filter-row">
+            {categories.map((x) => (
+              <button
+                className={category === x ? 'active' : ''}
+                onClick={() => setCategory(x)}
+                key={x}
+                type="button"
+              >
+                {x === allKey ? tPub('allCategories') : x}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {filtered.length ? (
         <div className="contestant-grid">

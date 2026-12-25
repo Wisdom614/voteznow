@@ -983,7 +983,7 @@
   color: var(--tpl-btn-ink);
 }
 
-/* Contestant Cards */
+/* Contestant Cards — Editorial 4:5 Portraits & Quick Share */
 .tpl-scope .contestant-card {
   border-color: var(--tpl-border);
   border-radius: var(--tpl-card-radius);
@@ -992,37 +992,222 @@
   transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
 }
 
+.tpl-scope .contestant-photo {
+  aspect-ratio: 4 / 5;
+  height: auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.tpl-scope .contestant-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 12, 20, 0.22) 0%,
+    transparent 28%,
+    transparent 68%,
+    rgba(8, 12, 20, 0.42) 100%
+  );
+}
+
+.tpl-scope .contestant-photo-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.tpl-scope .contestant-monogram {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: var(--tpl-font-display);
+  font-size: 62px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  color: rgba(255, 255, 255, 0.82);
+  background: radial-gradient(
+    circle at 32% 24%,
+    rgba(255, 255, 255, 0.22),
+    transparent 58%
+  );
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+
+.tpl-scope .contestant-photo > span,
+.tpl-scope .contestant-photo > small {
+  z-index: 3;
+}
+
+.tpl-scope .contestant-share-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(10, 14, 24, 0.56);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.tpl-scope .contestant-share-btn:hover {
+  transform: scale(1.06);
+  background: rgba(10, 14, 24, 0.82);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.tpl-scope .contestant-share-btn.copied {
+  background: #0e8a73;
+  border-color: #20c9a6;
+  color: #ffffff;
+}
+
+.tpl-scope .contestant-share-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .tpl-scope .contestant-photo-img {
-  transition: transform 0.45s ease;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tpl-scope .contestant-card:hover .contestant-photo-img {
   transform: scale(1.045);
 }
 
+.tpl-scope .contestant-info {
+  padding: 16px 16px 18px;
+}
+
 .tpl-scope .contestant-info p {
   color: var(--tpl-muted-ink);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tpl-scope .contestant-info h3 {
   font-family: var(--tpl-font-display);
   color: var(--tpl-card-ink);
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tpl-scope .contestant-info h3 a {
+  border: 0;
+  padding: 0;
+  text-align: inherit;
+  flex: initial;
+  font: inherit;
+  color: inherit;
+}
+
+.tpl-scope .contestant-info h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .tpl-scope .contestant-info > span {
   color: var(--tpl-muted-ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.tpl-scope .contestant-info a {
+.tpl-scope .contestant-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.tpl-scope .contestant-actions a {
   border-color: var(--tpl-border);
   color: var(--tpl-card-ink);
-  transition: transform 0.18s ease, background-color 0.18s ease;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.tpl-scope .contestant-actions a:hover {
+  opacity: 0.92;
 }
 
 .tpl-scope .contestant-info .card-vote {
   background: var(--tpl-btn-bg);
   border-color: var(--tpl-btn-bg);
   color: var(--tpl-btn-ink);
+}
+
+.tpl-scope .directory-clear-btn {
+  border: 0;
+  background: transparent;
+  color: var(--tpl-muted-ink);
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.tpl-scope .directory-clear-btn:hover {
+  color: var(--tpl-card-ink);
+  background: var(--tpl-soft);
+}
+
+.tpl-scope .tpl-preview-card-wrap .contestant-photo {
+  aspect-ratio: auto;
+  height: 150px;
+}
+
+.tpl-scope [class*='miniNomineeCard'] .contestant-photo {
+  aspect-ratio: auto;
+  height: 112px;
+}
+
+.tpl-scope[data-template='campus'] .contestant-share-btn {
+  background: #fff9ec;
+  color: #111111;
+  border: 2px solid #111111;
+  border-radius: 8px;
+}
+
+.tpl-scope[data-template='campus'] .contestant-share-btn.copied {
+  background: #fbbf24;
+  color: #111111;
+  border-color: #111111;
+}
+
+.tpl-scope[data-template='prestige'] .contestant-share-btn {
+  border-radius: 2px;
+  border-color: rgba(201, 162, 82, 0.55);
+}
+
+.tpl-scope[data-template='spotlight'] .contestant-share-btn {
+  border-color: rgba(192, 132, 252, 0.5);
+  background: rgba(15, 9, 34, 0.72);
 }
 
 /* Royal Cards — Gallery Mat & Arched Portraits */
