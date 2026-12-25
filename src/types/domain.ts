@@ -4,6 +4,7 @@ export type ResultVisibility = 'live' | 'hidden';
 export type OrganizerCommercialModel = 'fixed_subscription' | 'revenue_share';
 export type EventTemplateKey = 'royal' | 'spotlight' | 'champion' | 'campus' | 'prestige';
 export type EventLogoMode = 'letter' | 'image';
+export type EventDefaultLanguage = 'auto' | 'en' | 'fr';
 export type EventStatus = 'draft' | 'active' | 'completed';
 
 export interface Competition {
@@ -49,6 +50,7 @@ export interface EventDocument {
   logoMode?: EventLogoMode;
   logoUrl?: string | null;
   logoLetters?: string | null;
+  defaultLanguage?: EventDefaultLanguage;
   supportEmail?: string | null;
   supportPhone?: string | null;
   heroKicker?: string | null;

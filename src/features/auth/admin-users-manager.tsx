@@ -1,16 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { UserProfile, UserRole } from '@/types/domain';
 import styles from '@/app/(admin)/admin/admin-page.module.css';
 
 const ROLE_OPTIONS: UserRole[] = ['voter', 'contestant', 'organizer', 'super_admin'];
-const ROLE_LABELS: Record<UserRole, string> = {
-  voter: 'Voter',
-  contestant: 'Contestant',
-  organizer: 'Organizer',
-  super_admin: 'Super admin',
-};
 
 export function AdminUsersManager({
   initialUsers,
@@ -19,10 +14,19 @@ export function AdminUsersManager({
   initialUsers: UserProfile[];
   currentUid: string;
 }) {
+  const t = useTranslations('admin');
+  const tCommon = useTranslations('common');
   const [users, setUsers] = useState<UserProfile[]>(initialUsers);
   const [filter, setFilter] = useState<'all' | UserRole>('all');
   const [savingUid, setSavingUid] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const roleLabels: Record<UserRole, string> = {
+    voter: t('roleVoter'),
+    contestant: t('roleContestant'),
+    organizer: t('roleOrganizer'),
+    super_admin: t('roleSuperAdmin'),
+  };
 
   const organizersCount = users.filter((u) => u.role === 'organizer').length;
   const contestantsCount = users.filter((u) => u.role === 'contestant').length;
@@ -52,7 +56,7 @@ export function AdminUsersManager({
       );
       setFeedback({
         kind: 'ok',
-        text: `Updated ${payload.user.email ?? uid} to ${ROLE_LABELS[nextRole]}.`,
+        text: `${payload.user.email ?? uid} → ${roleLabels[nextRole]}`,
       });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while updating user role.' });
@@ -65,14 +69,11 @@ export function AdminUsersManager({
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">IDENTITY &amp; ACCESS</p>
+          <p className="overline">{t('identityOverline')}</p>
           <h1>
-            User <em>controls.</em>
+            {t('usersLead')} <em>{t('usersEm')}</em>
           </h1>
-          <p>
-            Manage live VotezNow accounts and assign roles across voters, contestants, organisers,
-            and platform admins.
-          </p>
+          <p>{t('usersDesc')}</p>
         </div>
       </header>
 
@@ -89,21 +90,21 @@ export function AdminUsersManager({
       <section className={styles.stats}>
         <article>
           <b>{users.length}</b>
-          <span>Registered users</span>
+          <span>{t('registeredUsers')}</span>
         </article>
         <article>
           <b>{organizersCount}</b>
-          <span>Organisers</span>
+          <span>{t('organisers')}</span>
         </article>
         <article>
           <b>{contestantsCount}</b>
-          <span>Contestants</span>
+          <span>{t('contestants')}</span>
         </article>
       </section>
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>All accounts</h2>
+          <h2>{t('allAccounts')}</h2>
           <div className={styles.filterGroup}>
             {(['all', ...ROLE_OPTIONS] as const).map((item) => (
               <button
@@ -112,7 +113,7 @@ export function AdminUsersManager({
                 className={`${styles.filter} ${filter === item ? styles.filterActive : ''}`}
                 onClick={() => setFilter(item)}
               >
-                {item === 'all' ? 'All roles' : ROLE_LABELS[item]}
+                {item === 'all' ? t('allRoles') : roleLabels[item]}
               </button>
             ))}
           </div>
@@ -120,15 +121,15 @@ export function AdminUsersManager({
 
         {filtered.length === 0 ? (
           <p style={{ fontSize: 13, color: '#718091', margin: '12px 0' }}>
-            No accounts match this filter yet.
+            {t('noFilteredUsers')}
           </p>
         ) : (
           filtered.map((user) => (
             <div className={styles.row} key={user.uid}>
               <div>
                 <b>
-                  {user.displayName || user.email || 'Unnamed user'}
-                  {user.uid === currentUid ? ' (you)' : ''}
+                  {user.displayName || user.email || 'User'}
+                  {user.uid === currentUid ? tCommon('youSuffix') : ''}
                 </b>
                 <small>{user.email ?? user.uid}</small>
               </div>
@@ -137,17 +138,17 @@ export function AdminUsersManager({
                 className={styles.select}
                 value={user.role}
                 disabled={savingUid === user.uid}
-                aria-label={`Role for ${user.email ?? user.uid}`}
+                aria-label={user.email ?? user.uid}
                 onChange={(e) => handleRoleChange(user.uid, e.target.value as UserRole)}
               >
                 {ROLE_OPTIONS.map((role) => (
                   <option key={role} value={role}>
-                    {ROLE_LABELS[role]}
+                    {roleLabels[role]}
                   </option>
                 ))}
               </select>
               <span className={user.role === 'super_admin' ? styles.pending : ''}>
-                {savingUid === user.uid ? 'Saving…' : ROLE_LABELS[user.role]}
+                {savingUid === user.uid ? tCommon('saving') : roleLabels[user.role]}
               </span>
             </div>
           ))

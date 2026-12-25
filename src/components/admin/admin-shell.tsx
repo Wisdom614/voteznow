@@ -13,19 +13,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { SessionUser } from '@/lib/auth/session';
+import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
 import styles from './admin-shell.module.css';
-
-const navigation = [
-  { href: '/admin/dashboard', label: 'Command center', short: 'Command', icon: LayoutDashboard },
-  { href: '/admin/competitions', label: 'Competitions', short: 'Events', icon: Trophy },
-  { href: '/admin/finance', label: 'Finance & payouts', short: 'Finance', icon: CreditCard },
-  { href: '/admin/users', label: 'Users & roles', short: 'Users', icon: Users },
-  { href: '/admin/analytics', label: 'Platform analytics', short: 'Stats', icon: BarChart3 },
-];
 
 function userInitials(user: SessionUser): string {
   const source = user.displayName?.trim() || user.email || 'SA';
@@ -34,10 +28,19 @@ function userInitials(user: SessionUser): string {
 }
 
 function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useTranslations('admin');
   const pathname = usePathname();
+  const navigation = [
+    { href: '/admin/dashboard', label: t('navCommand'), icon: LayoutDashboard },
+    { href: '/admin/competitions', label: t('navCompetitions'), icon: Trophy },
+    { href: '/admin/finance', label: t('navFinance'), icon: CreditCard },
+    { href: '/admin/users', label: t('navUsers'), icon: Users },
+    { href: '/admin/analytics', label: t('navAnalytics'), icon: BarChart3 },
+  ];
+
   return (
     <nav>
-      <p className={styles.navSectionLabel}>GOVERNANCE</p>
+      <p className={styles.navSectionLabel}>{t('governance')}</p>
       {navigation.map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
@@ -64,10 +67,21 @@ export function AdminShell({
   activeEventTitle?: string | null;
   votingPaused?: boolean;
 }) {
+  const t = useTranslations('admin');
+  const tOrg = useTranslations('organizer');
+  const tCont = useTranslations('contestant');
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const initials = userInitials(user);
   const displayName = user.displayName || user.email || 'Super admin';
+
+  const bottomNav = [
+    { href: '/admin/dashboard', short: t('navCommandShort'), icon: LayoutDashboard },
+    { href: '/admin/competitions', short: t('navCompetitionsShort'), icon: Trophy },
+    { href: '/admin/finance', short: t('navFinanceShort'), icon: CreditCard },
+    { href: '/admin/users', short: t('navUsersShort'), icon: Users },
+    { href: '/admin/analytics', short: t('navAnalyticsShort'), icon: BarChart3 },
+  ];
 
   return (
     <div className={styles.shell}>
@@ -76,14 +90,17 @@ export function AdminShell({
           <span>
             <ShieldCheck size={16} />
           </span>
-          VotezNow <small>ROOT</small>
+          VotezNow <small>{t('root')}</small>
         </Link>
         <AdminNav />
+        <div style={{ padding: '4px 12px 10px' }}>
+          <LanguageSwitcher variant="dark" />
+        </div>
         <div className={styles.adminUser}>
           <span>{initials}</span>
           <p>
             <b>{displayName}</b>
-            <small>Super admin</small>
+            <small>{t('roleSuperAdmin')}</small>
           </p>
         </div>
         <SignOutButton className={styles.signOutBtn} />
@@ -93,7 +110,7 @@ export function AdminShell({
         <header className={styles.topbar}>
           <button
             className={styles.menu}
-            aria-label="Open navigation"
+            aria-label={tOrg('openMenu')}
             type="button"
             onClick={() => setOpen(true)}
           >
@@ -103,13 +120,13 @@ export function AdminShell({
             <span>
               <ShieldCheck size={15} />
             </span>
-            VotezNow <small>ROOT</small>
+            VotezNow <small>{t('root')}</small>
           </Link>
 
           <div className={styles.topbarRight}>
             {votingPaused ? (
               <span className={styles.freezePill}>
-                <AlertTriangle size={12} /> FROZEN
+                <AlertTriangle size={12} /> {t('frozen')}
               </span>
             ) : (
               <span
@@ -117,15 +134,15 @@ export function AdminShell({
                   activeEventTitle ? styles.slotPillLive : ''
                 }`}
               >
-                <i /> {activeEventTitle ? '1/1 LIVE' : '0/1 IDLE'}
+                <i /> {activeEventTitle ? t('slotLive') : t('slotIdle')}
               </span>
             )}
             <span className={`${styles.slotPill} ${activeEventTitle ? styles.slotPillLive : ''}`}>
               <i />
-              {activeEventTitle ? `1/1 LIVE · ${activeEventTitle}` : '0/1 SLOT IDLE'}
+              {activeEventTitle ? `${t('slotLive')} · ${activeEventTitle}` : t('slotIdleLong')}
             </span>
             <Link className={styles.publicLink} href="/" target="_blank">
-              Public site <ExternalLink size={12} />
+              {tCont('publicSite')} <ExternalLink size={12} />
             </Link>
             <span className={styles.avatar} title={displayName}>
               {initials}
@@ -135,29 +152,36 @@ export function AdminShell({
 
         {open && (
           <>
-            <div
-              className={styles.backdrop}
-              onClick={() => setOpen(false)}
-              aria-hidden="true"
-            />
-            <div className={styles.drawer} role="dialog" aria-label="Admin menu">
+            <div className={styles.backdrop} onClick={() => setOpen(false)} aria-hidden="true" />
+            <div className={styles.drawer} role="dialog" aria-label={t('navCommand')}>
               <div className={styles.drawerHeader}>
-                <Link href="/admin/dashboard" className={styles.brand} onClick={() => setOpen(false)}>
+                <Link
+                  href="/admin/dashboard"
+                  className={styles.brand}
+                  onClick={() => setOpen(false)}
+                >
                   <span>
                     <ShieldCheck size={16} />
                   </span>
-                  VotezNow <small>ROOT</small>
+                  VotezNow <small>{t('root')}</small>
                 </Link>
-                <button aria-label="Close navigation" type="button" onClick={() => setOpen(false)}>
+                <button
+                  aria-label={tOrg('closeMenu')}
+                  type="button"
+                  onClick={() => setOpen(false)}
+                >
                   <X size={20} />
                 </button>
+              </div>
+              <div style={{ padding: '4px 0 12px' }}>
+                <LanguageSwitcher variant="dark" />
               </div>
               <AdminNav onNavigate={() => setOpen(false)} />
               <div className={styles.adminUser}>
                 <span>{initials}</span>
                 <p>
                   <b>{displayName}</b>
-                  <small>Super admin</small>
+                  <small>{t('roleSuperAdmin')}</small>
                 </p>
               </div>
               <SignOutButton className={styles.signOutBtn} onDone={() => setOpen(false)} />
@@ -168,7 +192,7 @@ export function AdminShell({
         {children}
 
         <nav className={styles.bottomNav} aria-label="Admin mobile navigation">
-          {navigation.map(({ href, short, icon: Icon }) => {
+          {bottomNav.map(({ href, short, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link

@@ -2,17 +2,13 @@
 
 import Link from 'next/link';
 import { ExternalLink, LayoutDashboard, Menu, TrendingUp, UserRound, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { SessionUser } from '@/lib/auth/session';
+import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
 import styles from './contestant-shell.module.css';
-
-const navigation = [
-  { href: '/contestant/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { href: '/contestant/profile', label: 'My profile', icon: UserRound },
-  { href: '/contestant/votes', label: 'Vote activity', icon: TrendingUp },
-];
 
 function userInitials(user: SessionUser): string {
   const source = user.displayName?.trim() || user.email || 'CN';
@@ -33,6 +29,8 @@ export function ContestantShell({
   contestantNumber?: string | null;
   publicProfileHref?: string | null;
 }) {
+  const t = useTranslations('contestant');
+  const tOrg = useTranslations('organizer');
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -40,16 +38,22 @@ export function ContestantShell({
   const displayName = user.displayName || user.email || 'Contestant';
   const roleLabel =
     user.role === 'super_admin'
-      ? 'Super admin'
+      ? tOrg('superAdminRole')
       : contestantNumber
-        ? `Contestant #${contestantNumber}`
-        : 'Contestant account';
+        ? t('contestantNum', { number: contestantNumber })
+        : t('accountRole');
+
+  const navigation = [
+    { href: '/contestant/dashboard', label: t('navOverview'), icon: LayoutDashboard },
+    { href: '/contestant/profile', label: t('navProfile'), icon: UserRound },
+    { href: '/contestant/votes', label: t('navVotes'), icon: TrendingUp },
+  ];
 
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <Link className={styles.brand} href="/">
-          <span>V</span>VotezNow <small>CONTESTANT</small>
+          <span>V</span>VotezNow <small>{t('badge')}</small>
         </Link>
         <nav>
           {navigation.map(({ href, label, icon: Icon }) => (
@@ -59,13 +63,16 @@ export function ContestantShell({
           ))}
         </nav>
         <div className={styles.sidebarBottom}>
+          <div style={{ padding: '4px 10px 10px' }}>
+            <LanguageSwitcher variant="dark" />
+          </div>
           {publicProfileHref ? (
             <Link href={publicProfileHref}>
-              <ExternalLink size={15} /> Public profile
+              <ExternalLink size={15} /> {t('publicProfile')}
             </Link>
           ) : (
             <Link href="/">
-              <ExternalLink size={15} /> Public site
+              <ExternalLink size={15} /> {t('publicSite')}
             </Link>
           )}
           <div className={styles.userBlock}>
@@ -83,75 +90,81 @@ export function ContestantShell({
         <header className={styles.topbar}>
           <button
             className={styles.menu}
-            aria-label="Open menu"
+            aria-label={tOrg('openMenu')}
             type="button"
             onClick={() => setMenuOpen(true)}
           >
             <Menu size={21} />
           </button>
           <Link className={styles.mobileBrand} href="/contestant/dashboard">
-            <span>V</span>VotezNow <small>CONTESTANT</small>
+            <span>V</span>VotezNow <small>{t('badge')}</small>
           </Link>
           <span className={styles.mobileAvatar} title={displayName}>
             {initials}
           </span>
           <div className={styles.desktopActions}>
             <span className={styles.eventPill}>
-              {activeEventTitle && <i />} {activeEventTitle ?? 'No active event'}
+              {activeEventTitle && <i />} {activeEventTitle ?? t('noActiveEvent')}
             </span>
             {publicProfileHref ? (
               <Link className={styles.publicBtn} href={publicProfileHref}>
-                View public page <ExternalLink size={14} />
+                {t('viewPublicPage')} <ExternalLink size={14} />
               </Link>
             ) : (
               <Link className={styles.publicBtn} href="/">
-                Public site <ExternalLink size={14} />
+                {t('publicSite')} <ExternalLink size={14} />
               </Link>
             )}
           </div>
         </header>
 
         {menuOpen && (
-          <div className={styles.drawer}>
-            <div className={styles.drawerTop}>
-              <Link className={styles.brand} href="/" onClick={() => setMenuOpen(false)}>
-                <span>V</span>VotezNow <small>CONTESTANT</small>
-              </Link>
-              <button aria-label="Close menu" type="button" onClick={() => setMenuOpen(false)}>
-                <X />
-              </button>
-            </div>
-            <nav>
-              {navigation.map(({ href, label, icon: Icon }) => (
+          <>
+            <div
+              className={styles.backdrop}
+              onClick={() => setMenuOpen(false)}
+              aria-hidden="true"
+            />
+            <div className={styles.drawer} role="dialog" aria-label={t('portalOverline')}>
+              <div className={styles.drawerTop}>
+                <Link className={styles.brand} href="/" onClick={() => setMenuOpen(false)}>
+                  <span>V</span>VotezNow <small>{t('badge')}</small>
+                </Link>
+                <button aria-label={tOrg('closeMenu')} type="button" onClick={() => setMenuOpen(false)}>
+                  <X />
+                </button>
+              </div>
+              <div style={{ padding: '14px 0 6px' }}>
+                <LanguageSwitcher variant="dark" />
+              </div>
+              <nav>
+                {navigation.map(({ href, label, icon: Icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={isActive(href) ? styles.active : ''}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <Icon /> {label}
+                  </Link>
+                ))}
+              </nav>
+              {publicProfileHref ? (
                 <Link
-                  key={href}
-                  href={href}
-                  className={isActive(href) ? styles.active : ''}
+                  className={styles.publicBtn}
+                  href={publicProfileHref}
                   onClick={() => setMenuOpen(false)}
                 >
-                  <Icon /> {label}
+                  {t('viewPublicPage')} <ExternalLink size={14} />
                 </Link>
-              ))}
-            </nav>
-            {publicProfileHref ? (
-              <Link
-                className={styles.publicBtn}
-                href={publicProfileHref}
-                onClick={() => setMenuOpen(false)}
-              >
-                View public page <ExternalLink size={14} />
-              </Link>
-            ) : (
-              <Link
-                className={styles.publicBtn}
-                href="/"
-                onClick={() => setMenuOpen(false)}
-              >
-                Public site <ExternalLink size={14} />
-              </Link>
-            )}
-            <SignOutButton className={styles.signOutBtn} onDone={() => setMenuOpen(false)} />
-          </div>
+              ) : (
+                <Link className={styles.publicBtn} href="/" onClick={() => setMenuOpen(false)}>
+                  {t('publicSite')} <ExternalLink size={14} />
+                </Link>
+              )}
+              <SignOutButton className={styles.signOutBtn} onDone={() => setMenuOpen(false)} />
+            </div>
+          </>
         )}
 
         {children}

@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, CheckCircle2, CircleAlert, Download } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import type { EventDocument } from '@/types/domain';
+import { formatNumber, formatShortDate } from '@/lib/i18n/locale';
 import {
   detectCameroonCarrierFromPrefix,
   normalizeCameroonLocalPhone,
@@ -16,13 +18,6 @@ import type {
 } from '@/lib/services/payouts';
 import type { PaymentMethod } from '@/lib/services/voting';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
-
-const STATUS_LABELS: Record<PayoutStatus, string> = {
-  pending: 'Pending review',
-  approved: 'Approved',
-  settled: 'Settled',
-  on_hold: 'On hold',
-};
 
 export function OrganizerBillingManager({
   initialSummary,
@@ -41,6 +36,10 @@ export function OrganizerBillingManager({
   defaultAccountName: string;
   defaultChannel: PaymentMethod;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('organizer');
+  const tCommon = useTranslations('common');
+  const tCheckout = useTranslations('checkout');
   const [summary, setSummary] = useState(initialSummary);
   const [payouts, setPayouts] = useState<PayoutRequestDoc[]>(initialPayouts);
   const [filter, setFilter] = useState<'all' | 'settled' | 'pending' | 'on_hold'>('all');
@@ -53,6 +52,13 @@ export function OrganizerBillingManager({
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const statusLabels: Record<PayoutStatus, string> = {
+    pending: t('statusPending'),
+    approved: t('statusApproved'),
+    settled: t('statusSettled'),
+    on_hold: t('statusOnHold'),
+  };
 
   const primaryEvent = events.find((e) => e.status === 'active') ?? events[0] ?? null;
   const isRevenueShare = (primaryEvent?.commercialModel ?? 'revenue_share') === 'revenue_share';
@@ -74,7 +80,10 @@ export function OrganizerBillingManager({
     setFeedback(null);
     const parsedAmount = Number(amountFcfa);
     if (!Number.isFinite(parsedAmount) || parsedAmount < 1000) {
-      setFeedback({ kind: 'err', text: 'Enter an amount of at least 1,000 FCFA.' });
+      setFeedback({
+        kind: 'err',
+        text: locale === 'fr' ? 'Entrez un montant minimum de 1 000 FCFA.' : 'Enter an amount of at least 1,000 FCFA.',
+      });
       return;
     }
 
@@ -112,10 +121,10 @@ export function OrganizerBillingManager({
       setShowForm(false);
       setFeedback({
         kind: 'ok',
-        text: `Submitted payout request for ${payload.payout.amountFcfa.toLocaleString()} FCFA.`,
+        text: `${t('submitPayoutTitle')}: ${formatNumber(payload.payout.amountFcfa, locale)} FCFA`,
       });
     } catch {
-      setFeedback({ kind: 'err', text: 'Network error while requesting payout.' });
+      setFeedback({ kind: 'err', text: tCheckout('errInitNetwork') });
     } finally {
       setSubmitting(false);
     }
@@ -125,18 +134,15 @@ export function OrganizerBillingManager({
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">PAYOUTS &amp; COMMERCIAL MODEL</p>
+          <p className="overline">{t('billingOverline')}</p>
           <h1>
-            Billing &amp; <em>payouts.</em>
+            {t('billingLead')} <em>{t('billingEm')}</em>
           </h1>
-          <p>
-            Track confirmed revenue from the Firestore commission ledger, view your commercial plan,
-            and submit Mobile Money payout requests.
-          </p>
+          <p>{t('billingDesc')}</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <a className={styles.secondaryBtn} href="/api/organizer/finance/export">
-            <Download size={14} /> Export CSV
+            <Download size={14} /> {t('exportCsv')}
           </a>
           <button
             className={styles.primaryBtn}
@@ -144,7 +150,7 @@ export function OrganizerBillingManager({
             onClick={() => setShowForm((v) => !v)}
             disabled={events.length === 0}
           >
-            {showForm ? 'Close form' : 'Request payout'} <ArrowUpRight size={15} />
+            {showForm ? t('closeForm') : t('requestPayout')} <ArrowUpRight size={15} />
           </button>
         </div>
       </header>
@@ -153,20 +159,31 @@ export function OrganizerBillingManager({
         <div className={styles.kycBannerOk}>
           <span>
             <CheckCircle2 size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-            Default payout account: <b>{defaultAccountName}</b> · {defaultChannel === 'orange' ? 'Orange Money' : 'MTN MoMo'} (+237 {normalizeCameroonLocalPhone(defaultPhone)})
+            {t('defaultPayoutAccount')} <b>{defaultAccountName}</b> ·{' '}
+            {defaultChannel === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')} (+237{' '}
+            {normalizeCameroonLocalPhone(defaultPhone)})
           </span>
           <Link href="/organizer/settings" style={{ fontWeight: 700, color: '#0f5d4d' }}>
-            Edit details
+            {t('editDetails')}
           </Link>
         </div>
       ) : (
         <div className={styles.kycBanner}>
           <span>
             <CircleAlert size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-            <b>Payout verification missing:</b> add your registered Mobile Money account holder name and phone number in Workspace settings so admins can verify withdrawals faster.
+            <b>{t('payoutVerifyMissing')}</b> {t('payoutVerifyBody')}
           </span>
-          <Link href="/organizer/settings" style={{ fontWeight: 800, color: '#5a4408', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            Update settings <ArrowRight size={13} />
+          <Link
+            href="/organizer/settings"
+            style={{
+              fontWeight: 800,
+              color: '#5a4408',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            {t('updateSettings')} <ArrowRight size={13} />
           </Link>
         </div>
       )}
@@ -181,12 +198,10 @@ export function OrganizerBillingManager({
       <section className={styles.banner}>
         <div>
           <span className={styles.bannerBadge}>
-            <i /> AVAILABLE BALANCE
+            <i /> {t('availableBalance')}
           </span>
-          <h2>{summary.availableBalanceFcfa.toLocaleString()} FCFA</h2>
-          <p>
-            Available after platform fees and any pending or settled payout requests.
-          </p>
+          <h2>{formatNumber(summary.availableBalanceFcfa, locale)} FCFA</h2>
+          <p>{t('availableDesc')}</p>
         </div>
         <div className={styles.bannerActions}>
           <button
@@ -195,57 +210,56 @@ export function OrganizerBillingManager({
             onClick={() => setShowForm(true)}
             disabled={events.length === 0 || summary.availableBalanceFcfa < 1000}
           >
-            Withdraw funds
+            {t('withdrawFunds')}
           </button>
         </div>
         <div className={styles.bannerMeta}>
           <div>
-            <span>Gross vote revenue</span>
-            <b>{summary.grossRevenueFcfa.toLocaleString()} FCFA</b>
-            <small>Confirmed orders</small>
+            <span>{t('grossRevenue')}</span>
+            <b>{formatNumber(summary.grossRevenueFcfa, locale)} FCFA</b>
+            <small>{t('confirmedOrders')}</small>
           </div>
           <div>
-            <span>Platform fees</span>
-            <b>{summary.platformFeesFcfa.toLocaleString()} FCFA</b>
-            <small>{isRevenueShare ? `${commissionRatePercent}% platform fee` : 'Fixed plan'}</small>
+            <span>{t('platformFees')}</span>
+            <b>{formatNumber(summary.platformFeesFcfa, locale)} FCFA</b>
+            <small>{isRevenueShare ? `${commissionRatePercent}%` : t('fixedPlan')}</small>
           </div>
           <div>
-            <span>Pending payouts</span>
-            <b>{summary.pendingPayoutsFcfa.toLocaleString()} FCFA</b>
-            <small>In review queue</small>
+            <span>{t('pendingPayouts')}</span>
+            <b>{formatNumber(summary.pendingPayoutsFcfa, locale)} FCFA</b>
+            <small>{t('inReviewQueue')}</small>
           </div>
           <div>
-            <span>Settled to date</span>
-            <b>{summary.settledPayoutsFcfa.toLocaleString()} FCFA</b>
-            <small>Completed transfers</small>
+            <span>{t('settledToDate')}</span>
+            <b>{formatNumber(summary.settledPayoutsFcfa, locale)} FCFA</b>
+            <small>{t('completedTransfers')}</small>
           </div>
         </div>
       </section>
 
       <div className={styles.feeCalcBar}>
+        <span>{t('feeSplitLabel', { title: primaryEvent?.title ?? 'VotezNow' })}</span>
         <span>
-          Fee split per vote ({primaryEvent?.title ?? 'default rate'}):
+          {t('voterPays')} <b>{formatNumber(sampleRate, locale)} FCFA</b>
         </span>
         <span>
-          Voter pays <b>{sampleRate.toLocaleString()} FCFA</b>
+          ({isRevenueShare ? `${commissionRatePercent}%` : '0%'}){' '}
+          <b>−{formatNumber(feePerVote, locale)} FCFA</b>
         </span>
         <span>
-          Platform ({isRevenueShare ? `${commissionRatePercent}%` : '0% fixed'}){' '}
-          <b>−{feePerVote.toLocaleString()} FCFA</b>
-        </span>
-        <span>
-          Your net <b style={{ color: '#0e8a73' }}>{netPerVote.toLocaleString()} FCFA</b>
+          {t('yourNet')}{' '}
+          <b style={{ color: '#0e8a73' }}>{formatNumber(netPerVote, locale)} FCFA</b>
         </span>
       </div>
 
       {showForm && (
         <section className={styles.card}>
           <div className={styles.cardHeader}>
-            <h2>Submit payout request</h2>
+            <h2>{t('submitPayoutTitle')}</h2>
           </div>
           <form className={styles.formGrid} onSubmit={handleSubmit}>
             <label className={styles.field}>
-              Event
+              {t('eventField')}
               <select
                 value={eventId}
                 onChange={(e) => setEventId(e.target.value)}
@@ -266,30 +280,32 @@ export function OrganizerBillingManager({
               </select>
             </label>
             <label className={styles.field}>
-              Amount (FCFA)
+              {t('amountFcfa')}
               <input
                 type="number"
                 min={1000}
                 max={summary.availableBalanceFcfa || undefined}
-                placeholder="e.g. 50000"
+                placeholder="50000"
                 value={amountFcfa}
                 onChange={(e) => setAmountFcfa(e.target.value)}
                 required
               />
-              <small>Available: {summary.availableBalanceFcfa.toLocaleString()} FCFA</small>
+              <small>
+                {t('availableHint', { amount: formatNumber(summary.availableBalanceFcfa, locale) })}
+              </small>
             </label>
             <label className={styles.field}>
-              Account holder name (for admin verification)
+              {t('accountHolderName')}
               <input
                 type="text"
-                placeholder="Exact registered MoMo / OM name"
+                placeholder={t('accountHolderPlaceholder')}
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
                 required
               />
             </label>
             <label className={styles.field}>
-              Mobile Money number
+              {tCheckout('phoneLabel')}
               <div className={styles.phonePrefixWrap}>
                 <span>237</span>
                 <input
@@ -308,19 +324,19 @@ export function OrganizerBillingManager({
               </div>
               <small>
                 {detectedCarrier === 'mtn'
-                  ? 'MTN Mobile Money detected automatically.'
+                  ? tCheckout('carrierDetected', { carrier: tCommon('mtnFull') })
                   : detectedCarrier === 'orange'
-                    ? 'Orange Money detected automatically.'
-                    : 'Enter your 9-digit Cameroon number without 237.'}
+                    ? tCheckout('carrierDetected', { carrier: tCommon('orangeMoney') })
+                    : tCheckout('autoDetectHint')}
               </small>
             </label>
             <div style={{ gridColumn: '1 / -1' }}>
               <label className={styles.field}>
-                Note (optional)
+                {t('noteOptional')}
                 <input
                   type="text"
                   maxLength={200}
-                  placeholder="Optional reference for the finance team"
+                  placeholder={t('notePlaceholder')}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />
@@ -328,7 +344,7 @@ export function OrganizerBillingManager({
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <button className={styles.primaryBtn} type="submit" disabled={submitting}>
-                {submitting ? 'Submitting…' : 'Send payout request'}
+                {submitting ? t('submitting') : t('sendPayoutRequest')}
               </button>
             </div>
           </form>
@@ -339,51 +355,45 @@ export function OrganizerBillingManager({
         <div className={styles.cardHeader}>
           <div>
             <p className="overline" style={{ marginBottom: 6 }}>
-              COMMERCIAL PLAN
+              {t('commercialPlan')}
             </p>
             <h2>
-              Organiser <em>model</em>
+              {t('organiserModelLead')} <em>{t('organiserModelEm')}</em>
             </h2>
           </div>
           <span className={styles.badge}>
-            Active: {isRevenueShare ? 'Revenue share' : 'Fixed subscription'}
+            {isRevenueShare ? t('revenueShare') : t('fixedSub')}
           </span>
         </div>
         <div className={styles.modelGrid}>
           <article className={`${styles.modelCard} ${isRevenueShare ? styles.modelCardActive : ''}`}>
             <div className={styles.modelCardTop}>
               <span className={`${styles.badge} ${isRevenueShare ? '' : styles.badgeMuted}`}>
-                {isRevenueShare ? 'Active' : 'Available'}
+                {isRevenueShare ? tCommon('active') : tCommon('open')}
               </span>
               {isRevenueShare && <CheckCircle2 size={17} color="#0f9d83" />}
             </div>
-            <h3>Revenue share</h3>
-            <p>
-              No upfront subscription fee. VotezNow takes a transparent percentage of confirmed paid
-              votes once payments settle.
-            </p>
-            <strong>15% platform commission</strong>
+            <h3>{t('revenueShare')}</h3>
+            <p>{t('revenueShareDesc')}</p>
+            <strong>{t('revenueShareRate', { rate: commissionRatePercent })}</strong>
           </article>
           <article className={`${styles.modelCard} ${!isRevenueShare ? styles.modelCardActive : ''}`}>
             <div className={styles.modelCardTop}>
               <span className={`${styles.badge} ${!isRevenueShare ? '' : styles.badgeMuted}`}>
-                {!isRevenueShare ? 'Active' : 'Available'}
+                {!isRevenueShare ? tCommon('active') : tCommon('open')}
               </span>
               {!isRevenueShare && <CheckCircle2 size={17} color="#0f9d83" />}
             </div>
-            <h3>Fixed subscription</h3>
-            <p>
-              Pay a flat competition fee up front and retain 100% of net paid vote revenue after
-              payment processing charges.
-            </p>
-            <strong>0% platform commission</strong>
+            <h3>{t('fixedSub')}</h3>
+            <p>{t('fixedSubDesc')}</p>
+            <strong>{t('fixedSubRate')}</strong>
           </article>
         </div>
       </section>
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>Payout history</h2>
+          <h2>{t('payoutHistory')}</h2>
           <div className={styles.filterGroup}>
             {(['all', 'settled', 'pending', 'on_hold'] as const).map((item) => (
               <button
@@ -392,32 +402,29 @@ export function OrganizerBillingManager({
                 className={`${styles.filterBtn} ${filter === item ? styles.filterBtnActive : ''}`}
                 onClick={() => setFilter(item)}
               >
-                {item === 'all' ? 'All' : item === 'on_hold' ? 'On hold' : item[0].toUpperCase() + item.slice(1)}
+                {item === 'all' ? tCommon('all') : statusLabels[item]}
               </button>
             ))}
           </div>
         </div>
         {visiblePayouts.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>
-            No payout requests recorded yet.
-          </p>
+          <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>{t('noPayoutsYet')}</p>
         ) : (
           visiblePayouts.map((item) => (
             <div className={styles.row} key={item.id}>
               <div>
                 <b>{item.eventTitle}</b>
                 <small>
-                  {item.channel === 'mtn' ? 'MTN MoMo' : 'Orange Money'} · •••• {item.phoneLast4}
+                  {item.channel === 'mtn' ? tCommon('mtnMomo') : tCommon('orangeMoney')} · ••••{' '}
+                  {item.phoneLast4}
                 </small>
               </div>
               <span className={styles.rowMeta}>
-                {item.createdAt
-                  ? new Date(item.createdAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })
-                  : 'Just now'}
+                {item.createdAt ? formatShortDate(item.createdAt, locale) : tCommon('justNow')}
               </span>
               <div className={styles.rowRight}>
                 <b style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-                  {item.amountFcfa.toLocaleString()} FCFA
+                  {formatNumber(item.amountFcfa, locale)} FCFA
                 </b>
                 <span
                   className={`${styles.badge} ${
@@ -428,7 +435,7 @@ export function OrganizerBillingManager({
                         : ''
                   }`}
                 >
-                  {STATUS_LABELS[item.status]}
+                  {statusLabels[item.status]}
                 </span>
               </div>
             </div>

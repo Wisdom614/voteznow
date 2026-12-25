@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle2, CircleAlert, Save } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
   detectCameroonCarrierFromPrefix,
@@ -15,6 +16,9 @@ export function OrganizerSettingsForm({
 }: {
   initialSettings: OrganizerSettingsDoc;
 }) {
+  const t = useTranslations('organizer');
+  const tCommon = useTranslations('common');
+  const tCheckout = useTranslations('checkout');
   const [organizationName, setOrganizationName] = useState(initialSettings.organizationName);
   const [organizationType, setOrganizationType] = useState<OrganizationType>(
     initialSettings.organizationType,
@@ -62,7 +66,7 @@ export function OrganizerSettingsForm({
         setFeedback({ kind: 'err', text: payload.error ?? 'Could not save settings.' });
         return;
       }
-      setFeedback({ kind: 'ok', text: 'Workspace settings saved to Firestore.' });
+      setFeedback({ kind: 'ok', text: t('settingsSaved') });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while saving settings.' });
     } finally {
@@ -74,17 +78,14 @@ export function OrganizerSettingsForm({
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">WORKSPACE SETTINGS</p>
+          <p className="overline">{t('settingsOverline')}</p>
           <h1>
-            Organiser <em>profile.</em>
+            {t('settingsLead')} <em>{t('settingsEm')}</em>
           </h1>
-          <p>
-            Configure your organisation details, default payout channel, and competition
-            preferences stored in Firestore.
-          </p>
+          <p>{t('settingsDesc')}</p>
         </div>
         <button className={styles.primaryBtn} type="button" onClick={handleSave} disabled={saving}>
-          <Save size={15} /> {saving ? 'Saving…' : 'Save changes'}
+          <Save size={15} /> {saving ? tCommon('saving') : t('saveChanges')}
         </button>
       </header>
 
@@ -97,12 +98,12 @@ export function OrganizerSettingsForm({
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>Organisation details</h2>
-          <span className={styles.badge}>Connected to Firestore</span>
+          <h2>{t('orgDetails')}</h2>
+          <span className={styles.badge}>{t('connectedFirestore')}</span>
         </div>
         <div className={styles.formGrid}>
           <label className={styles.field}>
-            Organisation name
+            {t('orgName')}
             <input
               type="text"
               value={organizationName}
@@ -113,7 +114,7 @@ export function OrganizerSettingsForm({
             />
           </label>
           <label className={styles.field}>
-            Organisation type
+            {t('orgType')}
             <select
               value={organizationType}
               onChange={(e) => {
@@ -128,18 +129,18 @@ export function OrganizerSettingsForm({
                 background: '#fff',
               }}
             >
-              <option value="event_agency">Event agency</option>
-              <option value="school_campus">School / Campus committee</option>
-              <option value="media_brand">Media / Entertainment brand</option>
-              <option value="association">Association / Community</option>
-              <option value="individual">Independent organiser</option>
+              <option value="event_agency">{t('typeAgency')}</option>
+              <option value="school_campus">{t('typeCampus')}</option>
+              <option value="media_brand">{t('typeMedia')}</option>
+              <option value="association">{t('typeAssociation')}</option>
+              <option value="individual">{t('typeIndividual')}</option>
             </select>
           </label>
           <label className={styles.field}>
-            City / region
+            {t('cityRegion')}
             <input
               type="text"
-              placeholder="e.g. Douala, Yaoundé, Buea"
+              placeholder="Douala, Yaoundé, Buea"
               value={city}
               onChange={(e) => {
                 setCity(e.target.value);
@@ -148,7 +149,7 @@ export function OrganizerSettingsForm({
             />
           </label>
           <label className={styles.field}>
-            Contact email
+            {t('contactEmail')}
             <input
               type="email"
               value={contactEmail}
@@ -159,7 +160,7 @@ export function OrganizerSettingsForm({
             />
           </label>
           <label className={styles.field}>
-            WhatsApp support number (optional)
+            {t('whatsappOptional')}
             <input
               type="tel"
               placeholder="+237 6XX XXX XXX"
@@ -169,23 +170,23 @@ export function OrganizerSettingsForm({
                 setFeedback(null);
               }}
             />
-            <small>Used by VotezNow admins for urgent launch coordination.</small>
+            <small>{t('whatsappHint')}</small>
           </label>
           <label className={styles.field}>
-            Registered MoMo / OM account holder name
+            {t('registeredHolderName')}
             <input
               type="text"
-              placeholder="Exact name on Mobile Money account"
+              placeholder={t('accountHolderPlaceholder')}
               value={payoutAccountName}
               onChange={(e) => {
                 setPayoutAccountName(e.target.value);
                 setFeedback(null);
               }}
             />
-            <small>Verified by Super Admin before settling payouts.</small>
+            <small>{t('registeredHolderHint')}</small>
           </label>
           <label className={styles.field}>
-            Default payout Mobile Money number
+            {t('defaultPayoutPhone')}
             <div className={styles.phonePrefixWrap}>
               <span>237</span>
               <input
@@ -204,10 +205,10 @@ export function OrganizerSettingsForm({
             </div>
             <small>
               {detectedCarrier === 'mtn'
-                ? 'MTN Mobile Money detected automatically.'
+                ? tCheckout('carrierDetected', { carrier: tCommon('mtnFull') })
                 : detectedCarrier === 'orange'
-                  ? 'Orange Money detected automatically.'
-                  : 'Prefilled when you submit a payout request.'}
+                  ? tCheckout('carrierDetected', { carrier: tCommon('orangeMoney') })
+                  : t('prefilledPayoutHint')}
             </small>
           </label>
         </div>
@@ -215,18 +216,18 @@ export function OrganizerSettingsForm({
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>Competition &amp; notification defaults</h2>
+          <h2>{t('defaultsTitle')}</h2>
         </div>
         <div className={styles.toggleRow}>
           <div>
-            <b>Default result visibility</b>
-            <p>Show live leaderboard rankings to voters while voting is open.</p>
+            <b>{t('defaultVisibilityTitle')}</b>
+            <p>{t('defaultVisibilityDesc')}</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={defaultLiveResults}
-            aria-label="Toggle default result visibility"
+            aria-label={t('defaultVisibilityTitle')}
             className={`${styles.switch} ${defaultLiveResults ? styles.switchOn : ''}`}
             onClick={() => {
               setDefaultLiveResults((v) => !v);
@@ -238,14 +239,14 @@ export function OrganizerSettingsForm({
         </div>
         <div className={styles.toggleRow}>
           <div>
-            <b>Daily voting digest</b>
-            <p>Receive a morning summary of votes, paid orders, and momentum trends.</p>
+            <b>{t('dailyDigestTitle')}</b>
+            <p>{t('dailyDigestDesc')}</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={dailyDigest}
-            aria-label="Toggle daily voting digest"
+            aria-label={t('dailyDigestTitle')}
             className={`${styles.switch} ${dailyDigest ? styles.switchOn : ''}`}
             onClick={() => {
               setDailyDigest((v) => !v);
@@ -257,14 +258,14 @@ export function OrganizerSettingsForm({
         </div>
         <div className={styles.toggleRow}>
           <div>
-            <b>Payout &amp; webhook alerts</b>
-            <p>Get notified when settlements are submitted, approved, or placed on hold.</p>
+            <b>{t('payoutAlertsTitle')}</b>
+            <p>{t('payoutAlertsDesc')}</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={payoutAlerts}
-            aria-label="Toggle payout alerts"
+            aria-label={t('payoutAlertsTitle')}
             className={`${styles.switch} ${payoutAlerts ? styles.switchOn : ''}`}
             onClick={() => {
               setPayoutAlerts((v) => !v);

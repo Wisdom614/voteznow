@@ -12,8 +12,10 @@ import {
   MessageCircle,
   Plus,
 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
+import { formatNumber } from '@/lib/i18n/locale';
 import type { OrganizerSettingsDoc } from '@/lib/services/organizer-settings';
 import type { OrganizerFinanceSummary } from '@/lib/services/payouts';
 import type { PlatformSettingsDoc } from '@/lib/services/platform-settings';
@@ -43,6 +45,10 @@ export function OrganizerDashboardView({
   platformSettings: PlatformSettingsDoc;
   daysLeft?: string | null;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('organizer');
+  const tCommon = useTranslations('common');
+  const tPub = useTranslations('publicPages');
   const [origin, setOrigin] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -61,7 +67,7 @@ export function OrganizerDashboardView({
     : '';
   const whatsappShare = primaryEvent
     ? `https://wa.me/?text=${encodeURIComponent(
-        `Vote in ${primaryEvent.title} on VotezNow! Support your favourite contestant here: ${eventUrl}`,
+        `Vote in ${primaryEvent.title} on VotezNow: ${eventUrl}`,
       )}`
     : '#';
 
@@ -90,36 +96,33 @@ export function OrganizerDashboardView({
     ? [
         {
           done: Boolean(primaryEvent.description && (primaryEvent.pricePerVoteFcfa ?? 0) >= 10),
-          title: 'Branding, theme & FCFA vote price',
-          desc: `${primaryEvent.template} template · ${(primaryEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA).toLocaleString()} FCFA / vote`,
+          title: t('check1Title'),
+          desc: `${primaryEvent.template} · ${formatNumber(primaryEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA, locale)} FCFA / vote`,
           href: '/organizer/events',
-          cta: 'Edit event',
+          cta: t('editEvent'),
         },
         {
           done: contestants.length >= 2 && withPhotos >= Math.min(2, contestants.length),
-          title: 'Add contestants with portrait photos',
-          desc: `${contestants.length} added (${withPhotos} with photos). At least 2 recommended.`,
+          title: t('check2Title'),
+          desc: t('check2Desc', { count: contestants.length, withPhotos }),
           href: '/organizer/events',
-          cta: 'Manage roster',
+          cta: t('manageRoster'),
         },
         {
           done: payoutReady,
-          title: 'Verify payout Mobile Money details',
+          title: t('check3Title'),
           desc: payoutReady
             ? `${organizerSettings.payoutAccountName} · ${organizerSettings.payoutChannel.toUpperCase()}`
-            : 'Add your Mobile Money number and exact account holder name for settlements.',
+            : t('check3Missing'),
           href: '/organizer/settings',
-          cta: payoutReady ? 'Update' : 'Complete setup',
+          cta: payoutReady ? t('update') : t('completeSetup'),
         },
         {
           done: primaryEvent.status === 'active',
-          title: 'Competition slot activation',
-          desc:
-            primaryEvent.status === 'active'
-              ? 'Your competition currently owns the public VotezNow homepage.'
-              : 'Ready for a Super Admin to activate your public slot.',
+          title: t('check4Title'),
+          desc: primaryEvent.status === 'active' ? t('check4Live') : t('check4Ready'),
           href: '/contact',
-          cta: primaryEvent.status === 'active' ? 'Live' : 'Request launch',
+          cta: primaryEvent.status === 'active' ? tCommon('live') : t('requestLaunch'),
         },
       ]
     : [];
@@ -130,20 +133,20 @@ export function OrganizerDashboardView({
       <header className={styles.header}>
         <div>
           <h1>
-            Welcome, <em>{greetingName}.</em>
+            {t('welcome')} <em>{greetingName}.</em>
           </h1>
           <p>
             {primaryEvent
-              ? `Live overview for ${primaryEvent.title}.`
-              : 'Create your first competition draft to launch on VotezNow.'}
+              ? t('liveOverviewFor', { title: primaryEvent.title })
+              : t('createFirstPrompt')}
           </p>
         </div>
         <div className={styles.headerActions}>
           <Link className={styles.secondaryBtn} href="/organizer/billing">
-            Payouts &amp; CSV
+            {t('payoutsCsv')}
           </Link>
           <Link className={styles.primaryBtn} href="/organizer/events">
-            <Plus size={15} /> {primaryEvent ? 'Manage events' : 'Create event'}
+            <Plus size={15} /> {primaryEvent ? t('manageEvents') : t('createEvent')}
           </Link>
         </div>
       </header>
@@ -152,9 +155,8 @@ export function OrganizerDashboardView({
         <div className={styles.freezeBanner} role="alert">
           <AlertTriangle size={18} />
           <div>
-            <b>Platform voting is currently paused by Super Admin.</b>{' '}
-            {platformSettings.maintenanceMessage ||
-              'New voter checkouts are temporarily disabled until voting resumes.'}
+            <b>{t('platformPausedTitle')}</b>{' '}
+            {platformSettings.maintenanceMessage || t('platformPausedDefault')}
           </div>
         </div>
       )}
@@ -164,13 +166,12 @@ export function OrganizerDashboardView({
           <div className={styles.kycText}>
             <AlertTriangle size={18} style={{ flex: 'none', marginTop: 1 }} />
             <div>
-              <b>Action needed: complete your payout details</b>
-              Add your Mobile Money number and exact account holder name so Super Admin can verify
-              and settle your withdrawals without delays.
+              <b>{t('payoutMissingTitle')}</b>
+              {t('payoutMissingBody')}
             </div>
           </div>
           <Link className={styles.kycLink} href="/organizer/settings">
-            Complete settings <ArrowRight size={13} />
+            {t('completeSettings')} <ArrowRight size={13} />
           </Link>
         </div>
       )}
@@ -185,15 +186,17 @@ export function OrganizerDashboardView({
                     primaryEvent.status === 'active' ? '' : styles.statusDraft
                   }`}
                 >
-                  <i /> {primaryEvent.status === 'active' ? 'Live competition' : primaryEvent.status}
+                  <i /> {primaryEvent.status === 'active' ? t('liveCompetition') : primaryEvent.status}
                 </span>
                 <h2>{primaryEvent.title}</h2>
                 <p className={styles.commandMeta}>
-                  {primaryEvent.contestantCount} contestants ·{' '}
-                  {(primaryEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA).toLocaleString()}{' '}
-                  FCFA / vote · Results{' '}
-                  {primaryEvent.resultVisibility === 'live' ? 'visible' : 'hidden'}
-                  {daysLeft ? ` · ${daysLeft} days left` : ''}
+                  {primaryEvent.contestantCount} {t('contestantsLabel').toLowerCase()} ·{' '}
+                  {formatNumber(primaryEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA, locale)}{' '}
+                  FCFA / vote ·{' '}
+                  {t('resultsLabel', {
+                    state: primaryEvent.resultVisibility === 'live' ? t('visible') : t('hidden'),
+                  })}
+                  {daysLeft ? ` · ${daysLeft} ${tPub('daysLeft')}` : ''}
                 </p>
               </div>
               <div className={styles.commandActions}>
@@ -203,15 +206,15 @@ export function OrganizerDashboardView({
                     href={`/events/${primaryEvent.slug}`}
                     target="_blank"
                   >
-                    Open site <ExternalLink size={13} />
+                    {t('openSite')} <ExternalLink size={13} />
                   </Link>
                 )}
                 <button className={styles.ghostBtn} type="button" onClick={handleCopyEvent}>
                   {copied ? <Check size={13} /> : <Copy size={13} />}
-                  {copied ? 'Link copied' : 'Copy link'}
+                  {copied ? tCommon('linkCopied') : t('copyLink')}
                 </button>
                 <Link className={styles.primaryBtn} href="/organizer/events">
-                  Manage event <ArrowRight size={14} />
+                  {t('manageEvent')} <ArrowRight size={14} />
                 </Link>
               </div>
             </div>
@@ -219,83 +222,82 @@ export function OrganizerDashboardView({
             <div className={styles.splitWrap}>
               <div className={styles.splitHead}>
                 <span>
-                  <b>{(eventFinance?.totalVotes ?? 0).toLocaleString()}</b> confirmed votes across{' '}
-                  <b>{eventFinance?.transactionCount ?? 0}</b> orders
+                  {t('confirmedAcross', {
+                    votes: formatNumber(eventFinance?.totalVotes ?? 0, locale),
+                    orders: formatNumber(eventFinance?.transactionCount ?? 0, locale),
+                  })}
                 </span>
-                <span>Platform fee: {platformSettings.commissionRatePercent}%</span>
+                <span>{t('platformFeePct', { rate: platformSettings.commissionRatePercent })}</span>
               </div>
-              <div className={styles.splitTrack} aria-label="Payment channel distribution">
+              <div className={styles.splitTrack}>
                 <div className={styles.splitMtn} style={{ width: `${mtnPct}%` }} />
                 <div className={styles.splitOrange} style={{ width: `${orangePct}%` }} />
               </div>
               <div className={styles.splitLegend}>
                 <span>
-                  <i className={styles.dotMtn} /> MTN MoMo:{' '}
-                  {(eventFinance?.mtnVotes ?? 0).toLocaleString()} ({mtnPct}%)
+                  <i className={styles.dotMtn} /> {tCommon('mtnMomo')}:{' '}
+                  {formatNumber(eventFinance?.mtnVotes ?? 0, locale)} ({mtnPct}%)
                 </span>
                 <span>
-                  <i className={styles.dotOrange} /> Orange Money:{' '}
-                  {(eventFinance?.orangeVotes ?? 0).toLocaleString()} ({orangePct}%)
+                  <i className={styles.dotOrange} /> {tCommon('orangeMoney')}:{' '}
+                  {formatNumber(eventFinance?.orangeVotes ?? 0, locale)} ({orangePct}%)
                 </span>
               </div>
             </div>
           </section>
 
-          {/* Tier 1: Financial Health (Stripe Connect pattern) */}
-          <p className={styles.tierLabel}>Financial overview</p>
+          <p className={styles.tierLabel}>{t('financialOverview')}</p>
           <section className={styles.kpiGrid}>
             <article className={styles.kpiCard}>
-              <p>Gross vote revenue</p>
+              <p>{t('grossRevenue')}</p>
               <h3>
-                {(eventFinance?.grossRevenueFcfa ?? 0).toLocaleString()} <small>FCFA</small>
+                {formatNumber(eventFinance?.grossRevenueFcfa ?? 0, locale)} <small>FCFA</small>
               </h3>
-              <span>Confirmed Mobile Money volume for this event</span>
+              <span>{t('grossRevenueHint')}</span>
             </article>
             <article className={styles.kpiCard}>
-              <p>Net earned</p>
+              <p>{t('netEarned')}</p>
               <h3>
-                {(eventFinance?.organizerNetFcfa ?? 0).toLocaleString()} <small>FCFA</small>
+                {formatNumber(eventFinance?.organizerNetFcfa ?? 0, locale)} <small>FCFA</small>
               </h3>
-              <span>After {platformSettings.commissionRatePercent}% platform fee</span>
+              <span>{t('afterFee', { rate: platformSettings.commissionRatePercent })}</span>
             </article>
             <article className={styles.kpiCard}>
-              <p>Available to withdraw</p>
+              <p>{t('availableWithdraw')}</p>
               <h3>
-                {accountSummary.availableBalanceFcfa.toLocaleString()} <small>FCFA</small>
+                {formatNumber(accountSummary.availableBalanceFcfa, locale)} <small>FCFA</small>
               </h3>
-              <span>Across all your completed &amp; live events</span>
+              <span>{t('availableWithdrawHint')}</span>
             </article>
           </section>
 
-          {/* Tier 2: Operational Velocity (Luma pattern) */}
-          <p className={styles.tierLabel}>Event activity</p>
+          <p className={styles.tierLabel}>{t('eventActivity')}</p>
           <section className={styles.kpiGrid} style={{ marginTop: 0 }}>
             <article className={styles.kpiCard}>
-              <p>Confirmed votes</p>
-              <h3>{(eventFinance?.totalVotes ?? 0).toLocaleString()}</h3>
-              <span>Recorded in Firestore</span>
+              <p>{t('confirmedVotes')}</p>
+              <h3>{formatNumber(eventFinance?.totalVotes ?? 0, locale)}</h3>
+              <span>{t('recordedFirestore')}</span>
             </article>
             <article className={styles.kpiCard}>
-              <p>Paid orders</p>
-              <h3>{(eventFinance?.transactionCount ?? 0).toLocaleString()}</h3>
-              <span>Verified checkout transactions</span>
+              <p>{t('paidOrders')}</p>
+              <h3>{formatNumber(eventFinance?.transactionCount ?? 0, locale)}</h3>
+              <span>{t('verifiedTx')}</span>
             </article>
             <article className={styles.kpiCard}>
-              <p>Avg. order value</p>
+              <p>{t('avgOrderValue')}</p>
               <h3>
-                {avgOrderFcfa.toLocaleString()} <small>FCFA</small>
+                {formatNumber(avgOrderFcfa, locale)} <small>FCFA</small>
               </h3>
-              <span>Average spend per voter transaction</span>
+              <span>{t('avgOrderHint')}</span>
             </article>
           </section>
 
-          {/* Launch Readiness Checklist (always shown for drafts or incomplete setup) */}
           {(primaryEvent.status !== 'active' || completedSteps < checklist.length) && (
             <section className={styles.checklistCard}>
               <div className={styles.checklistHead}>
-                <h2>Launch readiness checklist</h2>
+                <h2>{t('checklistTitle')}</h2>
                 <span className={styles.checklistScore}>
-                  {completedSteps}/{checklist.length} ready
+                  {t('checklistScore', { done: completedSteps, total: checklist.length })}
                 </span>
               </div>
               <div className={styles.checklistList}>
@@ -321,21 +323,17 @@ export function OrganizerDashboardView({
             </section>
           )}
 
-          {/* Operational Grid */}
           <section className={styles.mainGrid}>
             <div style={{ display: 'grid', gap: 16 }}>
               <article className={styles.card}>
                 <div className={styles.cardHead}>
-                  <h2>Recent confirmed votes</h2>
+                  <h2>{t('recentVotes')}</h2>
                   <Link href="/organizer/analytics">
-                    Analytics <ArrowRight size={13} />
+                    {t('navAnalytics')} <ArrowRight size={13} />
                   </Link>
                 </div>
                 {recentVotes.length === 0 ? (
-                  <p style={{ fontSize: 13, color: '#647182', margin: 0 }}>
-                    No confirmed votes yet. Share your event link or contestant links to get the
-                    first votes rolling in.
-                  </p>
+                  <p style={{ fontSize: 13, color: '#647182', margin: 0 }}>{t('noVotesYet')}</p>
                 ) : (
                   recentVotes.map((vote) => (
                     <div className={styles.activityRow} key={vote.id}>
@@ -348,10 +346,11 @@ export function OrganizerDashboardView({
                         {vote.paymentMethod === 'mtn' ? 'MTN' : 'OM'}
                       </span>
                       <p>
-                        <b>{vote.voterName || 'Supporter'}</b> sent{' '}
-                        <b>{vote.votes.toLocaleString()}</b>{' '}
-                        {vote.votes === 1 ? 'vote' : 'votes'} to <b>{vote.contestantName}</b>
-                        <small>{vote.amountFcfa.toLocaleString()} FCFA confirmed</small>
+                        <b>{vote.voterName || t('supporter')}</b> {t('sentVotes', { count: vote.votes })}{' '}
+                        <b>{vote.contestantName}</b>
+                        <small>
+                          {t('fcfaConfirmed', { amount: formatNumber(vote.amountFcfa, locale) })}
+                        </small>
                       </p>
                     </div>
                   ))
@@ -360,22 +359,21 @@ export function OrganizerDashboardView({
 
               <article className={styles.card}>
                 <div className={styles.cardHead}>
-                  <h2>Standings snapshot</h2>
+                  <h2>{t('standingsSnapshot')}</h2>
                   <Link href="/organizer/events">
-                    Manage roster <ArrowRight size={13} />
+                    {t('manageRoster')} <ArrowRight size={13} />
                   </Link>
                 </div>
                 {topFive.length === 0 ? (
-                  <p style={{ fontSize: 13, color: '#647182', margin: 0 }}>
-                    Add contestants in Event Studio to populate your standings.
-                  </p>
+                  <p style={{ fontSize: 13, color: '#647182', margin: 0 }}>{t('emptyStandings')}</p>
                 ) : (
                   topFive.map((c, idx) => (
                     <div className={styles.standingRow} key={c.id}>
                       <span className={styles.standingRank}>#{idx + 1}</span>
                       <div className={styles.standingInfo}>
                         <b>
-                          {c.name} <span style={{ fontWeight: 500, color: '#647182' }}>#{c.number}</span>
+                          {c.name}{' '}
+                          <span style={{ fontWeight: 500, color: '#647182' }}>#{c.number}</span>
                         </b>
                         <div className={styles.standingBar}>
                           <i
@@ -386,7 +384,7 @@ export function OrganizerDashboardView({
                         </div>
                       </div>
                       <span className={styles.standingVotes}>
-                        {(c.votes ?? 0).toLocaleString()}
+                        {formatNumber(c.votes ?? 0, locale)}
                       </span>
                     </div>
                   ))
@@ -395,16 +393,13 @@ export function OrganizerDashboardView({
             </div>
 
             <aside className={styles.shareCard}>
-              <h2>Share your event</h2>
-              <p>
-                Send voters directly to your competition homepage or copy individual contestant vote
-                links inside Event Studio.
-              </p>
+              <h2>{t('shareEventTitle')}</h2>
+              <p>{t('shareEventDesc')}</p>
               <div className={styles.shareUrlBox}>
                 <span>{eventUrl}</span>
                 <button type="button" onClick={handleCopyEvent}>
                   {copied ? <Check size={13} /> : <Copy size={13} />}
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? tCommon('copied') : tCommon('copy')}
                 </button>
               </div>
               <div className={styles.shareActions}>
@@ -414,10 +409,10 @@ export function OrganizerDashboardView({
                   rel="noopener noreferrer"
                   className={styles.whatsappBtn}
                 >
-                  <MessageCircle size={15} /> Share on WhatsApp
+                  <MessageCircle size={15} /> {t('shareWhatsapp')}
                 </a>
                 <Link className={styles.secondaryBtn} href="/organizer/billing">
-                  Request payout
+                  {t('requestPayout')}
                 </Link>
               </div>
             </aside>
@@ -428,16 +423,13 @@ export function OrganizerDashboardView({
           <div className={styles.commandTop}>
             <div>
               <span className={`${styles.statusTag} ${styles.statusDraft}`}>
-                <i /> Ready to start
+                <i /> {t('readyToStart')}
               </span>
-              <h2>Create your first competition draft</h2>
-              <p className={styles.commandMeta}>
-                Upload your event logo, choose one of five themes, set your FCFA price per vote, and
-                add your contestants.
-              </p>
+              <h2>{t('firstDraftTitle')}</h2>
+              <p className={styles.commandMeta}>{t('firstDraftDesc')}</p>
             </div>
             <Link className={styles.primaryBtn} href="/organizer/events">
-              Create event draft <ArrowRight size={15} />
+              {t('createEventDraft')} <ArrowRight size={15} />
             </Link>
           </div>
         </section>

@@ -1,14 +1,10 @@
 import Link from 'next/link';
 import { ArrowLeft, Check } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/public/site-shell';
+import { LanguageSwitcher } from '@/components/shared/language-switcher';
 
-const HIGHLIGHTS = [
-  'Custom event branding & 5 themes',
-  'MTN MoMo & Orange Money in FCFA',
-  'Verified live or hidden standings',
-];
-
-export function AuthShell({
+export async function AuthShell({
   heading,
   storyTitle,
   storyEmphasis,
@@ -21,6 +17,9 @@ export function AuthShell({
   storyDescription: string;
   children: React.ReactNode;
 }) {
+  const t = await getTranslations('auth');
+  const highlights = [t('highlight1'), t('highlight2'), t('highlight3')];
+
   return (
     <main className="auth-page">
       <section
@@ -33,7 +32,7 @@ export function AuthShell({
         }}
       >
         <Link className="auth-back" href="/">
-          <ArrowLeft size={16} /> Back to VotezNow
+          <ArrowLeft size={16} /> {t('backToVotezNow')}
         </Link>
 
         <div className="auth-story-copy">
@@ -58,7 +57,7 @@ export function AuthShell({
             maxWidth: 360,
           }}
         >
-          {HIGHLIGHTS.map((item) => (
+          {highlights.map((item) => (
             <li
               key={item}
               style={{
@@ -91,7 +90,10 @@ export function AuthShell({
 
       <section className="auth-form-side">
         <div className="auth-form-wrap">
-          <Logo />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Logo />
+            <LanguageSwitcher variant="light" />
+          </div>
           {heading}
           {children}
         </div>

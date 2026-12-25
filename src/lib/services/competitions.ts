@@ -146,6 +146,7 @@ export async function createDraftEvent(
     logoMode: input.logoMode ?? 'letter',
     logoUrl: input.logoUrl ?? null,
     logoLetters: input.logoLetters ?? null,
+    defaultLanguage: input.defaultLanguage ?? 'auto',
     supportEmail: input.supportEmail ?? null,
     supportPhone: input.supportPhone ?? null,
     heroKicker: input.heroKicker ?? null,

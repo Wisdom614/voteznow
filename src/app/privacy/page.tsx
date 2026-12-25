@@ -1,43 +1,45 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import styles from '@/components/public/editorial-pages.module.css';
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy — VotezNow',
-  description: 'How VotezNow handles account, voting, payment, and media information.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tMeta = await getTranslations('meta');
+  return {
+    title: tMeta('privacyTitle'),
+    description: tMeta('privacyDesc'),
+  };
+}
 
-const SECTIONS = [
-  { id: 'data-collected', label: 'Information we collect' },
-  { id: 'how-used', label: 'How we use information' },
-  { id: 'payments-media', label: 'Payments & media' },
-  { id: 'retention-rights', label: 'Retention & your choices' },
-  { id: 'contact', label: 'Questions' },
-];
+export default async function PrivacyPage() {
+  const tPub = await getTranslations('publicPages');
+  const sections = [
+    { id: 'data-collected', label: tPub('privacyS1Title') },
+    { id: 'how-used', label: tPub('privacyS2Title') },
+    { id: 'payments-media', label: tPub('privacyS3Title') },
+    { id: 'retention-rights', label: tPub('privacyS4Title') },
+    { id: 'contact', label: tPub('privacyS5Title') },
+  ];
 
-export default function PrivacyPage() {
   return (
     <PublicLayout emptyState>
       <main>
         <section className={styles.pageHero}>
           <div className="site-wrap">
             <h1 className={styles.heroTitle}>
-              Privacy <em>policy.</em>
+              {tPub('privacyTitleLead')} <em>{tPub('privacyTitleEm')}</em>
             </h1>
-            <p className={styles.heroLead}>
-              A plain-language overview of what information VotezNow collects, why we need it, and
-              how we keep it protected.
-            </p>
-            <p className={styles.legalUpdated}>Last updated: December 2026</p>
+            <p className={styles.heroLead}>{tPub('privacyLead')}</p>
+            <p className={styles.legalUpdated}>{tPub('lastUpdated')}</p>
           </div>
         </section>
 
         <section className={styles.section}>
           <div className={`site-wrap ${styles.legalGrid}`}>
-            <nav className={styles.tocCard} aria-label="On this page">
-              <strong>On this page</strong>
-              {SECTIONS.map((s) => (
+            <nav className={styles.tocCard} aria-label={tPub('onThisPage')}>
+              <strong>{tPub('onThisPage')}</strong>
+              {sections.map((s) => (
                 <a key={s.id} href={`#${s.id}`}>
                   {s.label}
                 </a>
@@ -46,75 +48,47 @@ export default function PrivacyPage() {
 
             <div className={styles.legalBody}>
               <section className={styles.legalSection} id="data-collected">
-                <h2>Information we collect</h2>
-                <p>We only collect data needed to run competitions, accounts, and support:</p>
+                <h2>{tPub('privacyS1Title')}</h2>
+                <p>{tPub('privacyS1Intro')}</p>
                 <ul>
-                  <li>
-                    <strong>Account details:</strong> name, email address, and assigned portal role
-                    when you sign up via Firebase Authentication.
-                  </li>
-                  <li>
-                    <strong>Voting records:</strong> selected contestant, vote count, FCFA amount,
-                    optional display name, Mobile Money carrier, phone number used for checkout, and
-                    transaction reference.
-                  </li>
-                  <li>
-                    <strong>Event &amp; contestant content:</strong> event descriptions, branding
-                    logos, contestant bios, cities, taglines, and portrait images uploaded by
-                    organisers or contestants.
-                  </li>
-                  <li>
-                    <strong>Contact inquiries:</strong> your name, email, optional phone number,
-                    event date, and message submitted through the contact form.
-                  </li>
+                  <li>{tPub('privacyS1Item1')}</li>
+                  <li>{tPub('privacyS1Item2')}</li>
+                  <li>{tPub('privacyS1Item3')}</li>
+                  <li>{tPub('privacyS1Item4')}</li>
                 </ul>
               </section>
 
               <section className={styles.legalSection} id="how-used">
-                <h2>How we use information</h2>
-                <p>Information is used strictly to operate and protect VotezNow:</p>
+                <h2>{tPub('privacyS2Title')}</h2>
+                <p>{tPub('privacyS2Intro')}</p>
                 <ul>
-                  <li>Processing and verifying Mobile Money vote transactions.</li>
-                  <li>Preventing duplicate or fraudulent vote submissions.</li>
-                  <li>Displaying public competition pages, contestant profiles, and standings.</li>
-                  <li>Calculating organiser commissions and fulfilling payout requests.</li>
-                  <li>Responding to voter support requests and event hosting inquiries.</li>
+                  <li>{tPub('privacyS2Item1')}</li>
+                  <li>{tPub('privacyS2Item2')}</li>
+                  <li>{tPub('privacyS2Item3')}</li>
+                  <li>{tPub('privacyS2Item4')}</li>
+                  <li>{tPub('privacyS2Item5')}</li>
                 </ul>
               </section>
 
               <section className={styles.legalSection} id="payments-media">
-                <h2>Payments &amp; media storage</h2>
-                <p>
-                  VotezNow uses trusted infrastructure partners to run reliably: Google Firebase
-                  (Authentication and Cloud Firestore) for accounts and structured data, Cloudinary
-                  for uploaded event logos and contestant portraits, and authorised Cameroon Mobile
-                  Money payment partners for MTN MoMo and Orange Money transactions.
-                </p>
-                <p>
-                  We do not sell personal data or phone numbers to third-party advertisers or
-                  marketing brokers.
-                </p>
+                <h2>{tPub('privacyS3Title')}</h2>
+                <p>{tPub('privacyS3P1')}</p>
+                <p>{tPub('privacyS3P2')}</p>
               </section>
 
               <section className={styles.legalSection} id="retention-rights">
-                <h2>Retention &amp; your choices</h2>
-                <p>
-                  Transaction and ledger records are retained for auditing, payout reconciliation,
-                  and dispute resolution. If you want to update your account information, remove an
-                  uploaded contestant image, or request deletion of an unused account, please reach
-                  out through our contact page.
-                </p>
+                <h2>{tPub('privacyS4Title')}</h2>
+                <p>{tPub('privacyS4P1')}</p>
               </section>
 
               <section className={styles.legalSection} id="contact">
-                <h2>Questions</h2>
+                <h2>{tPub('privacyS5Title')}</h2>
                 <p>
-                  Have a privacy question or need help with your data? Send us a note on the{' '}
+                  {tPub('privacyS5P1Lead')}{' '}
                   <Link href="/contact" style={{ color: '#0e8a73', fontWeight: 700 }}>
-                    contact page
+                    {tPub('privacyS5Link')}
                   </Link>{' '}
-                  and include the email address or transaction reference associated with your
-                  request.
+                  {tPub('privacyS5P1Tail')}
                 </p>
               </section>
             </div>

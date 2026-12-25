@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Mail, Menu, Phone, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, LayoutDashboard, LogIn, Mail, Menu, Phone, ShieldCheck, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { PublicEvent } from '@/lib/services/public-data';
 import type { UserRole } from '@/types/domain';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
+import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
-import { eventMonogram, getEventTemplate } from './registry';
+import { eventMonogram } from './registry';
 import { TemplateScope } from './template-shell';
 
 type SessionSummary = {
@@ -38,10 +40,12 @@ export function EventTakeoverLayout({
   event: PublicEvent;
   children: React.ReactNode;
 }) {
+  const tNav = useTranslations('nav');
+  const tCommon = useTranslations('common');
+  const tTpl = useTranslations(`templates.${event.template}`);
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<SessionSummary | null>(null);
-  const spec = getEventTemplate(event.template);
-  const termPlural = `${spec.contestantTerm}s`;
+  const termPlural = tTpl('contestantPlural');
   const hasRules = event.rules.length > 0;
 
   useEffect(() => {
@@ -61,9 +65,9 @@ export function EventTakeoverLayout({
 
   const navLinks: [string, string][] = [
     [termPlural, '/#finalists'],
-    ['Leaderboard', '/leaderboard'],
-    ...(hasRules ? [['Rules', '/#rules'] as [string, string]] : []),
-    ['How to vote', '/#how-to-vote'],
+    [tNav('leaderboard'), '/leaderboard'],
+    ...(hasRules ? [[tNav('rules'), '/#rules'] as [string, string]] : []),
+    [tNav('howToVote'), '/#how-to-vote'],
   ];
 
   const dashboardHref = user ? getDefaultRouteForRole(user.role) : null;
@@ -80,33 +84,59 @@ export function EventTakeoverLayout({
             </span>
           </Link>
 
-          <nav className="ev-nav" aria-label="Competition navigation">
+          <nav className="ev-nav" aria-label={tNav('competitionNavAria')}>
             {navLinks.map(([label, href]) => (
-              <Link key={label} href={href}>
+              <Link key={href} href={href}>
                 {label}
               </Link>
             ))}
           </nav>
 
           <div className="ev-header-actions">
-            {user && dashboardHref && (
+            <LanguageSwitcher variant="event" className="ev-auth-link" />
+            {user && dashboardHref ? (
               <>
                 <Link className="ev-auth-link" href={dashboardHref}>
-                  {user.role === 'voter' ? 'Account' : 'Dashboard'}
+                  {user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
                 </Link>
                 <SignOutButton className="ev-auth-link" showIcon={false} />
+                <Link
+                  className="ev-mobile-auth-btn"
+                  href={dashboardHref}
+                  aria-label={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
+                  title={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
+                >
+                  <LayoutDashboard size={14} />
+                  <span>{user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link className="ev-auth-link" href="/sign-in">
+                  {tCommon('signIn')}
+                </Link>
+                <Link
+                  className="ev-mobile-auth-btn"
+                  href="/sign-in"
+                  aria-label={tCommon('signIn')}
+                  title={tCommon('signIn')}
+                >
+                  <LogIn size={14} />
+                  <span>{tCommon('signIn')}</span>
+                </Link>
               </>
             )}
             <Link className="btn btn-primary ev-vote-cta" href="/#finalists">
               <span>
-                Vote<span className="ev-cta-extra"> now</span>
+                {tNav('voteShort')}
+                <span className="ev-cta-extra">{tNav('voteExtra')}</span>
               </span>{' '}
               <ArrowRight size={14} />
             </Link>
             <button
               className="ev-menu-btn"
               type="button"
-              aria-label="Toggle competition menu"
+              aria-label={tNav('toggleCompetitionMenu')}
               onClick={() => setOpen((value) => !value)}
             >
               {open ? <X size={18} /> : <Menu size={18} />}
@@ -116,21 +146,28 @@ export function EventTakeoverLayout({
 
         {open && (
           <nav className="ev-mobile-nav">
+            <div style={{ paddingBottom: 8 }}>
+              <LanguageSwitcher variant="event" />
+            </div>
             {navLinks.map(([label, href]) => (
-              <Link key={label} href={href} onClick={() => setOpen(false)}>
+              <Link key={href} href={href} onClick={() => setOpen(false)}>
                 {label}
               </Link>
             ))}
-            {user && dashboardHref && (
+            {user && dashboardHref ? (
               <>
                 <Link href={dashboardHref} onClick={() => setOpen(false)}>
-                  {user.role === 'voter' ? 'Account' : 'Dashboard'}
+                  {user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
                 </Link>
                 <SignOutButton showIcon={false} onDone={() => setOpen(false)} />
               </>
+            ) : (
+              <Link href="/sign-in" onClick={() => setOpen(false)}>
+                {tCommon('signIn')}
+              </Link>
             )}
             <Link className="btn btn-primary" href="/#finalists" onClick={() => setOpen(false)}>
-              Vote now <ArrowRight size={16} />
+              {tCommon('voteNow')} <ArrowRight size={16} />
             </Link>
           </nav>
         )}
@@ -146,24 +183,27 @@ export function EventTakeoverLayout({
                 <EventLogoMark event={event} />
                 <span className="ev-brand-text">
                   <b>{event.title}</b>
-                  <small>Official voting portal</small>
+                  <small>{tNav('officialVotingPortal')}</small>
                 </span>
               </div>
               <p>
-                Official voting website for {event.title}, presented by {event.organizer}.
+                {tNav('officialFooterLine', {
+                  title: event.title,
+                  organizer: event.organizer,
+                })}
               </p>
             </div>
 
             <div className="ev-footer-col">
-              <b>This vote</b>
+              <b>{tNav('thisVote')}</b>
               <Link href="/#finalists">{termPlural}</Link>
-              <Link href="/leaderboard">Leaderboard</Link>
-              {hasRules && <Link href="/#rules">Official rules</Link>}
-              <Link href="/#how-to-vote">How to vote</Link>
+              <Link href="/leaderboard">{tNav('leaderboard')}</Link>
+              {hasRules && <Link href="/#rules">{tNav('officialRules')}</Link>}
+              <Link href="/#how-to-vote">{tNav('howToVote')}</Link>
             </div>
 
             <div className="ev-footer-col">
-              <b>Contact &amp; info</b>
+              <b>{tNav('contactInfo')}</b>
               {event.supportEmail && (
                 <a
                   href={`mailto:${event.supportEmail}`}
@@ -178,23 +218,27 @@ export function EventTakeoverLayout({
                 </span>
               )}
               {!event.supportEmail && !event.supportPhone && (
-                <Link href="/contact">Contact organiser</Link>
+                <Link href="/contact">{tNav('contactOrganiser')}</Link>
               )}
-              <Link href="/privacy">Privacy</Link>
-              <Link href="/terms">Terms</Link>
+              <Link href="/privacy">{tNav('privacy')}</Link>
+              <Link href="/terms">{tNav('terms')}</Link>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                <ShieldCheck size={14} /> Secure Mobile Money
+                <ShieldCheck size={14} /> {tNav('secureMobileMoney')}
               </span>
             </div>
           </div>
 
           <div className="ev-footer-bottom">
             <span>
-              © {new Date().getFullYear()} {event.organizer}. All rights reserved.
+              {tNav('allRightsReserved', {
+                year: new Date().getFullYear(),
+                organizer: event.organizer,
+              })}
             </span>
             <span className="ev-powered">
-              <Link href="/about">Powered by VotezNow</Link>
-              <Link href="/sign-in">Organiser sign in</Link>
+              <LanguageSwitcher variant="event" />
+              <Link href="/about">{tNav('poweredBy')}</Link>
+              <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
             </span>
           </div>
         </div>

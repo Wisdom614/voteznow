@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Save } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ContestantDocument, EventDocument, UserRole } from '@/types/domain';
+import { formatNumber } from '@/lib/i18n/locale';
 import { ImageUploadField } from '@/components/shared/image-upload-field';
 import styles from '@/app/(contestant)/contestant/contestant-page.module.css';
 
@@ -16,6 +18,10 @@ export function ContestantProfileEditor({
   contestant: ContestantDocument | null;
   userRole: UserRole;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('contestant');
+  const tCommon = useTranslations('common');
+  const tOrg = useTranslations('organizer');
   const [name, setName] = useState(contestant?.name ?? 'Amara Ngono');
   const [city, setCity] = useState(contestant?.city ?? 'Yaoundé');
   const [tagline, setTagline] = useState(
@@ -45,7 +51,7 @@ export function ContestantProfileEditor({
     setSavedMessage(null);
 
     if (!event || !contestant) {
-      setSavedMessage('Preview updated locally (link this account to a contestant to save to Firestore).');
+      setSavedMessage(t('savedPreview'));
       return;
     }
 
@@ -74,7 +80,7 @@ export function ContestantProfileEditor({
         setErrorMessage(payload.error ?? 'Could not save profile changes.');
         return;
       }
-      setSavedMessage('Profile saved to Firestore.');
+      setSavedMessage(t('savedFirestore'));
     } catch {
       setErrorMessage('Network error while saving profile.');
     } finally {
@@ -86,16 +92,15 @@ export function ContestantProfileEditor({
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">CAMPAIGN PROFILE</p>
+          <p className="overline">{t('profileOverline')}</p>
           <h1>
-            Tell your <em>story.</em>
+            {t('profileLead')} <em>{t('profileEm')}</em>
           </h1>
-          <p>
-            Upload your photo via Cloudinary and update how voters see your campaign card.
-          </p>
+          <p>{t('profileDesc')}</p>
         </div>
         <button className={styles.primaryBtn} type="button" onClick={handleSave} disabled={saving}>
-          <Save size={15} /> {saving ? 'Saving…' : contestant ? 'Save profile' : 'Save preview'}
+          <Save size={15} />{' '}
+          {saving ? tCommon('saving') : contestant ? t('saveProfile') : t('savePreview')}
         </button>
       </header>
 
@@ -106,35 +111,20 @@ export function ContestantProfileEditor({
         </div>
       )}
       {errorMessage && (
-        <div
-          className={styles.previewHint}
-          style={{ marginTop: 18, background: '#fee7e3', borderColor: '#f7c9c1', color: '#9b3e2e' }}
-        >
+        <div className={styles.errorNote} role="alert">
           {errorMessage}
         </div>
       )}
 
       <section className={`${styles.grid} ${styles.profileGrid}`}>
-        <article className={styles.previewCard}>
+        <article className={`${styles.previewCard} ${styles.previewSticky}`}>
           <div
             className={styles.previewPhoto}
             style={{ background: contestant?.color ?? '#e7b27c' }}
           >
             {photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={photoUrl}
-                alt={name}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: 'center 20%',
-                  display: 'block',
-                }}
-              />
+              <img src={photoUrl} alt={name} />
             ) : (
               <b>{initials}</b>
             )}
@@ -148,10 +138,12 @@ export function ContestantProfileEditor({
             {tagline && <p className={styles.previewTagline}>“{tagline}”</p>}
             <p>{bio}</p>
             <div className={styles.previewMeta}>
-              <span>{(contestant?.votes ?? 0).toLocaleString()} votes</span>
+              <span>
+                {formatNumber(contestant?.votes ?? 0, locale)} {tCommon('votes')}
+              </span>
               {event && contestant && (
                 <Link href={`/events/${event.slug}/contestants/${contestant.slug}`}>
-                  View live page <ArrowRight size={13} />
+                  {t('viewLivePage')} <ArrowRight size={13} />
                 </Link>
               )}
             </div>
@@ -160,14 +152,14 @@ export function ContestantProfileEditor({
 
         <article className={styles.card}>
           <div className={styles.cardHeader}>
-            <h2>Edit campaign details</h2>
+            <h2>{t('editCampaignDetails')}</h2>
             <span className={styles.badge}>
-              {contestant ? 'Connected to Firestore' : 'Preview mode'}
+              {contestant ? tOrg('connectedFirestore') : t('previewMode')}
             </span>
           </div>
           <div className={styles.formStack}>
             <ImageUploadField
-              label="Profile photo (Cloudinary)"
+              label={t('profilePhoto')}
               folder="profiles"
               currentUrl={photoUrl}
               onUploaded={(result) => {
@@ -177,9 +169,10 @@ export function ContestantProfileEditor({
               }}
             />
             <label className={styles.field}>
-              Display name
+              {t('displayName')}
               <input
                 type="text"
+                maxLength={100}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -188,9 +181,10 @@ export function ContestantProfileEditor({
               />
             </label>
             <label className={styles.field}>
-              City / region
+              {t('cityRegion')}
               <input
                 type="text"
+                maxLength={80}
                 value={city}
                 onChange={(e) => {
                   setCity(e.target.value);
@@ -199,9 +193,10 @@ export function ContestantProfileEditor({
               />
             </label>
             <label className={styles.field}>
-              Campaign tagline
+              {t('campaignTagline')}
               <input
                 type="text"
+                maxLength={160}
                 value={tagline}
                 onChange={(e) => {
                   setTagline(e.target.value);
@@ -210,22 +205,31 @@ export function ContestantProfileEditor({
               />
             </label>
             <label className={styles.field}>
-              Short bio
+              {t('shortBio')}
               <textarea
-                rows={4}
+                rows={5}
+                maxLength={1000}
                 value={bio}
                 onChange={(e) => {
                   setBio(e.target.value);
                   setSavedMessage(null);
                 }}
               />
+              <span className={styles.fieldMeta}>
+                <span>{t('bioChars', { count: bio.length })}</span>
+              </span>
             </label>
-            {!contestant && (
-              <p className={styles.previewHint}>
-                No active contestant document is linked to your account yet. An organiser or admin
-                can link your UID when adding you to the active competition.
-              </p>
-            )}
+            {!contestant && <p className={styles.previewHint}>{t('unlinkedHint')}</p>}
+            <button
+              className={styles.primaryBtn}
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              style={{ width: '100%' }}
+            >
+              <Save size={15} />{' '}
+              {saving ? tCommon('saving') : contestant ? t('saveProfile') : t('savePreview')}
+            </button>
           </div>
         </article>
       </section>

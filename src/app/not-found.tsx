@@ -1,10 +1,16 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { EmptyStageArt } from '@/components/public/empty-art';
 import styles from '@/components/public/empty-state.module.css';
 
-export default function NotFound() {
+export default async function NotFound() {
+  const [tEmpty, tCommon] = await Promise.all([
+    getTranslations('emptyHome'),
+    getTranslations('common'),
+  ]);
+
   return (
     <PublicLayout emptyState>
       <main className={styles.emptyCompactWrap}>
@@ -13,18 +19,15 @@ export default function NotFound() {
             <EmptyStageArt compact />
             <div className={styles.emptyCompactBody}>
               <h1 className={styles.emptyHeading} style={{ fontSize: 'clamp(30px, 5vw, 44px)' }}>
-                We couldn&apos;t find <em>this page.</em>
+                {tEmpty('notFoundLead')} <em>{tEmpty('notFoundEm')}</em>
               </h1>
-              <p className={styles.emptyMsg}>
-                The link you followed may have expired, moved, or belonged to a competition that has
-                already closed.
-              </p>
+              <p className={styles.emptyMsg}>{tEmpty('notFoundMsg')}</p>
               <div className={styles.emptyCompactActions}>
                 <Link className="btn btn-primary" href="/">
-                  Back to home <ArrowRight size={16} />
+                  {tCommon('backToHome')} <ArrowRight size={16} />
                 </Link>
                 <Link className="btn btn-secondary" href="/contact">
-                  Host an event
+                  {tCommon('hostAnEvent')}
                 </Link>
               </div>
             </div>

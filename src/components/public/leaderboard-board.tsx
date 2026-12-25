@@ -1,0 +1,394 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowRight, EyeOff, Search, Smartphone, Trophy, Users } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useMemo, useState } from 'react';
+import { ThemeHeroArt } from '@/features/event-templates/theme-art';
+import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import type { PublicContestant, PublicEvent } from '@/lib/services/public-data';
+import styles from './leaderboard-board.module.css';
+
+function initialsOf(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+function rankClass(rank: number | null): string {
+  if (rank === 1) return styles.rankGold;
+  if (rank === 2) return styles.rankSilver;
+  if (rank === 3) return styles.rankBronze;
+  return styles.rankNeutral;
+}
+
+export function LeaderboardBoard({
+  event,
+  contestants,
+}: {
+  event: PublicEvent;
+  contestants: PublicContestant[];
+}) {
+  const locale = useLocale();
+  const tPub = useTranslations('publicPages');
+  const tCommon = useTranslations('common');
+  const tTpl = useTranslations(`templates.${event.template}`);
+
+  const term = tTpl('contestantTerm');
+  const termPlural = tTpl('contestantPlural');
+  const allKey = '__ALL__';
+
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState(allKey);
+
+  const categories = useMemo(
+    () => [allKey, ...Array.from(new Set(contestants.map((c) => c.category).filter(Boolean)))],
+    [contestants],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/^#/, '');
+    return contestants.filter((c) => {
+      const catMatch = category === allKey || c.category === category;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.number.toLowerCase().includes(q) ||
+        (c.city ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [contestants, category, query]);
+
+  const totalVotes = useMemo(
+    () =>
+      event.totalVotes ||
+      contestants.reduce((sum, item) => sum + (item.votes ?? 0), 0),
+    [event.totalVotes, contestants],
+  );
+  const leaderVotes = contestants[0]?.votes ?? 0;
+
+  const isFiltered = query.trim().length > 0 || category !== allKey;
+  const showPodium = event.resultsVisible && contestants.length >= 2 && !isFiltered;
+  const podium = showPodium ? contestants.slice(0, 3) : [];
+  const totalLabel =
+    event.contestants === 1 ? term.toLowerCase() : termPlural.toLowerCase();
+
+  return (
+    <div className={styles.page}>
+      <section className={styles.hero}>
+        <ThemeHeroArt template={event.template} compact />
+        <div className={`site-wrap ${styles.heroInner}`}>
+          <div className={styles.heroTop}>
+            <p className={styles.heroKicker}>
+              {event.title} ·{' '}
+              {event.resultsVisible
+                ? tPub('liveStandingsOverline')
+                : tPub('resultStatusOverline')}
+            </p>
+            <h1 className={styles.heroTitle}>{tPub('theLeaderboard')}</h1>
+            <p className={styles.heroLead}>
+              {event.resultsVisible
+                ? tPub('leaderboardLiveDesc', { termPlural: termPlural.toLowerCase() })
+                : tPub('leaderboardHiddenDesc', {
+                    organizer: event.organizer,
+                    term: term.toLowerCase(),
+                  })}
+            </p>
+          </div>
+
+          <div className={styles.heroBottom}>
+            <div className={styles.statChips}>
+              <div className={styles.statChip}>
+                <Trophy size={15} />
+                <span>
+                  <b>
+                    {event.resultsVisible
+                      ? formatNumber(totalVotes, locale)
+                      : tCommon('hidden')}
+                  </b>{' '}
+                  {event.resultsVisible ? tPub('votesCast') : tPub('untilReveal')}
+                </span>
+              </div>
+              <div className={styles.statChip}>
+                <Users size={15} />
+                <span>
+                  <b>{event.contestants}</b> {totalLabel}
+                </span>
+              </div>
+              <div className={styles.statChip}>
+                <Smartphone size={15} />
+                <span>
+                  <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
+                </span>
+              </div>
+            </div>
+
+            <Link className={styles.heroAction} href={`/events/${event.slug}/contestants`}>
+              {tPub('allFinalists')} <ArrowRight size={15} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <main className={`site-wrap ${styles.body}`}>
+        {!event.resultsVisible && (
+          <div className={`${styles.sealedBanner} profile-surface-card`}>
+            <span className={styles.sealedIcon}>
+              <EyeOff size={20} />
+            </span>
+            <div>
+              <h2>{tPub('sealedTitle')}</h2>
+              <p>{tPub('resultsHiddenBannerBody')}</p>
+            </div>
+          </div>
+        )}
+
+        {showPodium && (
+          <section className={styles.podiumGrid} aria-label={tPub('liveStandings')}>
+            {podium.map((item, idx) => {
+              const rank = item.rank ?? idx + 1;
+              const votes = item.votes ?? 0;
+              const sharePct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+              const barPct =
+                leaderVotes > 0 ? Math.max(5, Math.round((votes / leaderVotes) * 100)) : 0;
+              const orderClass =
+                rank === 1
+                  ? `${styles.podiumFirst} ${styles.podiumOrder1}`
+                  : rank === 2
+                    ? styles.podiumOrder2
+                    : styles.podiumOrder3;
+              const profileHref = `/events/${event.slug}/contestants/${item.slug}`;
+
+              return (
+                <article
+                  key={item.id}
+                  className={`${styles.podiumCard} ${orderClass} profile-surface-card`}
+                >
+                  <div className={styles.podiumTop}>
+                    <Link
+                      href={profileHref}
+                      className={styles.podiumAvatarLink}
+                      style={{ background: item.color }}
+                      aria-label={item.name}
+                    >
+                      {item.photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.photoUrl}
+                          alt={item.name}
+                          className={styles.podiumAvatarImg}
+                        />
+                      ) : (
+                        initialsOf(item.name)
+                      )}
+                    </Link>
+
+                    <div className={styles.podiumMeta}>
+                      <span className={`${styles.rankPill} ${rankClass(rank)}`}>
+                        <Trophy size={11} /> #{rank}
+                        {rank === 1 ? ` · ${tPub('leadingNow')}` : ''}
+                      </span>
+                      <Link href={profileHref} className={styles.podiumName}>
+                        {item.name}
+                      </Link>
+                      <p className={styles.podiumSub}>
+                        #{item.number} · {item.category}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={styles.podiumStats}>
+                    <div className={styles.podiumVotesRow}>
+                      <strong>{formatNumber(votes, locale)}</strong>
+                      <span>{tPub('shareOfVotes', { pct: sharePct })}</span>
+                    </div>
+                    <div className={styles.progressTrack} aria-hidden="true">
+                      <div className={styles.progressFill} style={{ width: `${barPct}%` }} />
+                    </div>
+                  </div>
+
+                  <div className={styles.podiumActions}>
+                    <Link className={styles.profileBtn} href={profileHref}>
+                      {tPub('viewProfile')}
+                    </Link>
+                    <Link className={styles.voteBtn} href={`/vote/${item.id}`}>
+                      {tCommon('vote')} <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+
+        {contestants.length > 0 && (
+          <div className={styles.toolbar}>
+            <label className={styles.searchBox}>
+              <Search size={18} />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={tPub('searchRankPlaceholder')}
+                aria-label={tPub('searchRankPlaceholder')}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className={styles.clearBtn}
+                  onClick={() => setQuery('')}
+                >
+                  {tCommon('close')}
+                </button>
+              )}
+            </label>
+
+            {categories.length > 2 && (
+              <div className={styles.filterRow}>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`${styles.filterChip} ${
+                      category === cat ? styles.filterChipActive : ''
+                    }`}
+                    onClick={() => setCategory(cat)}
+                  >
+                    {cat === allKey ? tPub('allCategories') : cat}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {contestants.length === 0 ? (
+          <div className={`${styles.emptyCard} profile-surface-card`}>
+            <p>{tPub('leaderboardEmptyList', { termPlural })}</p>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className={`${styles.emptyCard} profile-surface-card`}>
+            <p>{tPub('noMatchingContestants')}</p>
+            <button
+              type="button"
+              className={styles.profileBtn}
+              onClick={() => {
+                setQuery('');
+                setCategory(allKey);
+              }}
+            >
+              {tPub('clearFilter')}
+            </button>
+          </div>
+        ) : (
+          <section className={styles.list} aria-label={tPub('theLeaderboard')}>
+            {filtered.map((item) => {
+              const votes = item.votes ?? 0;
+              const rank = item.rank;
+              const isTopThree = event.resultsVisible && rank !== null && rank <= 3;
+              const sharePct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+              const barPct =
+                leaderVotes > 0 ? Math.max(4, Math.round((votes / leaderVotes) * 100)) : 0;
+              const behind = Math.max(0, leaderVotes - votes);
+              const profileHref = `/events/${event.slug}/contestants/${item.slug}`;
+
+              return (
+                <article key={item.id} className={`${styles.row} profile-surface-card`}>
+                  <span className={styles.rowRank}>
+                    {event.resultsVisible && rank !== null ? (
+                      isTopThree ? (
+                        <span className={`${styles.rowRankTop} ${rankClass(rank)}`}>
+                          <Trophy size={14} />
+                        </span>
+                      ) : (
+                        rank
+                      )
+                    ) : (
+                      `#${item.number}`
+                    )}
+                  </span>
+
+                  <Link
+                    href={profileHref}
+                    className={styles.rowAvatar}
+                    style={{ background: item.color }}
+                    aria-label={item.name}
+                  >
+                    {item.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.photoUrl}
+                        alt={item.name}
+                        className={styles.rowAvatarImg}
+                      />
+                    ) : (
+                      initialsOf(item.name)
+                    )}
+                  </Link>
+
+                  <div className={styles.rowMain}>
+                    <Link href={profileHref} className={styles.rowName}>
+                      {item.name}
+                    </Link>
+                    <span className={styles.rowSub}>
+                      {term} #{item.number}
+                      {item.category ? ` · ${item.category}` : ''}
+                    </span>
+
+                    {event.resultsVisible && (
+                      <div className={styles.rowBarWrap}>
+                        <div className={styles.progressTrack} aria-hidden="true">
+                          <div className={styles.progressFill} style={{ width: `${barPct}%` }} />
+                        </div>
+                        <div className={styles.rowBarMeta}>
+                          <span className={styles.rowVotesMobile}>
+                            <b>{formatNumber(votes, locale)}</b> {tCommon('votes')}
+                          </span>
+                          <span>{tPub('shareOfVotes', { pct: sharePct })}</span>
+                          {rank !== 1 && behind > 0 && (
+                            <span>
+                              {tPub('votesBehind', { count: formatNumber(behind, locale) })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={styles.rowRight}>
+                    <div className={styles.rowVotesDesktop}>
+                      {event.resultsVisible ? (
+                        <>
+                          <b>{formatNumber(votes, locale)}</b>
+                          <span>{tCommon('votes')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <b>{tPub('hiddenTotals')}</b>
+                          <span>{tPub('totalsLabel')}</span>
+                        </>
+                      )}
+                    </div>
+                    <Link
+                      className={`${styles.profileBtn} ${styles.rowProfileDesktop}`}
+                      href={profileHref}
+                    >
+                      {tPub('viewProfile')}
+                    </Link>
+                    <Link className={styles.rowVoteBtn} href={`/vote/${item.id}`}>
+                      {tCommon('vote')} <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
-import type { EventLogoMode, EventTemplateKey } from '@/types/domain';
+import type { EventDefaultLanguage, EventLogoMode, EventTemplateKey } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
+import { formatShortDate } from '@/lib/i18n/locale';
 import {
   getActiveCompetition,
   getEventBySlug,
@@ -22,6 +23,7 @@ export interface PublicEvent {
   logoMode: EventLogoMode;
   logoUrl?: string | null;
   logoLetters?: string | null;
+  defaultLanguage: EventDefaultLanguage;
   supportEmail?: string | null;
   supportPhone?: string | null;
   heroKicker?: string | null;
@@ -73,6 +75,10 @@ function mapLiveEventAndContestants(
       logoMode: eventDoc.logoMode === 'image' && eventDoc.logoUrl ? 'image' : 'letter',
       logoUrl: eventDoc.logoUrl ?? null,
       logoLetters: eventDoc.logoLetters ?? null,
+      defaultLanguage:
+        eventDoc.defaultLanguage === 'en' || eventDoc.defaultLanguage === 'fr'
+          ? eventDoc.defaultLanguage
+          : 'auto',
       supportEmail: eventDoc.supportEmail ?? null,
       supportPhone: eventDoc.supportPhone ?? null,
       heroKicker: eventDoc.heroKicker ?? null,
@@ -143,15 +149,8 @@ export async function getPublicContestantById(contestantId: string): Promise<{
   };
 }
 
-export function formatClosesAt(iso: string | null): string {
-  if (!iso) return 'Open now';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Open now';
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+export function formatClosesAt(iso: string | null, locale = 'en'): string {
+  return formatShortDate(iso, locale);
 }
 
 export function daysUntilClose(iso: string | null): string {

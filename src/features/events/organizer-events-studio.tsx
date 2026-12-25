@@ -15,9 +15,11 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, type FormEvent } from 'react';
 import type {
   ContestantDocument,
+  EventDefaultLanguage,
   EventDocument,
   EventLogoMode,
   EventTemplateKey,
@@ -26,6 +28,7 @@ import type {
   VotingMode,
 } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
+import { formatNumber } from '@/lib/i18n/locale';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { EVENT_TEMPLATE_LIST, eventMonogram, getEventTemplate } from '@/features/event-templates/registry';
 import { TemplatePreviewStudio } from '@/features/event-templates/template-preview-studio';
@@ -80,6 +83,11 @@ export function OrganizerEventsStudio({
   initialContestantsByEvent: Record<string, ContestantDocument[]>;
   defaultOrganizerName: string;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('organizer');
+  const tCommon = useTranslations('common');
+  const tTplAll = useTranslations('templates');
+
   const [events, setEvents] = useState<EventDocument[]>(initialEvents);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
     initialEvents.find((e) => e.status === 'active')?.id ?? initialEvents[0]?.id ?? null,
@@ -97,6 +105,7 @@ export function OrganizerEventsStudio({
   const [organizerName, setOrganizerName] = useState(defaultOrganizerName);
   const [description, setDescription] = useState('');
   const [template, setTemplate] = useState<EventTemplateKey>('royal');
+  const [defaultLanguage, setDefaultLanguage] = useState<EventDefaultLanguage>('auto');
   const [votingMode] = useState<VotingMode>('paid');
   const [pricePerVoteFcfa, setPricePerVoteFcfa] = useState(String(DEFAULT_PRICE_PER_VOTE_FCFA));
   const [resultVisibility, setResultVisibility] = useState<ResultVisibility>('live');
@@ -116,6 +125,7 @@ export function OrganizerEventsStudio({
   const [editDescription, setEditDescription] = useState('');
   const [editPrice, setEditPrice] = useState(String(DEFAULT_PRICE_PER_VOTE_FCFA));
   const [editClosesAt, setEditClosesAt] = useState('');
+  const [editDefaultLanguage, setEditDefaultLanguage] = useState<EventDefaultLanguage>('auto');
   const [editCoverUrl, setEditCoverUrl] = useState<string | null>(null);
   const [editLogoMode, setEditLogoMode] = useState<EventLogoMode>('letter');
   const [editLogoUrl, setEditLogoUrl] = useState<string | null>(null);
@@ -132,6 +142,11 @@ export function OrganizerEventsStudio({
     setEditDescription(selectedEvent.description);
     setEditPrice(String(selectedEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA));
     setEditClosesAt(toDatetimeLocalValue(selectedEvent.closesAt));
+    setEditDefaultLanguage(
+      selectedEvent.defaultLanguage === 'en' || selectedEvent.defaultLanguage === 'fr'
+        ? selectedEvent.defaultLanguage
+        : 'auto',
+    );
     setEditCoverUrl(selectedEvent.coverImageUrl ?? null);
     setEditLogoMode(selectedEvent.logoMode === 'image' && selectedEvent.logoUrl ? 'image' : 'letter');
     setEditLogoUrl(selectedEvent.logoUrl ?? null);
@@ -169,6 +184,13 @@ export function OrganizerEventsStudio({
   const visibleEvents = events.filter((e) => statusFilter === 'all' || e.status === statusFilter);
   const activeTemplateMeta = selectedEvent ? getEventTemplate(selectedEvent.template) : null;
 
+  const filterLabel = (f: 'all' | 'active' | 'draft' | 'completed') => {
+    if (f === 'all') return tCommon('all');
+    if (f === 'active') return tCommon('active');
+    if (f === 'draft') return tCommon('draft');
+    return tCommon('completed');
+  };
+
   const handleCreateDraft = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFeedback(null);
@@ -187,6 +209,7 @@ export function OrganizerEventsStudio({
           organizerName: organizerName || defaultOrganizerName,
           description,
           template,
+          defaultLanguage,
           votingMode,
           pricePerVoteFcfa: unitPrice,
           resultVisibility,
@@ -213,6 +236,7 @@ export function OrganizerEventsStudio({
       setTitle('');
       setSlug('');
       setDescription('');
+      setDefaultLanguage('auto');
       setCoverImageUrl(null);
       setLogoUrl(null);
       setLogoLetters('');
@@ -220,7 +244,10 @@ export function OrganizerEventsStudio({
       setShowDraftForm(false);
       setFeedback({
         kind: 'ok',
-        text: `Saved draft "${payload.event.title}" in Firestore. An admin can activate it once the active slot is free.`,
+        text:
+          locale === 'fr'
+            ? `Brouillon « ${payload.event.title} » enregistré dans Firestore.`
+            : `Saved draft "${payload.event.title}" in Firestore. An admin can activate it once the active slot is free.`,
       });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while creating draft.' });
@@ -274,15 +301,18 @@ export function OrganizerEventsStudio({
         description: editDescription.trim(),
         pricePerVoteFcfa: unitPrice,
         closesAt: toIsoOrNull(editClosesAt),
+        defaultLanguage: editDefaultLanguage,
         coverImageUrl: editCoverUrl,
         logoMode: editLogoMode,
-        logoUrl: editLogoMode === 'image' ? editLogoUrl : editLogoUrl,
+        logoUrl: editLogoUrl,
         logoLetters: editLogoLetters.trim().toUpperCase().slice(0, 3) || null,
         rules: parseRules(editRulesText),
         supportEmail: editSupportEmail.trim() || null,
         supportPhone: editSupportPhone.trim() || null,
       },
-      `Saved event details & branding for "${editTitle.trim()}".`,
+      locale === 'fr'
+        ? `Détails enregistrés pour « ${editTitle.trim()} ».`
+        : `Saved event details & branding for "${editTitle.trim()}".`,
     );
   };
 
@@ -337,7 +367,7 @@ export function OrganizerEventsStudio({
       setShowContestantForm(false);
       setFeedback({
         kind: 'ok',
-        text: `Added ${payload.contestant.name} to ${selectedEvent.title}.`,
+        text: `${payload.contestant.name} — ${tCommon('saved')}.`,
       });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while adding contestant.' });
@@ -399,7 +429,7 @@ export function OrganizerEventsStudio({
         ),
       }));
       setEditingContestantId(null);
-      setFeedback({ kind: 'ok', text: `Updated ${payload.contestant.name}.` });
+      setFeedback({ kind: 'ok', text: `${payload.contestant.name} — ${tCommon('saved')}.` });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while updating contestant.' });
     } finally {
@@ -412,20 +442,25 @@ export function OrganizerEventsStudio({
     if ((c.votes ?? 0) > 0) {
       setFeedback({
         kind: 'err',
-        text: `${c.name} already has paid votes and cannot be deleted.`,
+        text:
+          locale === 'fr'
+            ? `${c.name} possède déjà des votes payés et ne peut pas être supprimé.`
+            : `${c.name} already has paid votes and cannot be deleted.`,
       });
       return;
     }
-    if (!window.confirm(`Remove ${c.name} (#${c.number}) from ${selectedEvent.title}?`)) {
-      return;
-    }
+    const promptText =
+      locale === 'fr'
+        ? `Retirer ${c.name} (#${c.number}) de ${selectedEvent.title} ?`
+        : `Remove ${c.name} (#${c.number}) from ${selectedEvent.title}?`;
+    if (!window.confirm(promptText)) return;
+
     setFeedback(null);
     setSaving(true);
     try {
-      const response = await fetch(
-        `/api/events/${selectedEvent.id}/contestants/${c.id}`,
-        { method: 'DELETE' },
-      );
+      const response = await fetch(`/api/events/${selectedEvent.id}/contestants/${c.id}`, {
+        method: 'DELETE',
+      });
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
         setFeedback({ kind: 'err', text: payload.error ?? 'Could not remove contestant.' });
@@ -443,7 +478,7 @@ export function OrganizerEventsStudio({
         ),
       );
       if (editingContestantId === c.id) setEditingContestantId(null);
-      setFeedback({ kind: 'ok', text: `Removed ${c.name} from the roster.` });
+      setFeedback({ kind: 'ok', text: `${c.name} removed.` });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while removing contestant.' });
     } finally {
@@ -464,21 +499,18 @@ export function OrganizerEventsStudio({
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">EVENT STUDIO</p>
+          <p className="overline">{t('studioOverline')}</p>
           <h1>
-            Your <em>competitions.</em>
+            {t('yourCompetitionsLead')} <em>{t('yourCompetitionsEm')}</em>
           </h1>
-          <p>
-            Customise every detail of your event website — logo, cover poster, rules, vote pricing,
-            template, and finalists.
-          </p>
+          <p>{t('studioSubtitle')}</p>
         </div>
         <button
           className={styles.primaryBtn}
           type="button"
           onClick={() => setShowDraftForm((v) => !v)}
         >
-          <Plus size={15} /> {showDraftForm ? 'Hide draft form' : 'New event draft'}
+          <Plus size={15} /> {showDraftForm ? t('hideDraftForm') : t('newEventDraft')}
         </button>
       </header>
 
@@ -492,11 +524,11 @@ export function OrganizerEventsStudio({
       {showDraftForm && (
         <section className={styles.card}>
           <div className={styles.cardHeader}>
-            <h2>Create event draft</h2>
+            <h2>{t('createDraftTitle')}</h2>
           </div>
           <form className={styles.formGrid} onSubmit={handleCreateDraft}>
             <label className={styles.field}>
-              Competition title
+              {t('competitionTitle')}
               <input
                 type="text"
                 value={title}
@@ -509,7 +541,7 @@ export function OrganizerEventsStudio({
               />
             </label>
             <label className={styles.field}>
-              URL slug
+              {t('urlSlug')}
               <input
                 type="text"
                 value={slug}
@@ -519,7 +551,7 @@ export function OrganizerEventsStudio({
               />
             </label>
             <label className={styles.field}>
-              Organiser / presenter name
+              {t('presenterName')}
               <input
                 type="text"
                 value={organizerName}
@@ -528,7 +560,7 @@ export function OrganizerEventsStudio({
               />
             </label>
             <label className={styles.field}>
-              Template
+              {t('templateLabel')}
               <select
                 value={template}
                 onChange={(e) => setTemplate(e.target.value as EventTemplateKey)}
@@ -536,13 +568,26 @@ export function OrganizerEventsStudio({
               >
                 {EVENT_TEMPLATE_LIST.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name} — {item.use}
+                    {tTplAll(`${item.id}.name`)} — {tTplAll(`${item.id}.use`)}
                   </option>
                 ))}
               </select>
             </label>
             <label className={styles.field}>
-              Price per vote (FCFA)
+              {t('defaultLanguageLabel')}
+              <select
+                value={defaultLanguage}
+                onChange={(e) => setDefaultLanguage(e.target.value as EventDefaultLanguage)}
+                style={selectStyle}
+              >
+                <option value="auto">{t('langAuto')}</option>
+                <option value="en">{t('langEn')}</option>
+                <option value="fr">{t('langFr')}</option>
+              </select>
+              <small>{t('defaultLanguageHint')}</small>
+            </label>
+            <label className={styles.field}>
+              {t('pricePerVoteFcfa')}
               <input
                 type="number"
                 min={10}
@@ -552,44 +597,44 @@ export function OrganizerEventsStudio({
                 onChange={(e) => setPricePerVoteFcfa(e.target.value)}
                 required
               />
-              <small>Voters pick any vote count and pay count × price.</small>
+              <small>{t('priceHint')}</small>
             </label>
             <label className={styles.field}>
-              Commercial model
+              {t('commercialModel')}
               <select
                 value={commercialModel}
                 onChange={(e) => setCommercialModel(e.target.value as OrganizerCommercialModel)}
                 style={selectStyle}
               >
-                <option value="revenue_share">Revenue share</option>
-                <option value="fixed_subscription">Fixed subscription</option>
+                <option value="revenue_share">{t('revenueShare')}</option>
+                <option value="fixed_subscription">{t('fixedSub')}</option>
               </select>
             </label>
             <label className={styles.field}>
-              Result visibility
+              {t('resultVisibility')}
               <select
                 value={resultVisibility}
                 onChange={(e) => setResultVisibility(e.target.value as ResultVisibility)}
                 style={selectStyle}
               >
-                <option value="live">Live leaderboard</option>
-                <option value="hidden">Hidden until reveal</option>
+                <option value="live">{t('liveLeaderboard')}</option>
+                <option value="hidden">{t('hiddenUntilReveal')}</option>
               </select>
             </label>
             <label className={styles.field}>
-              Logo style
+              {t('logoStyle')}
               <select
                 value={logoMode}
                 onChange={(e) => setLogoMode(e.target.value as EventLogoMode)}
                 style={selectStyle}
               >
-                <option value="letter">Letter monogram logo</option>
-                <option value="image">Upload custom logo image</option>
+                <option value="letter">{t('letterMonogram')}</option>
+                <option value="image">{t('customLogoImage')}</option>
               </select>
             </label>
             {logoMode === 'letter' ? (
               <label className={styles.field}>
-                Logo letters (optional, max 3)
+                {t('logoLettersLabel')}
                 <input
                   type="text"
                   maxLength={3}
@@ -601,40 +646,40 @@ export function OrganizerEventsStudio({
             ) : (
               <div style={{ gridColumn: '1 / -1' }}>
                 <ImageUploadField
-                  label="Event logo (Cloudinary)"
+                  label={t('eventLogoLabel')}
                   folder="events"
                   currentUrl={logoUrl}
-                  hint="Square PNG, WebP, or JPEG · Max 5 MB"
+                  hint={t('eventLogoHint')}
                   onUploaded={(result) => setLogoUrl(result.secureUrl)}
                 />
               </div>
             )}
             <div style={{ gridColumn: '1 / -1' }}>
               <label className={styles.field}>
-                Description
+                {t('descriptionLabel')}
                 <textarea
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Tell voters what this competition celebrates…"
+                  placeholder={t('descriptionPlaceholder')}
                   required
                 />
               </label>
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <label className={styles.field}>
-                Voting rules (optional — one per line)
+                {t('rulesOptional')}
                 <textarea
                   rows={3}
                   value={rulesText}
                   onChange={(e) => setRulesText(e.target.value)}
-                  placeholder="Leave blank if you don't want a rules section shown yet."
+                  placeholder={t('rulesPlaceholder')}
                 />
               </label>
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <ImageUploadField
-                label="Cover poster (Cloudinary)"
+                label={t('coverPosterLabel')}
                 folder="events"
                 currentUrl={coverImageUrl}
                 onUploaded={(result) => setCoverImageUrl(result.secureUrl)}
@@ -642,7 +687,7 @@ export function OrganizerEventsStudio({
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <button className={styles.primaryBtn} type="submit" disabled={saving}>
-                {saving ? 'Saving draft…' : 'Save event draft'}
+                {saving ? t('savingDraft') : t('saveDraft')}
               </button>
             </div>
           </form>
@@ -655,7 +700,7 @@ export function OrganizerEventsStudio({
             <span className={styles.bannerBadge}>
               <i />{' '}
               {selectedEvent.status === 'active'
-                ? 'ACTIVE COMPETITION'
+                ? t('activeCompetition')
                 : selectedEvent.status.toUpperCase()}
             </span>
             <h2>{selectedEvent.title}</h2>
@@ -673,43 +718,52 @@ export function OrganizerEventsStudio({
                       selectedEvent.resultVisibility === 'live' ? 'hidden' : 'live',
                   },
                   selectedEvent.resultVisibility === 'live'
-                    ? 'Results are now hidden from voters.'
-                    : 'Live leaderboard is now visible to voters.',
+                    ? t('resultsHiddenBtn')
+                    : t('resultsLive'),
                 )
               }
             >
               {selectedEvent.resultVisibility === 'live' ? <Eye size={14} /> : <EyeOff size={14} />}
-              {selectedEvent.resultVisibility === 'live' ? 'Results: Live' : 'Results: Hidden'}
+              {selectedEvent.resultVisibility === 'live' ? t('resultsLive') : t('resultsHiddenBtn')}
             </button>
             {selectedEvent.published && (
               <Link className={styles.primaryBtn} href="/">
-                View live site <ArrowRight size={14} />
+                {t('viewLiveSite')} <ArrowRight size={14} />
               </Link>
             )}
           </div>
           <div className={styles.bannerMeta}>
             <div>
-              <span>Contestants</span>
-              <b>{selectedContestants.length} listed</b>
-              <small>Stored in Firestore</small>
+              <span>{t('contestantsLabel')}</span>
+              <b>{t('listedCount', { count: selectedContestants.length })}</b>
+              <small>{t('recordedFirestore')}</small>
             </div>
             <div>
-              <span>Price per vote</span>
+              <span>{t('pricePerVoteFcfa')}</span>
               <b>
-                {(selectedEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA).toLocaleString()}{' '}
+                {formatNumber(
+                  selectedEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA,
+                  locale,
+                )}{' '}
                 FCFA
               </b>
-              <small>Auto-detected MoMo / OM</small>
+              <small>{t('autoDetected')}</small>
             </div>
             <div>
-              <span>Template</span>
-              <b>{activeTemplateMeta?.name ?? selectedEvent.template}</b>
-              <small>{activeTemplateMeta?.use ?? 'Custom style'}</small>
+              <span>{t('templateLabel')}</span>
+              <b>{activeTemplateMeta ? tTplAll(`${activeTemplateMeta.id}.name`) : selectedEvent.template}</b>
+              <small>{activeTemplateMeta ? tTplAll(`${activeTemplateMeta.id}.use`) : ''}</small>
             </div>
             <div>
-              <span>Logo</span>
-              <b>{selectedEvent.logoMode === 'image' && selectedEvent.logoUrl ? 'Custom image' : `Letters (${eventMonogram(selectedEvent.title, selectedEvent.logoLetters)})`}</b>
-              <small>Shown on header &amp; footer</small>
+              <span>{t('logoLabel')}</span>
+              <b>
+                {selectedEvent.logoMode === 'image' && selectedEvent.logoUrl
+                  ? t('customImage')
+                  : t('lettersLogo', {
+                      letters: eventMonogram(selectedEvent.title, selectedEvent.logoLetters),
+                    })}
+              </b>
+              <small>{t('shownHeaderFooter')}</small>
             </div>
           </div>
         </section>
@@ -717,7 +771,7 @@ export function OrganizerEventsStudio({
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>All competitions</h2>
+          <h2>{t('allCompetitions')}</h2>
           <div className={styles.filterGroup}>
             {(['all', 'active', 'draft', 'completed'] as const).map((filter) => (
               <button
@@ -726,14 +780,14 @@ export function OrganizerEventsStudio({
                 className={`${styles.filterBtn} ${statusFilter === filter ? styles.filterBtnActive : ''}`}
                 onClick={() => setStatusFilter(filter)}
               >
-                {filter === 'all' ? 'All' : filter[0].toUpperCase() + filter.slice(1)}
+                {filterLabel(filter)}
               </button>
             ))}
           </div>
         </div>
         {visibleEvents.length === 0 ? (
           <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>
-            No competitions found yet. Create your first event draft above.
+            {t('noCompetitionsYet')}
           </p>
         ) : (
           visibleEvents.map((event) => (
@@ -741,12 +795,12 @@ export function OrganizerEventsStudio({
               <div>
                 <b>{event.title}</b>
                 <small>
-                  {event.template} template · {event.contestantCount} contestants ·{' '}
+                  {event.template} · {event.contestantCount} {t('contestantsLabel').toLowerCase()} ·{' '}
                   {event.resultVisibility}
                 </small>
               </div>
               <span className={styles.rowMeta}>
-                {(event.totalVotes ?? 0).toLocaleString()} votes
+                {tCommon('votesCount', { count: event.totalVotes ?? 0 })}
               </span>
               <div className={styles.rowRight}>
                 <span
@@ -758,14 +812,14 @@ export function OrganizerEventsStudio({
                         : ''
                   }`}
                 >
-                  {event.status}
+                  {filterLabel(event.status)}
                 </span>
                 <button
                   type="button"
                   className={styles.secondaryBtn}
                   onClick={() => setSelectedEventId(event.id)}
                 >
-                  {selectedEvent?.id === event.id ? 'Selected' : 'Manage'}
+                  {selectedEvent?.id === event.id ? t('selected') : t('manage')}
                 </button>
               </div>
             </div>
@@ -775,23 +829,22 @@ export function OrganizerEventsStudio({
 
       {selectedEvent && (
         <>
-          {/* Full Event Details, Logo & White-Label Editor */}
           <section className={styles.card}>
             <div className={styles.cardHeader}>
               <div>
                 <p className="overline" style={{ marginBottom: 6 }}>
-                  WHITE-LABEL WEBSITE SETTINGS
+                  {t('whiteLabelOverline')}
                 </p>
                 <h2>
-                  Event details &amp; <em>branding</em>
+                  {t('eventDetailsLead')} <em>{t('eventDetailsEm')}</em>
                 </h2>
               </div>
-              <span className={styles.badge}>Live on your website</span>
+              <span className={styles.badge}>{t('liveOnSite')}</span>
             </div>
 
             <form className={styles.formGrid} onSubmit={handleSaveDetails}>
               <label className={styles.field}>
-                Event title
+                {t('eventTitle')}
                 <input
                   type="text"
                   value={editTitle}
@@ -800,7 +853,7 @@ export function OrganizerEventsStudio({
                 />
               </label>
               <label className={styles.field}>
-                URL slug
+                {t('urlSlug')}
                 <input
                   type="text"
                   value={editSlug}
@@ -809,7 +862,7 @@ export function OrganizerEventsStudio({
                 />
               </label>
               <label className={styles.field}>
-                Organiser / presenter name
+                {t('presenterName')}
                 <input
                   type="text"
                   value={editOrganizerName}
@@ -818,7 +871,7 @@ export function OrganizerEventsStudio({
                 />
               </label>
               <label className={styles.field}>
-                Price per vote (FCFA)
+                {t('pricePerVoteFcfa')}
                 <input
                   type="number"
                   min={10}
@@ -830,7 +883,20 @@ export function OrganizerEventsStudio({
                 />
               </label>
               <label className={styles.field}>
-                Voting close date &amp; time (optional)
+                {t('defaultLanguageLabel')}
+                <select
+                  value={editDefaultLanguage}
+                  onChange={(e) => setEditDefaultLanguage(e.target.value as EventDefaultLanguage)}
+                  style={selectStyle}
+                >
+                  <option value="auto">{t('langAuto')}</option>
+                  <option value="en">{t('langEn')}</option>
+                  <option value="fr">{t('langFr')}</option>
+                </select>
+                <small>{t('defaultLanguageHint')}</small>
+              </label>
+              <label className={styles.field}>
+                {t('closesAtLabel')}
                 <input
                   type="datetime-local"
                   value={editClosesAt}
@@ -838,20 +904,20 @@ export function OrganizerEventsStudio({
                 />
               </label>
               <label className={styles.field}>
-                Navbar &amp; footer logo style
+                {t('navLogoStyle')}
                 <select
                   value={editLogoMode}
                   onChange={(e) => setEditLogoMode(e.target.value as EventLogoMode)}
                   style={selectStyle}
                 >
-                  <option value="letter">Letter monogram logo</option>
-                  <option value="image">Uploaded logo image</option>
+                  <option value="letter">{t('letterMonogram')}</option>
+                  <option value="image">{t('uploadedLogoImage')}</option>
                 </select>
               </label>
 
               {editLogoMode === 'letter' ? (
                 <label className={styles.field}>
-                  Logo letters (1–3 chars, optional)
+                  {t('logoLettersLabel')}
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                     <span
                       style={{
@@ -882,17 +948,17 @@ export function OrganizerEventsStudio({
               ) : (
                 <div style={{ gridColumn: '1 / -1' }}>
                   <ImageUploadField
-                    label="Event logo image (Cloudinary)"
+                    label={t('eventLogoLabel')}
                     folder="events"
                     currentUrl={editLogoUrl}
-                    hint="Square PNG, WebP, or JPEG · Shown in header, hero & footer"
+                    hint={t('eventLogoHint')}
                     onUploaded={(result) => setEditLogoUrl(result.secureUrl)}
                   />
                 </div>
               )}
 
               <label className={styles.field}>
-                Support email (optional, shown in footer)
+                {t('supportEmailLabel')}
                 <input
                   type="email"
                   placeholder="contact@yourevent.cm"
@@ -901,7 +967,7 @@ export function OrganizerEventsStudio({
                 />
               </label>
               <label className={styles.field}>
-                Support phone / WhatsApp (optional)
+                {t('supportPhoneLabel')}
                 <input
                   type="tel"
                   placeholder="+237 6XX XXX XXX"
@@ -912,7 +978,7 @@ export function OrganizerEventsStudio({
 
               <div style={{ gridColumn: '1 / -1' }}>
                 <label className={styles.field}>
-                  Description
+                  {t('descriptionLabel')}
                   <textarea
                     rows={3}
                     value={editDescription}
@@ -924,20 +990,20 @@ export function OrganizerEventsStudio({
 
               <div style={{ gridColumn: '1 / -1' }}>
                 <label className={styles.field}>
-                  Official voting rules (optional — one per line)
+                  {t('rulesOptional')}
                   <textarea
                     rows={4}
                     value={editRulesText}
                     onChange={(e) => setEditRulesText(e.target.value)}
-                    placeholder="Leave blank to hide the Rules section & nav link."
+                    placeholder={t('rulesPlaceholder')}
                   />
-                  <small>Each line appears as one rule. Blank hides the Rules section entirely.</small>
+                  <small>{t('rulesHint')}</small>
                 </label>
               </div>
 
               <div style={{ gridColumn: '1 / -1' }}>
                 <ImageUploadField
-                  label="Cover poster (Cloudinary)"
+                  label={t('coverPosterLabel')}
                   folder="events"
                   currentUrl={editCoverUrl}
                   onUploaded={(result) => setEditCoverUrl(result.secureUrl)}
@@ -946,7 +1012,7 @@ export function OrganizerEventsStudio({
 
               <div style={{ gridColumn: '1 / -1' }}>
                 <button className={styles.primaryBtn} type="submit" disabled={saving}>
-                  <Save size={14} /> {saving ? 'Saving…' : 'Save event details'}
+                  <Save size={14} /> {saving ? tCommon('saving') : t('saveEventDetails')}
                 </button>
               </div>
             </form>
@@ -959,20 +1025,20 @@ export function OrganizerEventsStudio({
             onSave={(updates) =>
               patchSelectedEvent(
                 updates,
-                `Saved ${getEventTemplate(updates.template).name} template & branding for "${selectedEvent.title}".`,
+                `${tTplAll(`${updates.template}.name`)} — ${tCommon('saved')}.`,
               )
             }
           />
 
           <section className={styles.card}>
             <div className={styles.cardHeader}>
-              <h2>Finalists roster</h2>
+              <h2>{t('finalistsRoster')}</h2>
               <button
                 className={styles.primaryBtn}
                 type="button"
                 onClick={() => setShowContestantForm((v) => !v)}
               >
-                <UserPlus size={14} /> {showContestantForm ? 'Hide form' : 'Add contestant'}
+                <UserPlus size={14} /> {showContestantForm ? t('hideForm') : t('addContestant')}
               </button>
             </div>
 
@@ -987,7 +1053,7 @@ export function OrganizerEventsStudio({
                 }}
               >
                 <label className={styles.field}>
-                  Full name
+                  {t('fullName')}
                   <input
                     type="text"
                     value={cName}
@@ -997,7 +1063,7 @@ export function OrganizerEventsStudio({
                   />
                 </label>
                 <label className={styles.field}>
-                  Contestant number
+                  {t('contestantNumber')}
                   <input
                     type="text"
                     value={cNumber}
@@ -1007,17 +1073,16 @@ export function OrganizerEventsStudio({
                   />
                 </label>
                 <label className={styles.field}>
-                  Category
+                  {t('category')}
                   <input
                     type="text"
                     value={cCategory}
                     onChange={(e) => setCCategory(e.target.value)}
-                    placeholder="People’s Choice"
                     required
                   />
                 </label>
                 <label className={styles.field}>
-                  City / region
+                  {t('cityRegion')}
                   <input
                     type="text"
                     value={cCity}
@@ -1026,17 +1091,16 @@ export function OrganizerEventsStudio({
                   />
                 </label>
                 <label className={styles.field}>
-                  Short tagline (optional)
+                  {t('shortTagline')}
                   <input
                     type="text"
                     maxLength={160}
                     value={cTagline}
                     onChange={(e) => setCTagline(e.target.value)}
-                    placeholder="e.g. Advocating for youth innovation"
                   />
                 </label>
                 <label className={styles.field}>
-                  Accent colour
+                  {t('accentColour')}
                   <input
                     type="color"
                     value={cColor}
@@ -1046,19 +1110,18 @@ export function OrganizerEventsStudio({
                 </label>
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label className={styles.field}>
-                    Short bio
+                    {t('shortBio')}
                     <textarea
                       rows={3}
                       value={cBio}
                       onChange={(e) => setCBio(e.target.value)}
-                      placeholder="Share the contestant’s story and project…"
                       required
                     />
                   </label>
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
                   <ImageUploadField
-                    label="Contestant photo (Cloudinary)"
+                    label={t('contestantPhoto')}
                     folder="contestants"
                     currentUrl={cPhotoUrl}
                     onUploaded={(result) => {
@@ -1069,7 +1132,7 @@ export function OrganizerEventsStudio({
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
                   <button className={styles.primaryBtn} type="submit" disabled={saving}>
-                    {saving ? 'Adding contestant…' : 'Save contestant'}
+                    {saving ? t('addingContestant') : t('saveContestant')}
                   </button>
                 </div>
               </form>
@@ -1077,7 +1140,7 @@ export function OrganizerEventsStudio({
 
             {selectedContestants.length === 0 ? (
               <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>
-                No contestants added yet. Click &ldquo;Add contestant&rdquo; to upload finalists.
+                {t('noContestantsYet')}
               </p>
             ) : (
               selectedContestants.map((contestant, index) => (
@@ -1111,17 +1174,17 @@ export function OrganizerEventsStudio({
                       </div>
                     </div>
                     <span className={styles.rowMeta}>
-                      {(contestant.votes ?? 0).toLocaleString()} votes · Rank #{index + 1}
+                      {tCommon('votesCount', { count: contestant.votes ?? 0 })} ·{' '}
+                      {t('rankLabel', { rank: index + 1 })}
                     </span>
                     <div className={styles.rowActionGroup}>
                       <button
                         type="button"
                         className={styles.secondaryBtn}
                         onClick={() => handleCopyVoteLink(contestant.id)}
-                        title="Copy direct vote checkout URL"
                       >
                         {copiedId === contestant.id ? <Check size={13} /> : <Copy size={13} />}
-                        {copiedId === contestant.id ? 'Copied' : 'Vote link'}
+                        {copiedId === contestant.id ? tCommon('copied') : t('voteLink')}
                       </button>
                       <button
                         type="button"
@@ -1133,17 +1196,12 @@ export function OrganizerEventsStudio({
                         }
                       >
                         <Pencil size={13} />{' '}
-                        {editingContestantId === contestant.id ? 'Close' : 'Edit'}
+                        {editingContestantId === contestant.id ? tCommon('close') : tCommon('edit')}
                       </button>
                       <button
                         type="button"
                         className={styles.dangerBtn}
                         disabled={saving || (contestant.votes ?? 0) > 0}
-                        title={
-                          (contestant.votes ?? 0) > 0
-                            ? 'Cannot delete a contestant with confirmed paid votes'
-                            : 'Remove contestant'
-                        }
                         onClick={() => handleDeleteContestant(contestant)}
                       >
                         <Trash2 size={13} />
@@ -1153,16 +1211,19 @@ export function OrganizerEventsStudio({
                           className={styles.rowLink}
                           href={`/events/${selectedEvent.slug}/contestants/${contestant.slug}`}
                         >
-                          Profile <ArrowRight size={13} />
+                          {tCommon('profile')} <ArrowRight size={13} />
                         </Link>
                       )}
                     </div>
                   </div>
 
                   {editingContestantId === contestant.id && (
-                    <form className={`${styles.inlineEditBox} ${styles.formGrid}`} onSubmit={handleSaveContestant}>
+                    <form
+                      className={`${styles.inlineEditBox} ${styles.formGrid}`}
+                      onSubmit={handleSaveContestant}
+                    >
                       <label className={styles.field}>
-                        Full name
+                        {t('fullName')}
                         <input
                           type="text"
                           value={ecName}
@@ -1171,7 +1232,7 @@ export function OrganizerEventsStudio({
                         />
                       </label>
                       <label className={styles.field}>
-                        Number
+                        {t('contestantNumber')}
                         <input
                           type="text"
                           value={ecNumber}
@@ -1180,7 +1241,7 @@ export function OrganizerEventsStudio({
                         />
                       </label>
                       <label className={styles.field}>
-                        Category
+                        {t('category')}
                         <input
                           type="text"
                           value={ecCategory}
@@ -1189,7 +1250,7 @@ export function OrganizerEventsStudio({
                         />
                       </label>
                       <label className={styles.field}>
-                        City / region
+                        {t('cityRegion')}
                         <input
                           type="text"
                           value={ecCity}
@@ -1197,7 +1258,7 @@ export function OrganizerEventsStudio({
                         />
                       </label>
                       <label className={styles.field}>
-                        Tagline (optional)
+                        {t('shortTagline')}
                         <input
                           type="text"
                           maxLength={160}
@@ -1206,7 +1267,7 @@ export function OrganizerEventsStudio({
                         />
                       </label>
                       <label className={styles.field}>
-                        Accent colour
+                        {t('accentColour')}
                         <input
                           type="color"
                           value={ecColor}
@@ -1216,7 +1277,7 @@ export function OrganizerEventsStudio({
                       </label>
                       <div style={{ gridColumn: '1 / -1' }}>
                         <label className={styles.field}>
-                          Bio
+                          {t('shortBio')}
                           <textarea
                             rows={3}
                             value={ecBio}
@@ -1227,7 +1288,7 @@ export function OrganizerEventsStudio({
                       </div>
                       <div style={{ gridColumn: '1 / -1' }}>
                         <ImageUploadField
-                          label="Portrait photo (Cloudinary)"
+                          label={t('contestantPhoto')}
                           folder="contestants"
                           currentUrl={ecPhotoUrl}
                           onUploaded={(result) => {
@@ -1238,14 +1299,14 @@ export function OrganizerEventsStudio({
                       </div>
                       <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8 }}>
                         <button className={styles.primaryBtn} type="submit" disabled={saving}>
-                          <Save size={14} /> {saving ? 'Saving…' : 'Save changes'}
+                          <Save size={14} /> {saving ? tCommon('saving') : t('saveChanges')}
                         </button>
                         <button
                           className={styles.secondaryBtn}
                           type="button"
                           onClick={() => setEditingContestantId(null)}
                         >
-                          Cancel
+                          {tCommon('cancel')}
                         </button>
                       </div>
                     </form>

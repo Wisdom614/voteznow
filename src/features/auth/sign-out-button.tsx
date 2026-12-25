@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { LogOut } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { getFirebaseClientAuth } from '@/lib/firebase/client';
 
@@ -18,7 +19,7 @@ export async function performSignOut(): Promise<void> {
 
 export function SignOutButton({
   className,
-  label = 'Sign out',
+  label,
   showIcon = true,
   onDone,
 }: {
@@ -27,6 +28,7 @@ export function SignOutButton({
   showIcon?: boolean;
   onDone?: () => void;
 }) {
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +47,7 @@ export function SignOutButton({
   return (
     <button className={className} type="button" onClick={handleClick} disabled={busy}>
       {showIcon && <LogOut size={15} />}
-      <span>{busy ? 'Signing out…' : label}</span>
+      <span>{busy ? tCommon('signingOut') : label ?? tCommon('signOut')}</span>
     </button>
   );
 }

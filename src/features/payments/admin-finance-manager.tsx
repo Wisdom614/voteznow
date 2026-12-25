@@ -1,15 +1,10 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { formatDateTime, formatNumber } from '@/lib/i18n/locale';
 import type { PayoutRequestDoc, PayoutStatus, PlatformFinanceSummary } from '@/lib/services/payouts';
 import styles from '@/app/(admin)/admin/admin-page.module.css';
-
-const STATUS_LABELS: Record<PayoutStatus, string> = {
-  pending: 'Pending review',
-  approved: 'Approved',
-  settled: 'Settled',
-  on_hold: 'On hold',
-};
 
 export function AdminFinanceManager({
   initialSummary,
@@ -18,10 +13,21 @@ export function AdminFinanceManager({
   initialSummary: PlatformFinanceSummary;
   initialPayouts: PayoutRequestDoc[];
 }) {
+  const locale = useLocale();
+  const t = useTranslations('admin');
+  const tOrg = useTranslations('organizer');
+  const tCommon = useTranslations('common');
   const [payouts, setPayouts] = useState<PayoutRequestDoc[]>(initialPayouts);
   const [filter, setFilter] = useState<'all' | PayoutStatus>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const statusLabels: Record<PayoutStatus, string> = {
+    pending: tOrg('statusPending'),
+    approved: tOrg('statusApproved'),
+    settled: tOrg('statusSettled'),
+    on_hold: tOrg('statusOnHold'),
+  };
 
   const visiblePayouts = payouts.filter((item) => filter === 'all' || item.status === filter);
 
@@ -45,7 +51,7 @@ export function AdminFinanceManager({
       setPayouts((prev) => prev.map((p) => (p.id === payoutId ? payload.payout! : p)));
       setFeedback({
         kind: 'ok',
-        text: `Marked payout for ${payload.payout.organizerName} as ${STATUS_LABELS[status]}.`,
+        text: `${payload.payout.organizerName} → ${statusLabels[status]}`,
       });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while updating payout.' });
@@ -57,21 +63,20 @@ export function AdminFinanceManager({
   const settledTotal = payouts
     .filter((p) => p.status === 'settled')
     .reduce((sum, p) => sum + p.amountFcfa, 0);
-  const pendingCount = payouts.filter((p) => p.status === 'pending' || p.status === 'approved').length;
+  const pendingCount = payouts.filter(
+    (p) => p.status === 'pending' || p.status === 'approved',
+  ).length;
   const availablePool = Math.max(0, initialSummary.organizerNetTotalFcfa - settledTotal);
 
   return (
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">MONEY OPERATIONS</p>
+          <p className="overline">{t('moneyOps')}</p>
           <h1>
-            Finance <em>review.</em>
+            {t('financeLead')} <em>{t('financeEm')}</em>
           </h1>
-          <p>
-            Monitor live commission ledger revenue and resolve organiser payout requests in
-            Firestore.
-          </p>
+          <p>{t('financeDesc')}</p>
         </div>
         <a
           href="/api/admin/finance/export"
@@ -86,7 +91,7 @@ export function AdminFinanceManager({
             whiteSpace: 'nowrap',
           }}
         >
-          Export ledger CSV
+          {t('exportLedgerCsv')}
         </a>
       </header>
 
@@ -102,22 +107,22 @@ export function AdminFinanceManager({
 
       <section className={styles.stats}>
         <article>
-          <b>{initialSummary.grossRevenueFcfa.toLocaleString()}</b>
-          <span>Gross vote revenue (FCFA)</span>
+          <b>{formatNumber(initialSummary.grossRevenueFcfa, locale)}</b>
+          <span>{t('grossRevenueLabel')}</span>
         </article>
         <article>
-          <b>{initialSummary.platformFeesFcfa.toLocaleString()}</b>
-          <span>Platform fees earned (FCFA)</span>
+          <b>{formatNumber(initialSummary.platformFeesFcfa, locale)}</b>
+          <span>{t('platformFeesLabel')}</span>
         </article>
         <article>
-          <b>{availablePool.toLocaleString()}</b>
-          <span>Organiser pool · {pendingCount} pending</span>
+          <b>{formatNumber(availablePool, locale)}</b>
+          <span>{t('orgPoolPending', { count: pendingCount })}</span>
         </article>
       </section>
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>Payout requests</h2>
+          <h2>{t('payoutRequests')}</h2>
           <div className={styles.filterGroup}>
             {(['all', 'pending', 'approved', 'settled', 'on_hold'] as const).map((item) => (
               <button
@@ -126,7 +131,7 @@ export function AdminFinanceManager({
                 className={`${styles.filter} ${filter === item ? styles.filterActive : ''}`}
                 onClick={() => setFilter(item)}
               >
-                {item === 'all' ? 'All' : STATUS_LABELS[item]}
+                {item === 'all' ? tCommon('all') : statusLabels[item]}
               </button>
             ))}
           </div>
@@ -134,7 +139,7 @@ export function AdminFinanceManager({
 
         {visiblePayouts.length === 0 ? (
           <p style={{ fontSize: 13, color: '#718091', margin: '12px 0' }}>
-            No payout requests match this filter yet.
+            {t('noFilteredPayouts')}
           </p>
         ) : (
           visiblePayouts.map((req) => (
@@ -142,17 +147,13 @@ export function AdminFinanceManager({
               <div>
                 <b>{req.organizerName}</b>
                 <small>
-                  {req.eventTitle} · {req.amountFcfa.toLocaleString()} FCFA ·{' '}
-                  {req.channel === 'mtn' ? 'MTN MoMo' : 'Orange Money'} · •••• {req.phoneLast4}
+                  {req.eventTitle} · {formatNumber(req.amountFcfa, locale)} FCFA ·{' '}
+                  {req.channel === 'mtn' ? tCommon('mtnMomo') : tCommon('orangeMoney')} · ••••{' '}
+                  {req.phoneLast4}
                 </small>
               </div>
               <small>
-                {req.createdAt
-                  ? new Date(req.createdAt).toLocaleString('en-GB', {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })
-                  : 'Just now'}
+                {req.createdAt ? formatDateTime(req.createdAt, locale) : tCommon('justNow')}
               </small>
               <span
                 className={
@@ -163,7 +164,7 @@ export function AdminFinanceManager({
                       : ''
                 }
               >
-                {STATUS_LABELS[req.status]}
+                {statusLabels[req.status]}
               </span>
               <div className={styles.actionGroup}>
                 {req.status === 'pending' && (
@@ -174,7 +175,7 @@ export function AdminFinanceManager({
                       disabled={busyId === req.id}
                       onClick={() => handleStatusChange(req.id, 'approved')}
                     >
-                      Approve
+                      {t('approve')}
                     </button>
                     <button
                       type="button"
@@ -182,7 +183,7 @@ export function AdminFinanceManager({
                       disabled={busyId === req.id}
                       onClick={() => handleStatusChange(req.id, 'on_hold')}
                     >
-                      Hold
+                      {t('hold')}
                     </button>
                   </>
                 )}
@@ -193,7 +194,7 @@ export function AdminFinanceManager({
                     disabled={busyId === req.id}
                     onClick={() => handleStatusChange(req.id, 'settled')}
                   >
-                    Mark settled
+                    {t('markSettled')}
                   </button>
                 )}
               </div>

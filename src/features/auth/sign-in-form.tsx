@@ -4,28 +4,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { sendEmailVerification, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { getFirebaseClientAuth } from '@/lib/firebase/client';
 import { sanitizeNextPath } from '@/lib/auth/authorization';
 
-function friendlyAuthError(code?: string): string {
-  switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'Incorrect email address or password.';
-    case 'auth/invalid-email':
-      return 'Please enter a valid email address.';
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a moment and try again.';
-    case 'auth/user-disabled':
-      return 'This account has been disabled. Contact support for help.';
-    default:
-      return 'Unable to sign in right now. Please try again.';
-  }
-}
-
 export function SignInForm() {
+  const t = useTranslations('auth');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
@@ -37,6 +23,23 @@ export function SignInForm() {
   const [needsVerification, setNeedsVerification] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  function friendlyAuthError(code?: string): string {
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+        return t('errInvalidCreds');
+      case 'auth/invalid-email':
+        return t('errInvalidEmail');
+      case 'auth/too-many-requests':
+        return t('errTooMany');
+      case 'auth/user-disabled':
+        return t('errDisabled');
+      default:
+        return t('errSignInDefault');
+    }
+  }
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
@@ -44,7 +47,7 @@ export function SignInForm() {
     setNeedsVerification(false);
 
     if (!email.trim() || !password) {
-      setError('Enter both your email address and password.');
+      setError(t('bothRequired'));
       return;
     }
 
@@ -55,7 +58,7 @@ export function SignInForm() {
 
       if (!credential.user.emailVerified) {
         setNeedsVerification(true);
-        setError('Please verify your email address before signing in.');
+        setError(t('verifyEmailErr'));
         return;
       }
 
@@ -75,7 +78,7 @@ export function SignInForm() {
         if (response.status === 403) {
           setNeedsVerification(true);
         }
-        setError(payload.error ?? 'Unable to establish your session.');
+        setError(payload.error ?? t('sessionFailed'));
         return;
       }
 
@@ -98,12 +101,12 @@ export function SignInForm() {
       if (auth.currentUser) {
         await sendEmailVerification(auth.currentUser);
         await signOut(auth);
-        setNotice('Verification email sent. Check your inbox (and spam folder), then sign in.');
+        setNotice(t('resendSent'));
       } else {
-        setError('Submit your email and password first so we can resend your verification link.');
+        setError(t('resendNeedCreds'));
       }
     } catch {
-      setError('Could not resend verification email right now. Please try again shortly.');
+      setError(t('resendFailed'));
     } finally {
       setResending(false);
     }
@@ -112,7 +115,10 @@ export function SignInForm() {
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
       {error && (
-        <div className={needsVerification ? 'auth-alert auth-info' : 'auth-alert auth-error'} role="alert">
+        <div
+          className={needsVerification ? 'auth-alert auth-info' : 'auth-alert auth-error'}
+          role="alert"
+        >
           <span>{error}</span>
           {needsVerification && (
             <button
@@ -121,7 +127,7 @@ export function SignInForm() {
               onClick={handleResendVerification}
               disabled={resending}
             >
-              {resending ? 'Sending link…' : 'Resend verification email'}
+              {resending ? t('sendingLink') : t('sendResend')}
             </button>
           )}
         </div>
@@ -133,7 +139,7 @@ export function SignInForm() {
       )}
 
       <label>
-        Email address
+        {t('emailLabel')}
         <span>
           <Mail size={15} />
           <input
@@ -148,13 +154,13 @@ export function SignInForm() {
       </label>
 
       <label>
-        Password
+        {t('passwordLabel')}
         <span>
           <LockKeyhole size={15} />
           <input
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={t('passwordPlaceholder')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -162,7 +168,7 @@ export function SignInForm() {
           <button
             className="auth-eye-btn"
             type="button"
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-label={showPassword ? t('hidePassword') : t('showPassword')}
             onClick={() => setShowPassword((value) => !value)}
           >
             {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -172,13 +178,13 @@ export function SignInForm() {
 
       <div className="auth-options">
         <label>
-          <input type="checkbox" defaultChecked /> Remember me
+          <input type="checkbox" defaultChecked /> {t('rememberMe')}
         </label>
-        <Link href="/forgot-password">Forgot password?</Link>
+        <Link href="/forgot-password">{t('forgotPasswordLink')}</Link>
       </div>
 
       <button className="btn btn-primary" type="submit" disabled={submitting}>
-        {submitting ? 'Signing in…' : 'Sign in'} <ArrowRight size={17} />
+        {submitting ? t('signingIn') : tCommon('signIn')} <ArrowRight size={17} />
       </button>
     </form>
   );

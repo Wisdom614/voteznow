@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight, Eye, EyeOff, Minus, Plus, Trophy } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { EventTemplateKey } from '@/types/domain';
 import {
@@ -8,7 +9,8 @@ import {
   detectCameroonCarrierFromPrefix,
   normalizeCameroonLocalPhone,
 } from '@/lib/constants/cameroon-carriers';
-import { EVENT_TEMPLATE_LIST, getEventTemplate } from '@/features/event-templates/registry';
+import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { EVENT_TEMPLATE_LIST } from '@/features/event-templates/registry';
 import { TemplateScope } from '@/features/event-templates/template-shell';
 import { ThemeHeroArt } from '@/features/event-templates/theme-art';
 import styles from './empty-state.module.css';
@@ -31,8 +33,12 @@ function formatLocal(digits: string): string {
 }
 
 export function HeroThemeShowcase() {
+  const locale = useLocale();
+  const tEmpty = useTranslations('emptyHome');
+  const tCommon = useTranslations('common');
+  const tTplAll = useTranslations('templates');
   const [active, setActive] = useState<EventTemplateKey>('royal');
-  const spec = getEventTemplate(active);
+  const term = tTplAll(`${active}.contestantTerm`);
 
   return (
     <div className={styles.showcaseWrap}>
@@ -44,7 +50,7 @@ export function HeroThemeShowcase() {
             <span />
           </div>
           <span className={styles.browserUrl}>voteznow.cm</span>
-          <span className={styles.browserStyleTag}>{spec.styleTag}</span>
+          <span className={styles.browserStyleTag}>{tTplAll(`${active}.styleTag`)}</span>
         </div>
 
         <TemplateScope template={active} className={styles.showcaseScope}>
@@ -53,16 +59,14 @@ export function HeroThemeShowcase() {
             <div className={styles.miniHeroInner}>
               <div className={styles.miniHeroCopy}>
                 <p className="tpl-kicker" style={{ marginBottom: 8 }}>
-                  {spec.defaultKicker}
+                  {tTplAll(`${active}.defaultKicker`)}
                 </p>
-                <h3 className={styles.miniHeroTitle}>
-                  Miss &amp; Master Douala
-                </h3>
+                <h3 className={styles.miniHeroTitle}>Miss &amp; Master Douala</h3>
                 <p className={styles.miniHeroSub}>
-                  {spec.contestantTerm} voting · {SAMPLE_RATE} FCFA per vote
+                  {tEmpty('sampleSubtitle', { term, price: formatNumber(SAMPLE_RATE, locale) })}
                 </p>
                 <span className={`btn btn-primary ${styles.miniHeroBtn}`}>
-                  {spec.defaultCta} <ArrowRight size={13} />
+                  {tTplAll(`${active}.defaultCta`)} <ArrowRight size={13} />
                 </span>
               </div>
 
@@ -81,15 +85,13 @@ export function HeroThemeShowcase() {
                   </small>
                 </div>
                 <div className="contestant-info" style={{ padding: 11 }}>
-                  <p style={{ marginBottom: 2 }}>
-                    {spec.contestantTerm.toUpperCase()} 04
-                  </p>
+                  <p style={{ marginBottom: 2 }}>{term.toUpperCase()} 04</p>
                   <h3 style={{ fontSize: 15 }}>Amara Ngono</h3>
                   <span style={{ margin: '3px 0 8px', fontSize: 11 }}>
-                    1,420 votes
+                    {tCommon('votesCount', { count: 1420 })}
                   </span>
                   <div className={styles.miniVotePill}>
-                    Vote <ArrowRight size={11} />
+                    {tCommon('vote')} <ArrowRight size={11} />
                   </div>
                 </div>
               </div>
@@ -98,7 +100,7 @@ export function HeroThemeShowcase() {
         </TemplateScope>
       </div>
 
-      <div className={styles.themeTabs} role="tablist" aria-label="Preview event themes">
+      <div className={styles.themeTabs} role="tablist" aria-label={tEmpty('previewThemesAria')}>
         {EVENT_TEMPLATE_LIST.map((tpl) => {
           const isSelected = tpl.id === active;
           return (
@@ -115,7 +117,7 @@ export function HeroThemeShowcase() {
                 style={{ background: tpl.swatch }}
                 aria-hidden="true"
               />
-              {tpl.name}
+              {tTplAll(`${tpl.id}.name`)}
             </button>
           );
         })}
@@ -125,6 +127,9 @@ export function HeroThemeShowcase() {
 }
 
 export function BentoVoteSimulator() {
+  const locale = useLocale();
+  const tEmpty = useTranslations('emptyHome');
+  const tCommon = useTranslations('common');
   const [votes, setVotes] = useState(15);
   const [phone, setPhone] = useState('677120450');
 
@@ -136,13 +141,13 @@ export function BentoVoteSimulator() {
       <div className={styles.simRow}>
         <div className={styles.simControl}>
           <div className={styles.simLabelRow}>
-            <span>Vote count</span>
-            <span>{SAMPLE_RATE} FCFA each</span>
+            <span>{tEmpty('voteCount')}</span>
+            <span>{tCommon('eachFcfa', { price: formatNumber(SAMPLE_RATE, locale) })}</span>
           </div>
           <div className={styles.simStepper}>
             <button
               type="button"
-              aria-label="Decrease sample votes"
+              aria-label={tEmpty('decreaseSampleVotes')}
               onClick={() => setVotes((v) => Math.max(1, v - 1))}
             >
               <Minus size={15} />
@@ -150,7 +155,7 @@ export function BentoVoteSimulator() {
             <strong>{votes}</strong>
             <button
               type="button"
-              aria-label="Increase sample votes"
+              aria-label={tEmpty('increaseSampleVotes')}
               onClick={() => setVotes((v) => Math.min(5000, v + 1))}
             >
               <Plus size={15} />
@@ -172,21 +177,21 @@ export function BentoVoteSimulator() {
 
         <div className={styles.simControl}>
           <div className={styles.simLabelRow}>
-            <span>Cameroon number</span>
+            <span>{tEmpty('cameroonNumber')}</span>
             <span className={styles.simQuickCarriers}>
               <button
                 type="button"
                 onClick={() => setPhone('677120450')}
                 className={carrier === 'mtn' ? styles.simQuickMtn : ''}
               >
-                Try MTN
+                {tEmpty('tryMtn')}
               </button>
               <button
                 type="button"
                 onClick={() => setPhone('699440810')}
                 className={carrier === 'orange' ? styles.simQuickOrange : ''}
               >
-                Try OM
+                {tEmpty('tryOm')}
               </button>
             </span>
           </div>
@@ -198,22 +203,20 @@ export function BentoVoteSimulator() {
               value={formatLocal(phone)}
               onChange={(e) => setPhone(normalizeCameroonLocalPhone(e.target.value))}
               placeholder="677 120 450"
-              aria-label="Sample Cameroon phone number"
+              aria-label={tEmpty('samplePhoneAria')}
             />
           </div>
           <div className={styles.simCarrierRow}>
             {carrier === 'mtn' ? (
               <span className="carrier-pill carrier-mtn">
-                <i /> {carrierLabel('mtn')} detected
+                <i /> {tEmpty('carrierDetected', { carrier: carrierLabel('mtn') })}
               </span>
             ) : carrier === 'orange' ? (
               <span className="carrier-pill carrier-orange">
-                <i /> {carrierLabel('orange')} detected
+                <i /> {tEmpty('carrierDetected', { carrier: carrierLabel('orange') })}
               </span>
             ) : (
-              <span className={styles.simCarrierHint}>
-                Type a 67X/650–654/680–683 (MTN) or 69X/655–659/686–689 (Orange) prefix.
-              </span>
+              <span className={styles.simCarrierHint}>{tEmpty('carrierHint')}</span>
             )}
           </div>
         </div>
@@ -221,20 +224,23 @@ export function BentoVoteSimulator() {
 
       <div className={styles.simTotalBar} aria-live="polite">
         <span>
-          {votes.toLocaleString()} {votes === 1 ? 'vote' : 'votes'} × {SAMPLE_RATE} FCFA
+          {tCommon('votesCount', { count: votes })} × {formatFcfa(SAMPLE_RATE, locale)}
         </span>
-        <strong>{total.toLocaleString()} FCFA</strong>
+        <strong>{formatFcfa(total, locale)}</strong>
       </div>
     </div>
   );
 }
 
 export function BentoVisibilityToggle() {
+  const locale = useLocale();
+  const tEmpty = useTranslations('emptyHome');
+  const tCommon = useTranslations('common');
   const [live, setLive] = useState(true);
 
   return (
     <div className={styles.visBox}>
-      <div className={styles.visToggle} role="tablist" aria-label="Toggle result visibility">
+      <div className={styles.visToggle} role="tablist" aria-label={tEmpty('toggleVisibilityAria')}>
         <button
           type="button"
           role="tab"
@@ -242,7 +248,7 @@ export function BentoVisibilityToggle() {
           className={live ? styles.visActive : ''}
           onClick={() => setLive(true)}
         >
-          <Eye size={14} /> Live standings
+          <Eye size={14} /> {tEmpty('liveStandings')}
         </button>
         <button
           type="button"
@@ -251,7 +257,7 @@ export function BentoVisibilityToggle() {
           className={!live ? styles.visActive : ''}
           onClick={() => setLive(false)}
         >
-          <EyeOff size={14} /> Hidden until finale
+          <EyeOff size={14} /> {tEmpty('hiddenUntilFinale')}
         </button>
       </div>
 
@@ -262,7 +268,11 @@ export function BentoVisibilityToggle() {
             <div className={styles.visMeta}>
               <div className={styles.visNameLine}>
                 <b>{row.name}</b>
-                <small>{live ? `${row.votes.toLocaleString()} votes` : 'Hidden'}</small>
+                <small>
+                  {live
+                    ? `${formatNumber(row.votes, locale)} ${tCommon('votes')}`
+                    : tCommon('hidden')}
+                </small>
               </div>
               <div className={styles.visTrack}>
                 <i

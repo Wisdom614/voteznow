@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { EmptyStageArt } from '@/components/public/empty-art';
 import styles from '@/components/public/empty-state.module.css';
 
@@ -13,6 +14,9 @@ export default function GlobalRouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const tEmpty = useTranslations('emptyHome');
+  const tCommon = useTranslations('common');
+
   useEffect(() => {
     console.error('Unhandled route error:', error);
   }, [error]);
@@ -39,18 +43,15 @@ export default function GlobalRouteError({
           <EmptyStageArt compact />
           <div className={styles.emptyCompactBody}>
             <h1 className={styles.emptyHeading} style={{ fontSize: 'clamp(28px, 4.8vw, 40px)' }}>
-              Something <em>went wrong.</em>
+              {tEmpty('errorLead')} <em>{tEmpty('errorEm')}</em>
             </h1>
-            <p className={styles.emptyMsg}>
-              We ran into a temporary issue loading this page. No duplicate votes were charged —
-              please try again in a moment.
-            </p>
+            <p className={styles.emptyMsg}>{tEmpty('errorMsg')}</p>
             <div className={styles.emptyCompactActions}>
               <button className="btn btn-primary" type="button" onClick={() => reset()}>
-                <RotateCcw size={16} /> Try again
+                <RotateCcw size={16} /> {tCommon('tryAgain')}
               </button>
               <Link className="btn btn-secondary" href="/">
-                Back to home
+                {tCommon('backToHome')}
               </Link>
             </div>
           </div>

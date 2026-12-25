@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { EmptyStageArt } from './empty-art';
 import styles from './empty-state.module.css';
 
-export function NoOngoingEvent({
+export async function NoOngoingEvent({
   variant = 'full',
   compact = false,
   kicker: _kicker,
-  heading = 'No competition is',
-  emphasis = 'open right now.',
-  message = 'Voting opens here as soon as an organiser publishes a live event. If you are planning a competition, you can book the next slot.',
+  heading,
+  emphasis,
+  message,
 }: {
   variant?: 'full' | 'compact';
   compact?: boolean;
@@ -18,6 +19,15 @@ export function NoOngoingEvent({
   emphasis?: string;
   message?: string;
 }) {
+  const [tEmpty, tCommon] = await Promise.all([
+    getTranslations('emptyHome'),
+    getTranslations('common'),
+  ]);
+
+  const resolvedHeading = heading ?? tEmpty('noCompetitionHeading');
+  const resolvedEmphasis = emphasis ?? tEmpty('noCompetitionEm');
+  const resolvedMessage = message ?? tEmpty('noCompetitionMsg');
+
   if (compact || variant === 'compact') {
     return (
       <section className={styles.emptyCompactWrap}>
@@ -26,15 +36,15 @@ export function NoOngoingEvent({
             <EmptyStageArt compact />
             <div className={styles.emptyCompactBody}>
               <h1 className={styles.emptyHeading} style={{ fontSize: 'clamp(30px, 5vw, 44px)' }}>
-                {heading} <em>{emphasis}</em>
+                {resolvedHeading} <em>{resolvedEmphasis}</em>
               </h1>
-              <p className={styles.emptyMsg}>{message}</p>
+              <p className={styles.emptyMsg}>{resolvedMessage}</p>
               <div className={styles.emptyCompactActions}>
                 <Link className="btn btn-secondary" href="/">
-                  Back to home
+                  {tCommon('backToHome')}
                 </Link>
                 <Link className="btn btn-primary" href="/contact">
-                  Host an event <ArrowRight size={16} />
+                  {tCommon('hostAnEvent')} <ArrowRight size={16} />
                 </Link>
               </div>
             </div>
@@ -50,15 +60,15 @@ export function NoOngoingEvent({
         <div className={`site-wrap ${styles.emptyFullGrid}`}>
           <div className={styles.heroCopy}>
             <h1 className={styles.emptyHeading}>
-              {heading} <em>{emphasis}</em>
+              {resolvedHeading} <em>{resolvedEmphasis}</em>
             </h1>
-            <p className={styles.heroLead}>{message}</p>
+            <p className={styles.heroLead}>{resolvedMessage}</p>
             <div className={styles.actions}>
               <Link className="btn btn-primary" href="/contact">
-                Host an event <ArrowRight size={17} />
+                {tCommon('hostAnEvent')} <ArrowRight size={17} />
               </Link>
               <Link className="btn btn-secondary" href="/sign-in">
-                Organiser sign in
+                {tEmpty('organiserSignIn')}
               </Link>
             </div>
           </div>
@@ -67,28 +77,19 @@ export function NoOngoingEvent({
         </div>
       </section>
 
-      <section className={styles.emptyStripWrap} aria-label="How VotezNow works for events">
+      <section className={styles.emptyStripWrap} aria-label={tEmpty('stripAria')}>
         <div className={`site-wrap ${styles.emptyStrip}`}>
           <article className={styles.emptyStripCard}>
-            <h3>Dedicated event takeover</h3>
-            <p>
-              Each active competition gets the entire public VotezNow storefront with its own
-              logo, colour theme, copy, and contestant pages.
-            </p>
+            <h3>{tEmpty('strip1Title')}</h3>
+            <p>{tEmpty('strip1Desc')}</p>
           </article>
           <article className={styles.emptyStripCard}>
-            <h3>MTN MoMo &amp; Orange Money</h3>
-            <p>
-              Voters enter their 9-digit Cameroon number and the checkout detects the carrier
-              automatically before confirming payment in FCFA.
-            </p>
+            <h3>{tEmpty('strip2Title')}</h3>
+            <p>{tEmpty('strip2Desc')}</p>
           </article>
           <article className={styles.emptyStripCard}>
-            <h3>Custom pricing &amp; themes</h3>
-            <p>
-              Set your own FCFA rate per vote, choose from five layouts, and toggle live standings
-              visibility anytime inside Organiser Studio.
-            </p>
+            <h3>{tEmpty('strip3Title')}</h3>
+            <p>{tEmpty('strip3Desc')}</p>
           </article>
         </div>
       </section>

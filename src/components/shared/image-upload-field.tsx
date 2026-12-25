@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle2, ImagePlus, UploadCloud } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useId, useState, type ChangeEvent } from 'react';
 import {
   uploadImageToCloudinary,
@@ -13,7 +14,7 @@ export function ImageUploadField({
   label,
   folder,
   currentUrl,
-  hint = 'JPEG, PNG, or WebP · Max 5 MB',
+  hint,
   publicIdPrefix,
   onUploaded,
 }: {
@@ -24,6 +25,7 @@ export function ImageUploadField({
   publicIdPrefix?: string;
   onUploaded: (result: CloudinaryUploadResult) => void;
 }) {
+  const t = useTranslations('upload');
   const inputId = useId();
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentUrl ?? null);
   const [uploading, setUploading] = useState(false);
@@ -46,7 +48,7 @@ export function ImageUploadField({
       setUploaded(true);
       onUploaded(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Image upload failed.');
+      setError(err instanceof Error ? err.message : t('failed'));
     } finally {
       setUploading(false);
       event.target.value = '';
@@ -71,7 +73,7 @@ export function ImageUploadField({
             className={`${styles.button} ${uploading ? styles.buttonDisabled : ''}`}
           >
             <UploadCloud size={14} />
-            {uploading ? 'Uploading…' : displayUrl ? 'Change image' : 'Upload image'}
+            {uploading ? t('uploading') : displayUrl ? t('changeImage') : t('uploadImage')}
           </label>
           <input
             id={inputId}
@@ -81,10 +83,10 @@ export function ImageUploadField({
             onChange={handleFileChange}
             disabled={uploading}
           />
-          <span className={styles.hint}>{hint}</span>
+          <span className={styles.hint}>{hint ?? t('defaultHint')}</span>
           {uploaded && (
             <span className={styles.success}>
-              <CheckCircle2 size={12} /> Uploaded to Cloudinary
+              <CheckCircle2 size={12} /> {t('uploaded')}
             </span>
           )}
           {error && <span className={styles.error}>{error}</span>}

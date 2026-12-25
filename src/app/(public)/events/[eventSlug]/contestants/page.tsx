@@ -1,9 +1,16 @@
+import Link from 'next/link';
+import { ArrowRight, Smartphone, Trophy, Users } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { Breadcrumbs } from '@/components/public/page-parts';
 import { ContestantDirectory } from '@/components/public/contestants';
+import styles from '@/components/public/event-subpages.module.css';
 import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
+import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
-import { getEventTemplate } from '@/features/event-templates/registry';
+import { ThemeHeroArt } from '@/features/event-templates/theme-art';
+import { resolveEventLocale } from '@/i18n/server-locale';
+import { formatFcfa } from '@/lib/i18n/locale';
 import { getPublicEventBySlug } from '@/lib/services/public-data';
 
 export const dynamic = 'force-dynamic';
@@ -14,41 +21,79 @@ export default async function ContestantsPage({
   params: Promise<{ eventSlug: string }>;
 }) {
   const { eventSlug } = await params;
-  const { event, contestants } = await getPublicEventBySlug(eventSlug);
+  const [{ event, contestants }, tPubMissing] = await Promise.all([
+    getPublicEventBySlug(eventSlug),
+    getTranslations('publicPages'),
+  ]);
 
   if (!event) {
     return (
       <PublicLayout emptyState>
         <NoOngoingEvent
           compact
-          kicker="EVENT UNAVAILABLE"
-          heading="No finalists to"
-          emphasis="show yet."
-          message="There is no active competition matching that link right now."
+          heading={tPubMissing('noFinalistsHeading')}
+          emphasis={tPubMissing('noFinalistsEm')}
+          message={tPubMissing('noFinalistsMsg')}
         />
       </PublicLayout>
     );
   }
 
-  const spec = getEventTemplate(event.template);
+  const { locale: eventLocale } = await resolveEventLocale(event.defaultLanguage);
+  const [tPub, tTpl] = await Promise.all([
+    getTranslations({ locale: eventLocale, namespace: 'publicPages' }),
+    getTranslations({ locale: eventLocale, namespace: `templates.${event.template}` }),
+  ]);
+  const term = tTpl('contestantTerm');
+  const termPlural = tTpl('contestantPlural');
+  const countLabel =
+    event.contestants === 1 ? term.toLowerCase() : termPlural.toLowerCase();
 
   return (
-    <EventTakeoverLayout event={event}>
-      <Breadcrumbs items={[[event.title, `/events/${event.slug}`], [`${spec.contestantTerm}s`]]} />
-      <main className="section site-wrap directory-page">
-        <p className="overline">{event.title.toUpperCase()}</p>
-        <h1>Meet the {spec.contestantTerm.toLowerCase()}s.</h1>
-        <p className="page-lead">{event.description}</p>
-        {contestants.length === 0 ? (
-          <div className="empty-state">{spec.contestantTerm}s will be published here shortly.</div>
-        ) : (
-          <ContestantDirectory
-            contestants={contestants}
-            eventSlug={event.slug}
-            resultsVisible={event.resultsVisible}
+    <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
+      <EventTakeoverLayout event={event}>
+        <div className={styles.page}>
+          <Breadcrumbs
+            items={[[event.title, `/events/${event.slug}`], [termPlural]]}
+            locale={eventLocale}
           />
-        )}
-      </main>
-    </EventTakeoverLayout>
+
+          <section className={styles.galleryHero}>
+            <ThemeHeroArt template={event.template} compact />
+            <div className={`site-wrap ${styles.galleryHeroInner}`}>
+              <p className={styles.galleryKicker}>{event.title}</p>
+              <h1>{tPub('meetTheTerm', { termPlural: termPlural.toLowerCase() })}</h1>
+              <p>{event.description}</p>
+              <div className={styles.galleryBar}>
+                <div className={styles.galleryChips}>
+                  <span className={styles.galleryChip}>
+                    <Users size={14} /> <b>{event.contestants}</b> {countLabel}
+                  </span>
+                  <span className={styles.galleryChip}>
+                    <Smartphone size={14} />{' '}
+                    <b>{formatFcfa(event.pricePerVoteFcfa, eventLocale)}</b> {tPub('perVote')}
+                  </span>
+                </div>
+                <Link className={styles.galleryLink} href="/leaderboard">
+                  <Trophy size={14} /> {tPub('fullLeaderboard')} <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          <main className={`site-wrap ${styles.section}`} style={{ minHeight: 420 }}>
+            {contestants.length === 0 ? (
+              <div className="empty-state">{tPub('finalistsSoon', { termPlural })}</div>
+            ) : (
+              <ContestantDirectory
+                contestants={contestants}
+                eventSlug={event.slug}
+                resultsVisible={event.resultsVisible}
+              />
+            )}
+          </main>
+        </div>
+      </EventTakeoverLayout>
+    </EventLocaleProvider>
   );
 }

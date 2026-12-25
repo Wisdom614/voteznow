@@ -1,26 +1,29 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { AuthShell } from '@/features/auth/auth-shell';
 import { SignUpForm } from '@/features/auth/sign-up-form';
 
-export const metadata: Metadata = {
-  title: 'Create account — VotezNow',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tMeta = await getTranslations('meta');
+  return { title: tMeta('signUpTitle') };
+}
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  const [t, tCommon] = await Promise.all([getTranslations('auth'), getTranslations('common')]);
   return (
     <AuthShell
-      storyTitle="Launch and manage"
-      storyEmphasis="competitions cleanly."
-      storyDescription="Create an account to prepare drafts, manage contestant entries, or follow your campaign dashboard."
+      storyTitle={t('signUpStoryTitle')}
+      storyEmphasis={t('signUpStoryEm')}
+      storyDescription={t('signUpStoryDesc')}
       heading={
         <div className="auth-heading">
-          <h2>Create your account</h2>
+          <h2>{t('signUpHeading')}</h2>
           <p>
-            Already registered?{' '}
+            {t('alreadyRegistered')}{' '}
             <Link href="/sign-in">
-              Sign in <ArrowRight size={13} />
+              {tCommon('signIn')} <ArrowRight size={13} />
             </Link>
           </p>
         </div>

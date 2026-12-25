@@ -8,6 +8,7 @@ import {
   Send,
   Share2,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import styles from './candidate-profile.module.css';
 
@@ -42,10 +43,6 @@ export async function copyTextReliable(text: string): Promise<boolean> {
   }
 }
 
-function buildRallyText(contestantName: string, contestantNumber: string, eventTitle: string) {
-  return `Vote for ${contestantName} (#${contestantNumber}) in ${eventTitle}. Support with MTN MoMo or Orange Money here:`;
-}
-
 export function QuickShareTrigger({
   contestantName,
   contestantNumber,
@@ -53,7 +50,7 @@ export function QuickShareTrigger({
   votePath,
   profilePath,
   variant = 'button',
-  label = 'Share',
+  label,
 }: {
   contestantName: string;
   contestantNumber: string;
@@ -63,17 +60,23 @@ export function QuickShareTrigger({
   variant?: 'button' | 'icon';
   label?: string;
 }) {
+  const tCand = useTranslations('candidate');
+  const tCommon = useTranslations('common');
   const [copied, setCopied] = useState(false);
 
   const handleQuickShare = async () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const targetUrl = `${origin}${votePath || profilePath}`;
-    const text = buildRallyText(contestantName, contestantNumber, eventTitle);
+    const text = tCand('rallyText', {
+      name: contestantName,
+      number: contestantNumber,
+      event: eventTitle,
+    });
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: `Vote for ${contestantName} — ${eventTitle}`,
+          title: `${tCand('voteFor', { name: contestantName })} — ${eventTitle}`,
           text,
           url: targetUrl,
         });
@@ -82,7 +85,6 @@ export function QuickShareTrigger({
         if (err instanceof DOMException && err.name === 'AbortError') {
           return;
         }
-        // Fall through to copy + scroll.
       }
     }
 
@@ -103,8 +105,8 @@ export function QuickShareTrigger({
         type="button"
         className={styles.mobileShareBtn}
         onClick={handleQuickShare}
-        aria-label={`Share ${contestantName}`}
-        title={`Share ${contestantName}`}
+        aria-label={tCand('shareAria', { name: contestantName })}
+        title={tCand('shareAria', { name: contestantName })}
       >
         {copied ? <Check size={18} /> : <Share2 size={18} />}
       </button>
@@ -112,13 +114,9 @@ export function QuickShareTrigger({
   }
 
   return (
-    <button
-      type="button"
-      className="btn btn-secondary"
-      onClick={handleQuickShare}
-    >
+    <button type="button" className="btn btn-secondary" onClick={handleQuickShare}>
       {copied ? <Check size={17} /> : <Share2 size={17} />}
-      {copied ? 'Link copied' : label}
+      {copied ? tCommon('linkCopied') : label ?? tCand('shareToGetVotes')}
     </button>
   );
 }
@@ -138,6 +136,8 @@ export function CandidateShareKit({
   profilePath: string;
   compact?: boolean;
 }) {
+  const tCand = useTranslations('candidate');
+  const tCommon = useTranslations('common');
   const [origin, setOrigin] = useState('');
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [mode, setMode] = useState<'vote' | 'profile'>('vote');
@@ -149,9 +149,14 @@ export function CandidateShareKit({
     setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
   }, []);
 
+  const firstName = contestantName.split(' ')[0] || contestantName;
   const activePath = mode === 'vote' ? votePath : profilePath;
   const activeUrl = origin ? `${origin}${activePath}` : activePath;
-  const rallyText = buildRallyText(contestantName, contestantNumber, eventTitle);
+  const rallyText = tCand('rallyText', {
+    name: contestantName,
+    number: contestantNumber,
+    event: eventTitle,
+  });
   const fullMessage = `${rallyText} ${activeUrl}`;
 
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(fullMessage)}`;
@@ -178,7 +183,7 @@ export function CandidateShareKit({
     if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
     try {
       await navigator.share({
-        title: `Vote for ${contestantName} — ${eventTitle}`,
+        title: `${tCand('voteFor', { name: contestantName })} — ${eventTitle}`,
         text: rallyText,
         url: activeUrl,
       });
@@ -190,9 +195,7 @@ export function CandidateShareKit({
   if (compact) {
     return (
       <div className={styles.shareCompact}>
-        <p className={styles.shareCompactTitle}>
-          Help {contestantName.split(' ')[0]} get more votes
-        </p>
+        <p className={styles.shareCompactTitle}>{tCand('helpGetVotes', { name: firstName })}</p>
         <div className={styles.shareCompactRow}>
           <a
             href={whatsappHref}
@@ -202,21 +205,13 @@ export function CandidateShareKit({
           >
             <MessageCircle size={16} /> WhatsApp
           </a>
-          <button
-            type="button"
-            className={styles.channelBtn}
-            onClick={handleCopyLink}
-          >
+          <button type="button" className={styles.channelBtn} onClick={handleCopyLink}>
             {copiedLink ? <Check size={16} /> : <Link2 size={16} />}
-            {copiedLink ? 'Copied' : 'Copy link'}
+            {copiedLink ? tCommon('copied') : tCand('copyLink')}
           </button>
           {canNativeShare && (
-            <button
-              type="button"
-              className={styles.channelBtn}
-              onClick={handleNativeShare}
-            >
-              <Share2 size={16} /> Share
+            <button type="button" className={styles.channelBtn} onClick={handleNativeShare}>
+              <Share2 size={16} /> {tCand('moreApps')}
             </button>
           )}
         </div>
@@ -228,14 +223,14 @@ export function CandidateShareKit({
     <section
       id="share-candidate"
       className={`${styles.shareCard} profile-surface-card`}
-      aria-label={`Share ${contestantName}`}
+      aria-label={tCand('shareAria', { name: contestantName })}
     >
       <div className={styles.shareHead}>
         <div>
-          <h2>Share {contestantName.split(' ')[0]}</h2>
-          <p>Send a direct link so friends and groups can vote in seconds.</p>
+          <h2>{tCand('shareHeading', { name: firstName })}</h2>
+          <p>{tCand('shareSubtitle')}</p>
         </div>
-        <div className={styles.modeToggle} role="tablist" aria-label="Choose link destination">
+        <div className={styles.modeToggle} role="tablist" aria-label={tCand('chooseDestAria')}>
           <button
             type="button"
             role="tab"
@@ -247,7 +242,7 @@ export function CandidateShareKit({
               setCopiedMsg(false);
             }}
           >
-            Direct vote link
+            {tCand('directVoteLink')}
           </button>
           <button
             type="button"
@@ -260,7 +255,7 @@ export function CandidateShareKit({
               setCopiedMsg(false);
             }}
           >
-            Profile link
+            {tCand('profileLink')}
           </button>
         </div>
       </div>
@@ -270,12 +265,12 @@ export function CandidateShareKit({
           type="text"
           readOnly
           value={activeUrl}
-          aria-label="Shareable link"
+          aria-label={tCand('shareUrlAria')}
           onFocus={(e) => e.currentTarget.select()}
         />
         <button type="button" className={styles.copyBtn} onClick={handleCopyLink}>
           {copiedLink ? <Check size={15} /> : <Copy size={15} />}
-          {copiedLink ? 'Copied!' : 'Copy link'}
+          {copiedLink ? tCommon('copiedBang') : tCand('copyLink')}
         </button>
       </div>
 
@@ -302,32 +297,23 @@ export function CandidateShareKit({
           rel="noopener noreferrer"
           className={styles.channelBtn}
         >
-          <span className={styles.xMark} aria-hidden="true">𝕏</span> Post on X
+          <span className={styles.xMark} aria-hidden="true">𝕏</span> {tCand('postOnX')}
         </a>
-        <button
-          type="button"
-          className={styles.channelBtn}
-          onClick={handleCopyMessage}
-        >
+        <button type="button" className={styles.channelBtn} onClick={handleCopyMessage}>
           {copiedMsg ? <Check size={15} /> : <Copy size={15} />}
-          {copiedMsg ? 'Message copied' : 'Copy message'}
+          {copiedMsg ? tCand('messageCopied') : tCand('copyMessage')}
         </button>
         {canNativeShare && (
-          <button
-            type="button"
-            className={styles.channelBtn}
-            onClick={handleNativeShare}
-          >
-            <Share2 size={15} /> More apps
+          <button type="button" className={styles.channelBtn} onClick={handleNativeShare}>
+            <Share2 size={15} /> {tCand('moreApps')}
           </button>
         )}
       </div>
 
       <div className={styles.rallyPreview}>
-        <span>Ready-to-post caption</span>
+        <span>{tCand('readyCaption')}</span>
         <p>{fullMessage}</p>
       </div>
     </section>
   );
 }
-

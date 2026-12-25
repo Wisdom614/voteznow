@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from 'next-intl/server';
+import { formatNumber } from '@/lib/i18n/locale';
 import { getActiveCompetition, listEventContestants } from '@/lib/services/competitions';
 import { getPlatformAnalyticsSummary } from '@/lib/services/voting';
 import styles from '../admin-page.module.css';
@@ -5,9 +7,13 @@ import styles from '../admin-page.module.css';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAnalyticsPage() {
-  const [summary, active] = await Promise.all([
+  const [summary, active, locale, t, tOrg, tCommon] = await Promise.all([
     getPlatformAnalyticsSummary(),
     getActiveCompetition(),
+    getLocale(),
+    getTranslations('admin'),
+    getTranslations('organizer'),
+    getTranslations('common'),
   ]);
   const contestants = active.event ? await listEventContestants(active.event.id) : [];
 
@@ -15,33 +21,35 @@ export default async function AdminAnalyticsPage() {
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">PLATFORM INSIGHTS</p>
+          <p className="overline">{t('insightsOverline')}</p>
           <h1>
-            Growth at a <em>glance.</em>
+            {t('analyticsLead')} <em>{t('analyticsEm')}</em>
           </h1>
-          <p>Live voting volume, Mobile Money channel splits, and account counts from Firestore.</p>
+          <p>{t('analyticsDesc')}</p>
         </div>
       </header>
 
       <section className={styles.stats}>
         <article>
-          <b>{summary.votesLast7Days.toLocaleString()}</b>
-          <span>Votes in last 7 days</span>
+          <b>{formatNumber(summary.votesLast7Days, locale)}</b>
+          <span>{t('votesLast7d')}</span>
         </article>
         <article>
-          <b>{summary.totalOrders.toLocaleString()}</b>
-          <span>Paid orders confirmed</span>
+          <b>{formatNumber(summary.totalOrders, locale)}</b>
+          <span>{t('paidOrdersConfirmed')}</span>
         </article>
         <article>
-          <b>{summary.registeredUsers.toLocaleString()}</b>
-          <span>Registered accounts</span>
+          <b>{formatNumber(summary.registeredUsers, locale)}</b>
+          <span>{t('registeredAccounts')}</span>
         </article>
       </section>
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>7-day vote volume</h2>
-          <span className={styles.filter}>All time: {summary.totalVotes.toLocaleString()} votes</span>
+          <h2>{t('volume7d')}</h2>
+          <span className={styles.filter}>
+            {t('allTimeVotes', { count: formatNumber(summary.totalVotes, locale) })}
+          </span>
         </div>
         <div
           style={{
@@ -95,37 +103,45 @@ export default async function AdminAnalyticsPage() {
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>Mobile Money breakdown</h2>
+          <h2>{t('momoBreakdown')}</h2>
           <span className={styles.filter}>
-            Avg. order: {summary.avgOrderFcfa.toLocaleString()} FCFA
+            {t('avgOrder', { amount: formatNumber(summary.avgOrderFcfa, locale) })}
           </span>
         </div>
         <div className={styles.row}>
           <div>
-            <b>MTN Mobile Money</b>
-            <small>{summary.mtnVotes.toLocaleString()} votes confirmed</small>
+            <b>{tCommon('mtnFull')}</b>
+            <small>
+              {formatNumber(summary.mtnVotes, locale)} {tCommon('votes')}
+            </small>
           </div>
-          <small>{summary.mtnShare}% of volume</small>
+          <small>{t('ofVolume', { pct: summary.mtnShare })}</small>
           <span>{summary.mtnShare}%</span>
         </div>
         <div className={styles.row}>
           <div>
-            <b>Orange Money</b>
-            <small>{summary.orangeVotes.toLocaleString()} votes confirmed</small>
+            <b>{tCommon('orangeMoney')}</b>
+            <small>
+              {formatNumber(summary.orangeVotes, locale)} {tCommon('votes')}
+            </small>
           </div>
-          <small>{summary.orangeShare}% of volume</small>
+          <small>{t('ofVolume', { pct: summary.orangeShare })}</small>
           <span>{summary.orangeShare}%</span>
         </div>
       </section>
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>{active.event ? `Top contestants — ${active.event.title}` : 'Top contestants'}</h2>
-          <span className={styles.filter}>{summary.totalEvents} total events</span>
+          <h2>
+            {active.event ? `${tOrg('topContestants')} — ${active.event.title}` : tOrg('topContestants')}
+          </h2>
+          <span className={styles.filter}>
+            {summary.totalEvents} {t('totalEvents').toLowerCase()}
+          </span>
         </div>
         {!active.event || contestants.length === 0 ? (
           <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>
-            No active competition finalists with votes yet.
+            {tOrg('noContestantsYet')}
           </p>
         ) : (
           contestants.slice(0, 6).map((contestant, index) => (
@@ -136,8 +152,10 @@ export default async function AdminAnalyticsPage() {
                 </b>
                 <small>{contestant.category}</small>
               </div>
-              <small>{(contestant.votes ?? 0).toLocaleString()} votes</small>
-              <span>Rank #{index + 1}</span>
+              <small>
+                {formatNumber(contestant.votes ?? 0, locale)} {tCommon('votes')}
+              </small>
+              <span>{tOrg('rankLabel', { rank: index + 1 })}</span>
             </div>
           ))
         )}

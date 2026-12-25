@@ -1,44 +1,46 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import styles from '@/components/public/editorial-pages.module.css';
 
-export const metadata: Metadata = {
-  title: 'Terms of Use — VotezNow',
-  description: 'Terms governing competitions, paid Mobile Money voting, organisers, and contestants.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tMeta = await getTranslations('meta');
+  return {
+    title: tMeta('termsTitle'),
+    description: tMeta('termsDesc'),
+  };
+}
 
-const SECTIONS = [
-  { id: 'platform-role', label: 'Platform role' },
-  { id: 'paid-voting', label: 'Paid voting & finality' },
-  { id: 'organiser-terms', label: 'Organiser responsibilities' },
-  { id: 'contestant-content', label: 'Contestant profiles & media' },
-  { id: 'payouts-fees', label: 'Commissions & payouts' },
-  { id: 'contact', label: 'Support & disputes' },
-];
+export default async function TermsPage() {
+  const tPub = await getTranslations('publicPages');
+  const sections = [
+    { id: 'platform-role', label: tPub('termsS1Title') },
+    { id: 'paid-voting', label: tPub('termsS2Title') },
+    { id: 'organiser-terms', label: tPub('termsS3Title') },
+    { id: 'contestant-content', label: tPub('termsS4Title') },
+    { id: 'payouts-fees', label: tPub('termsS5Title') },
+    { id: 'contact', label: tPub('termsS6Title') },
+  ];
 
-export default function TermsPage() {
   return (
     <PublicLayout emptyState>
       <main>
         <section className={styles.pageHero}>
           <div className="site-wrap">
             <h1 className={styles.heroTitle}>
-              Terms of <em>use.</em>
+              {tPub('termsTitleLead')} <em>{tPub('termsTitleEm')}</em>
             </h1>
-            <p className={styles.heroLead}>
-              Clear rules covering how VotezNow operates competitions, paid Mobile Money votes,
-              organiser accounts, and payouts.
-            </p>
-            <p className={styles.legalUpdated}>Last updated: December 2026</p>
+            <p className={styles.heroLead}>{tPub('termsLead')}</p>
+            <p className={styles.legalUpdated}>{tPub('lastUpdated')}</p>
           </div>
         </section>
 
         <section className={styles.section}>
           <div className={`site-wrap ${styles.legalGrid}`}>
-            <nav className={styles.tocCard} aria-label="On this page">
-              <strong>On this page</strong>
-              {SECTIONS.map((s) => (
+            <nav className={styles.tocCard} aria-label={tPub('onThisPage')}>
+              <strong>{tPub('onThisPage')}</strong>
+              {sections.map((s) => (
                 <a key={s.id} href={`#${s.id}`}>
                   {s.label}
                 </a>
@@ -47,72 +49,43 @@ export default function TermsPage() {
 
             <div className={styles.legalBody}>
               <section className={styles.legalSection} id="platform-role">
-                <h2>Platform role</h2>
-                <p>
-                  VotezNow provides the digital voting website, payment integration, standings
-                  engine, and management portals for competitions run by independent organisers.
-                  Each organiser is responsible for their event&apos;s eligibility rules, schedule,
-                  prizes, and official winner announcements.
-                </p>
+                <h2>{tPub('termsS1Title')}</h2>
+                <p>{tPub('termsS1P1')}</p>
               </section>
 
               <section className={styles.legalSection} id="paid-voting">
-                <h2>Paid voting &amp; finality</h2>
-                <p>
-                  Votes are priced in FCFA at the rate published by the organiser on the voting
-                  page. Before confirming payment, the voter chooses the vote count and reviews the
-                  exact total and auto-detected Mobile Money network (MTN MoMo or Orange Money).
-                </p>
+                <h2>{tPub('termsS2Title')}</h2>
+                <p>{tPub('termsS2P1')}</p>
                 <ul>
-                  <li>Confirmed paid votes are recorded immediately and are final.</li>
-                  <li>
-                    Votes are non-refundable once payment is verified, except where required by law
-                    or when a payment is captured twice in error.
-                  </li>
-                  <li>
-                    VotezNow may temporarily pause voting or hold suspicious transactions to protect
-                    competition integrity.
-                  </li>
+                  <li>{tPub('termsS2Item1')}</li>
+                  <li>{tPub('termsS2Item2')}</li>
+                  <li>{tPub('termsS2Item3')}</li>
                 </ul>
               </section>
 
               <section className={styles.legalSection} id="organiser-terms">
-                <h2>Organiser responsibilities</h2>
-                <p>
-                  Organisers must publish accurate competition descriptions, closing dates, vote
-                  prices, and any event-specific voting rules. Organisers must also ensure they have
-                  permission to feature every contestant listed in their event.
-                </p>
+                <h2>{tPub('termsS3Title')}</h2>
+                <p>{tPub('termsS3P1')}</p>
               </section>
 
               <section className={styles.legalSection} id="contestant-content">
-                <h2>Contestant profiles &amp; media</h2>
-                <p>
-                  Photos, logos, bios, and taglines uploaded to VotezNow must not infringe another
-                  person&apos;s copyright, privacy, or contain unlawful content. We reserve the
-                  right to remove content that violates these terms.
-                </p>
+                <h2>{tPub('termsS4Title')}</h2>
+                <p>{tPub('termsS4P1')}</p>
               </section>
 
               <section className={styles.legalSection} id="payouts-fees">
-                <h2>Commissions &amp; payouts</h2>
-                <p>
-                  Organiser balances are calculated from verified transactions after deducting the
-                  applicable platform commission agreed for the event. Payout requests are reviewed
-                  by VotezNow administrators and settled to the organiser&apos;s designated MTN MoMo
-                  or Orange Money account.
-                </p>
+                <h2>{tPub('termsS5Title')}</h2>
+                <p>{tPub('termsS5P1')}</p>
               </section>
 
               <section className={styles.legalSection} id="contact">
-                <h2>Support &amp; disputes</h2>
+                <h2>{tPub('termsS6Title')}</h2>
                 <p>
-                  If you encounter a payment issue or have a question about a competition, reach out
-                  via the{' '}
+                  {tPub('termsS6P1Lead')}{' '}
                   <Link href="/contact" style={{ color: '#0e8a73', fontWeight: 700 }}>
-                    contact page
+                    {tPub('termsS6Link')}
                   </Link>{' '}
-                  with your transaction reference and phone number so we can investigate promptly.
+                  {tPub('termsS6P1Tail')}
                 </p>
               </section>
             </div>

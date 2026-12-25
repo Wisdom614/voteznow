@@ -2,18 +2,14 @@
 
 import Link from 'next/link';
 import { ArrowRight, CircleDollarSign, Sparkles, TrendingUp } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
+import { formatNumber } from '@/lib/i18n/locale';
 import type { EventAnalyticsBundle } from '@/lib/services/voting';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
 
 type Period = '7d' | '30d' | 'all';
-
-const PERIOD_LABELS: Record<Period, string> = {
-  '7d': 'Last 7 days',
-  '30d': 'Last 30 days',
-  all: 'All time',
-};
 
 export function OrganizerAnalyticsView({
   event,
@@ -24,6 +20,9 @@ export function OrganizerAnalyticsView({
   bundle: EventAnalyticsBundle | null;
   contestants: ContestantDocument[];
 }) {
+  const locale = useLocale();
+  const t = useTranslations('organizer');
+  const tCommon = useTranslations('common');
   const [period, setPeriod] = useState<Period>('7d');
 
   if (!event || !bundle) {
@@ -31,19 +30,25 @@ export function OrganizerAnalyticsView({
       <main className={styles.page}>
         <header className={styles.heading}>
           <div>
-            <p className="overline">PERFORMANCE INSIGHTS</p>
+            <p className="overline">{t('analyticsOverline')}</p>
             <h1>
-              Voting <em>momentum.</em>
+              {t('analyticsLead')} <em>{t('analyticsEm')}</em>
             </h1>
-            <p>Create your first competition in Event Studio to start tracking live voting data.</p>
+            <p>{t('analyticsEmptyDesc')}</p>
           </div>
           <Link className={styles.primaryBtn} href="/organizer/events">
-            Open Event Studio <ArrowRight size={14} />
+            {t('openEventStudio')} <ArrowRight size={14} />
           </Link>
         </header>
       </main>
     );
   }
+
+  const periodLabels: Record<Period, string> = {
+    '7d': t('period7dLong'),
+    '30d': t('period30dLong'),
+    all: t('periodAllLong'),
+  };
 
   const current = bundle[period];
   const topVotes = Math.max(1, contestants[0]?.votes ?? 1);
@@ -52,18 +57,18 @@ export function OrganizerAnalyticsView({
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">PERFORMANCE INSIGHTS</p>
+          <p className="overline">{t('analyticsOverline')}</p>
           <h1>
-            Voting <em>momentum.</em>
+            {t('analyticsLead')} <em>{t('analyticsEm')}</em>
           </h1>
-          <p>Live Firestore analytics for {event.title}.</p>
+          <p>{t('analyticsLiveDesc', { title: event.title })}</p>
         </div>
         <div className={styles.filterGroup}>
           {(
             [
-              ['7d', '7 days'],
-              ['30d', '30 days'],
-              ['all', 'All time'],
+              ['7d', t('period7d')],
+              ['30d', t('period30d')],
+              ['all', t('periodAll')],
             ] as [Period, string][]
           ).map(([key, label]) => (
             <button
@@ -83,27 +88,27 @@ export function OrganizerAnalyticsView({
           <span className={styles.metricIcon}>
             <TrendingUp />
           </span>
-          <p>Total votes ({PERIOD_LABELS[period].toLowerCase()})</p>
-          <h3>{current.totalVotes.toLocaleString()}</h3>
-          <small>Confirmed in Firestore</small>
+          <p>{t('totalVotesPeriod', { period: periodLabels[period] })}</p>
+          <h3>{formatNumber(current.totalVotes, locale)}</h3>
+          <small>{t('recordedFirestore')}</small>
         </article>
         <article>
           <span className={styles.metricIcon}>
             <Sparkles />
           </span>
-          <p>Mobile Money orders</p>
-          <h3>{current.orderCount.toLocaleString()}</h3>
-          <small>Paid packages fulfilled</small>
+          <p>{t('momoOrders')}</p>
+          <h3>{formatNumber(current.orderCount, locale)}</h3>
+          <small>{t('paidPacksFulfilled')}</small>
         </article>
         <article>
           <span className={styles.metricIcon}>
             <CircleDollarSign />
           </span>
-          <p>Avg. package value</p>
+          <p>{t('avgPackageValue')}</p>
           <h3>
-            {current.avgPackageFcfa.toLocaleString()} <small>FCFA</small>
+            {formatNumber(current.avgPackageFcfa, locale)} <small>FCFA</small>
           </h3>
-          <small>Per confirmed order</small>
+          <small>{t('perConfirmedOrder')}</small>
         </article>
       </section>
 
@@ -112,19 +117,19 @@ export function OrganizerAnalyticsView({
           <div className={styles.sectionTitle}>
             <div>
               <p className="overline" style={{ marginBottom: 6 }}>
-                VOLUME TREND
+                {t('volumeTrend')}
               </p>
               <h2>
-                Event pace — <em>{PERIOD_LABELS[period].toLowerCase()}.</em>
+                {t('eventPace')} <em>{periodLabels[period]}.</em>
               </h2>
             </div>
           </div>
           <div className={styles.chartLegend}>
             <span>
-              <i /> Votes received (7-day window)
+              <i /> {t('votesReceived7d')}
             </span>
             <b>
-              {current.todayVotes.toLocaleString()} <small>today</small>
+              {formatNumber(current.todayVotes, locale)} <small>{t('today')}</small>
             </b>
           </div>
           <div className={styles.bars}>
@@ -141,17 +146,17 @@ export function OrganizerAnalyticsView({
           <div className={styles.cardHeader}>
             <div>
               <p className="overline" style={{ marginBottom: 6 }}>
-                VOTE CHANNELS
+                {t('voteChannels')}
               </p>
-              <h2>How voters participate</h2>
+              <h2>{t('howVotersParticipate')}</h2>
             </div>
           </div>
           <div className={styles.channelList}>
             <div className={styles.channelItem}>
               <div>
-                <b>MTN Mobile Money</b>
+                <b>{tCommon('mtnFull')}</b>
                 <span>
-                  {current.mtnVotes.toLocaleString()} votes · {current.mtnShare}%
+                  {formatNumber(current.mtnVotes, locale)} {tCommon('votes')} · {current.mtnShare}%
                 </span>
               </div>
               <div className={styles.progressTrack}>
@@ -160,9 +165,10 @@ export function OrganizerAnalyticsView({
             </div>
             <div className={styles.channelItem}>
               <div>
-                <b>Orange Money</b>
+                <b>{tCommon('orangeMoney')}</b>
                 <span>
-                  {current.orangeVotes.toLocaleString()} votes · {current.orangeShare}%
+                  {formatNumber(current.orangeVotes, locale)} {tCommon('votes')} ·{' '}
+                  {current.orangeShare}%
                 </span>
               </div>
               <div className={styles.progressTrack}>
@@ -175,15 +181,13 @@ export function OrganizerAnalyticsView({
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>Top contestants</h2>
+          <h2>{t('topContestants')}</h2>
           <Link href="/leaderboard">
-            Open public leaderboard <ArrowRight size={13} />
+            {t('openPublicLeaderboard')} <ArrowRight size={13} />
           </Link>
         </div>
         {contestants.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>
-            No contestants added to this competition yet.
-          </p>
+          <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>{t('noContestantsYet')}</p>
         ) : (
           contestants.map((contestant, idx) => (
             <div className={styles.row} key={contestant.id}>
@@ -221,7 +225,7 @@ export function OrganizerAnalyticsView({
                   />
                 </div>
                 <small style={{ margin: 0 }}>
-                  {(contestant.votes ?? 0).toLocaleString()} votes
+                  {formatNumber(contestant.votes ?? 0, locale)} {tCommon('votes')}
                 </small>
               </div>
               <span className={styles.badge}>#{idx + 1}</span>

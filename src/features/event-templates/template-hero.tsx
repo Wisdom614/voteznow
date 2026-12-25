@@ -1,13 +1,26 @@
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, Clock3, Smartphone, Trophy, Users } from 'lucide-react';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { formatNumber, type AppLocale } from '@/lib/i18n/locale';
 import { daysUntilClose, formatClosesAt, type PublicEvent } from '@/lib/services/public-data';
 import { getEventTemplate } from './registry';
 import { ThemeHeroArt } from './theme-art';
 
-export function TemplateEventHero({ event }: { event: PublicEvent }) {
+export async function TemplateEventHero({
+  event,
+  locale: localeOverride,
+}: {
+  event: PublicEvent;
+  locale?: AppLocale;
+}) {
+  const locale = localeOverride ?? ((await getLocale()) === 'fr' ? 'fr' : 'en');
+  const [tPub, tTpl] = await Promise.all([
+    getTranslations({ locale, namespace: 'publicPages' }),
+    getTranslations({ locale, namespace: `templates.${event.template}` }),
+  ]);
   const spec = getEventTemplate(event.template);
-  const kicker = event.heroKicker?.trim() || spec.defaultKicker;
-  const cta = event.ctaLabel?.trim() || spec.defaultCta;
+  const kicker = event.heroKicker?.trim() || tTpl('defaultKicker');
+  const cta = event.ctaLabel?.trim() || tTpl('defaultCta');
 
   return (
     <section
@@ -33,7 +46,7 @@ export function TemplateEventHero({ event }: { event: PublicEvent }) {
               {cta} <ArrowRight size={17} />
             </Link>
             <a className="btn btn-ghost" href="#details">
-              Explore the event
+              {tPub('exploreTheEvent')}
             </a>
           </div>
         </div>
@@ -42,7 +55,7 @@ export function TemplateEventHero({ event }: { event: PublicEvent }) {
             <div className="tpl-emblem">
               <span>{spec.emblem}</span>
               <b>{event.title.slice(0, 2).toUpperCase()}</b>
-              <small>{spec.name}</small>
+              <small>{tTpl('name')}</small>
             </div>
           </div>
         )}
@@ -51,30 +64,47 @@ export function TemplateEventHero({ event }: { event: PublicEvent }) {
   );
 }
 
-export function TemplateEventStats({ event }: { event: PublicEvent }) {
-  const spec = getEventTemplate(event.template);
+export async function TemplateEventStats({
+  event,
+  locale: localeOverride,
+}: {
+  event: PublicEvent;
+  locale?: AppLocale;
+}) {
+  const locale = localeOverride ?? ((await getLocale()) === 'fr' ? 'fr' : 'en');
+  const [tPub, tCommon, tTpl] = await Promise.all([
+    getTranslations({ locale, namespace: 'publicPages' }),
+    getTranslations({ locale, namespace: 'common' }),
+    getTranslations({ locale, namespace: `templates.${event.template}` }),
+  ]);
   const hasCloseDate = Boolean(event.closesAt);
+  const countLabel =
+    event.contestants === 1
+      ? tTpl('contestantTerm').toLowerCase()
+      : tTpl('contestantPlural').toLowerCase();
+
   return (
     <div className="tpl-stats site-wrap">
       <div>
         <Clock3 />
         <span>
-          <b>{hasCloseDate ? daysUntilClose(event.closesAt) : 'Open'}</b>{' '}
-          {hasCloseDate ? 'days left' : 'voting active'}
+          <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
+          {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
         </span>
       </div>
       <div>
         <Users />
         <span>
-          <b>{event.contestants}</b> {spec.contestantTerm.toLowerCase()}
-          {event.contestants === 1 ? '' : 's'}
+          <b>{event.contestants}</b> {countLabel}
         </span>
       </div>
       <div>
         <Trophy />
         <span>
-          <b>{event.resultsVisible ? event.totalVotes.toLocaleString() : 'Hidden'}</b>{' '}
-          {event.resultsVisible ? 'votes cast' : 'results'}
+          <b>
+            {event.resultsVisible ? formatNumber(event.totalVotes, locale) : tCommon('hidden')}
+          </b>{' '}
+          {event.resultsVisible ? tPub('votesCast') : tPub('results')}
         </span>
       </div>
       <div>
@@ -82,7 +112,7 @@ export function TemplateEventStats({ event }: { event: PublicEvent }) {
         <span>
           {hasCloseDate ? (
             <>
-              Ends <b>{formatClosesAt(event.closesAt)}</b>
+              {tPub('ends')} <b>{formatClosesAt(event.closesAt, locale)}</b>
             </>
           ) : (
             <>
@@ -94,4 +124,3 @@ export function TemplateEventStats({ event }: { event: PublicEvent }) {
     </div>
   );
 }
-

@@ -2,10 +2,12 @@
 
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { ArrowRight, Mail } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { getFirebaseClientAuth } from '@/lib/firebase/client';
 
 export function ForgotPasswordForm() {
+  const t = useTranslations('auth');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -17,7 +19,7 @@ export function ForgotPasswordForm() {
     setSent(false);
 
     if (!email.trim()) {
-      setError('Please enter your email address.');
+      setError(t('errEmailReq'));
       return;
     }
 
@@ -29,9 +31,8 @@ export function ForgotPasswordForm() {
     } catch (err) {
       const code = typeof err === 'object' && err && 'code' in err ? String(err.code) : undefined;
       if (code === 'auth/invalid-email') {
-        setError('Please enter a valid email address.');
+        setError(t('errInvalidEmail'));
       } else {
-        // Avoid enumerating whether an email exists.
         setSent(true);
       }
     } finally {
@@ -48,13 +49,12 @@ export function ForgotPasswordForm() {
       )}
       {sent && (
         <div className="auth-alert auth-success" role="status">
-          If an account matches <b>{email.trim()}</b>, we&apos;ve sent a password reset link to
-          that inbox.
+          {t('resetSent', { email: email.trim() })}
         </div>
       )}
 
       <label>
-        Email address
+        {t('emailLabel')}
         <span>
           <Mail size={15} />
           <input
@@ -69,7 +69,7 @@ export function ForgotPasswordForm() {
       </label>
 
       <button className="btn btn-primary" type="submit" disabled={submitting}>
-        {submitting ? 'Sending link…' : 'Send reset link'} <ArrowRight size={17} />
+        {submitting ? t('sendingLink') : t('sendResetLink')} <ArrowRight size={17} />
       </button>
     </form>
   );

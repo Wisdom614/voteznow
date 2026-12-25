@@ -6,6 +6,7 @@ import {
 
 export const eventTemplateSchema = z.enum(['royal', 'spotlight', 'champion', 'campus', 'prestige']);
 export const eventLogoModeSchema = z.enum(['letter', 'image']);
+export const eventDefaultLanguageSchema = z.enum(['auto', 'en', 'fr']);
 export const votingModeSchema = z.enum(['paid']);
 export const resultVisibilitySchema = z.enum(['live', 'hidden']);
 export const commercialModelSchema = z.enum(['fixed_subscription', 'revenue_share']);
@@ -37,6 +38,7 @@ export const createEventSchema = z.object({
   logoMode: eventLogoModeSchema.default('letter'),
   logoUrl: z.string().url().optional().nullable(),
   logoLetters: z.string().trim().max(3).optional().nullable(),
+  defaultLanguage: eventDefaultLanguageSchema.default('auto'),
   supportEmail: z.string().trim().email('Enter a valid support email.').optional().nullable(),
   supportPhone: z.string().trim().max(30).optional().nullable(),
   heroKicker: z.string().trim().max(60).optional().nullable(),

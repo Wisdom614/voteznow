@@ -1,19 +1,31 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowRight, CalendarDays, CheckCircle2, Eye, EyeOff, Smartphone, Trophy } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { ContestantDirectory } from '@/components/public/contestants';
 import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
 import { EventHero, EventStats, TrustStrip } from '@/components/public/page-parts';
+import styles from '@/components/public/event-subpages.module.css';
+import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
+import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
-import { getPublicActiveData } from '@/lib/services/public-data';
+import { eventMonogram } from '@/features/event-templates/registry';
+import { ThemeDivider, ThemeTicker } from '@/features/event-templates/theme-art';
+import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { formatClosesAt, getPublicActiveData } from '@/lib/services/public-data';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { event } = await getPublicActiveData();
+  const [{ event }, tMeta] = await Promise.all([getPublicActiveData(), getTranslations('meta')]);
   if (event) {
-    return { title: `${event.title} — Official Voting`, description: event.description };
+    return {
+      title: tMeta('officialVoting', { title: event.title }),
+      description: event.description,
+    };
   }
-  return { title: 'Events — VotezNow' };
+  return { title: tMeta('eventsEmpty') };
 }
 
 export default async function EventsPage() {
@@ -28,45 +40,126 @@ export default async function EventsPage() {
     );
   }
 
+  const { locale: eventLocale } = await resolveEventLocale(event.defaultLanguage);
+  const [tPub, tCommon, tTpl] = await Promise.all([
+    getTranslations({ locale: eventLocale, namespace: 'publicPages' }),
+    getTranslations({ locale: eventLocale, namespace: 'common' }),
+    getTranslations({ locale: eventLocale, namespace: `templates.${event.template}` }),
+  ]);
+  const termPlural = tTpl('contestantPlural');
+  const monogram = eventMonogram(event.title, event.logoLetters);
+
   return (
-    <EventTakeoverLayout event={event}>
-      <EventHero event={event} />
-      <EventStats event={event} />
-      <main className="section site-wrap" id="details">
-        <p className="overline">THE CURRENT COMPETITION</p>
-        <div className="event-details">
-          <div>
-            <h1>Meet the finalists.</h1>
-            <p>{event.description}</p>
-          </div>
-          <aside>
-            {event.rules.length > 0 ? (
-              <>
-                <b>Voting rules</b>
-                {event.rules.map((x) => (
-                  <p key={x}>✓ {x}</p>
-                ))}
-              </>
-            ) : (
-              <>
-                <b>Presented by</b>
-                <h3>{event.organizer}</h3>
-                <p>{event.pricePerVoteFcfa.toLocaleString()} FCFA per vote via MTN MoMo or Orange Money.</p>
-              </>
-            )}
-          </aside>
-        </div>
-        <h2 className="directory-title">Choose a contestant</h2>
-        {contestants.length === 0 ? (
-          <div className="empty-state">Finalists will be published here shortly.</div>
-        ) : (
-          <ContestantDirectory
-            contestants={contestants}
-            eventSlug={event.slug}
-            resultsVisible={event.resultsVisible}
+    <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
+      <EventTakeoverLayout event={event}>
+        <div className={styles.page}>
+          <EventHero event={event} locale={eventLocale} />
+          <ThemeTicker
+            template={event.template}
+            items={[
+              event.title,
+              event.organizer,
+              tPub('tickerVotePrice', { price: formatNumber(event.pricePerVoteFcfa, eventLocale) }),
+              tPub('tickerContestants', {
+                count: event.contestants,
+                termPlural: termPlural.toUpperCase(),
+              }),
+              'MTN MOMO · ORANGE MONEY',
+            ]}
           />
-        )}
-      </main>
-    </EventTakeoverLayout>
+          <EventStats event={event} locale={eventLocale} />
+
+          <section className={styles.section} id="details">
+            <div className={`site-wrap ${styles.overviewGrid}`}>
+              <article className={`${styles.panel} profile-surface-card`}>
+                <p className={styles.overline}>{tPub('currentCompetition')}</p>
+                <h2 className={styles.panelTitle}>{tPub('meetTheFinalists')}</h2>
+                <p className={styles.panelLead}>{event.description}</p>
+                {event.rules.length > 0 && (
+                  <ul className={styles.rulesList}>
+                    {event.rules.map((rule) => (
+                      <li key={rule}>
+                        <CheckCircle2 size={17} />
+                        <span>{rule}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+
+              <aside className={`${styles.summaryCard} profile-surface-card`}>
+                <div className={styles.orgRow}>
+                  <span className={styles.orgMark}>
+                    {event.logoMode === 'image' && event.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={event.logoUrl} alt={event.organizer} />
+                    ) : (
+                      monogram
+                    )}
+                  </span>
+                  <div className={styles.orgMeta}>
+                    <b>{event.organizer}</b>
+                    <small>{tPub('presentedBy')}</small>
+                  </div>
+                </div>
+
+                <div className={styles.factList}>
+                  <div className={styles.factRow}>
+                    <span>
+                      <Smartphone size={14} /> {tPub('voteRate')}
+                    </span>
+                    <b>{formatFcfa(event.pricePerVoteFcfa, eventLocale)}</b>
+                  </div>
+                  <div className={styles.factRow}>
+                    <span>
+                      <CalendarDays size={14} /> {tPub('eventSchedule')}
+                    </span>
+                    <b>{event.closesAt ? formatClosesAt(event.closesAt, eventLocale) : tCommon('openNow')}</b>
+                  </div>
+                  <div className={styles.factRow}>
+                    <span>
+                      {event.resultsVisible ? <Eye size={14} /> : <EyeOff size={14} />}{' '}
+                      {tPub('standingsMode')}
+                    </span>
+                    <b>{event.resultsVisible ? tCommon('live') : tCommon('hidden')}</b>
+                  </div>
+                </div>
+
+                <div className={styles.summaryActions}>
+                  <Link className={styles.secondaryBtn} href="/leaderboard">
+                    <Trophy size={15} /> {tPub('fullLeaderboard')}
+                  </Link>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <ThemeDivider template={event.template} />
+
+          <section className={styles.section} id="contestants">
+            <div className="site-wrap">
+              <div className={styles.sectionHead}>
+                <div>
+                  <p className={styles.overline}>{event.title}</p>
+                  <h2>{tPub('chooseContestant')}</h2>
+                </div>
+                <Link className={styles.sectionLink} href="/leaderboard">
+                  {tPub('fullLeaderboard')} <ArrowRight size={15} />
+                </Link>
+              </div>
+              {contestants.length === 0 ? (
+                <div className="empty-state">{tPub('finalistsWillPublish')}</div>
+              ) : (
+                <ContestantDirectory
+                  contestants={contestants}
+                  eventSlug={event.slug}
+                  resultsVisible={event.resultsVisible}
+                />
+              )}
+            </div>
+          </section>
+        </div>
+      </EventTakeoverLayout>
+    </EventLocaleProvider>
   );
 }

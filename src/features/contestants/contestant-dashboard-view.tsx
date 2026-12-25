@@ -1,17 +1,34 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Check, Clock3, Copy, ExternalLink, TrendingUp, Trophy } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, Clock3, ExternalLink, TrendingUp, Trophy } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
+import { CandidateShareKit } from '@/components/public/candidate-share-kit';
+import { formatDateTime, formatNumber } from '@/lib/i18n/locale';
 import type { VoteRecordDoc } from '@/lib/services/voting';
 import styles from '@/app/(contestant)/contestant/contestant-page.module.css';
+
+function initialsOf(name: string): string {
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'CN'
+  );
+}
 
 export function ContestantDashboardView({
   event,
   contestant,
   rank,
-  leadLabel,
+  leaderVotes,
+  totalEventVotes,
+  rivalName,
+  rivalDelta,
+  orderCount,
   votesToday,
   daysLeft,
   recentVotes,
@@ -20,30 +37,34 @@ export function ContestantDashboardView({
   event: EventDocument | null;
   contestant: ContestantDocument | null;
   rank: number | null;
-  leadLabel: string;
+  leaderVotes: number;
+  totalEventVotes: number;
+  rivalName: string | null;
+  rivalDelta: number;
+  orderCount: number;
   votesToday: number;
   daysLeft: string;
   recentVotes: VoteRecordDoc[];
   fallbackName: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const locale = useLocale();
+  const t = useTranslations('contestant');
+  const tCommon = useTranslations('common');
+  const tOrg = useTranslations('organizer');
 
   if (!event || !contestant) {
     return (
       <main className={styles.page}>
         <header className={styles.heading}>
           <div>
-            <p className="overline">CONTESTANT PORTAL</p>
+            <p className="overline">{t('portalOverline')}</p>
             <h1>
-              Good morning, <em>{fallbackName}.</em>
+              {t('goodMorning')} <em>{fallbackName}.</em>
             </h1>
-            <p>
-              There is no active competition linked to your account right now. Once an organiser
-              adds you to a live competition, your standings and voting link will appear here.
-            </p>
+            <p>{t('noEventDesc')}</p>
           </div>
           <Link className={styles.primaryBtn} href="/contestant/profile">
-            Preview profile <ArrowRight size={14} />
+            {t('previewProfile')} <ArrowRight size={15} />
           </Link>
         </header>
       </main>
@@ -52,63 +73,75 @@ export function ContestantDashboardView({
 
   const firstName = contestant.name.split(' ')[0];
   const publicProfileHref = `/events/${event.slug}/contestants/${contestant.slug}`;
-  const sharePath = `/vote/${contestant.id}`;
+  const votePath = `/vote/${contestant.id}`;
+  const myVotes = contestant.votes ?? 0;
+  const sharePct = totalEventVotes > 0 ? Math.round((myVotes / totalEventVotes) * 100) : 0;
+  const progressPct =
+    leaderVotes > 0 ? Math.min(100, Math.max(4, Math.round((myVotes / leaderVotes) * 100))) : 0;
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${sharePath}`);
-    } catch {
-      // Clipboard may be blocked in insecure contexts.
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  let standingSummary = t('competingIn', { event: event.title });
+  if (rank === 1 && rivalName) {
+    standingSummary = t('leadingBy', { name: rivalName, count: rivalDelta });
+  } else if (rank && rank > 1 && rivalName) {
+    standingSummary = t('behindLeader', { name: rivalName, count: rivalDelta });
+  }
 
   return (
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
           <p className="overline">
-            {event.title.toUpperCase()} · CONTESTANT #{contestant.number}
+            {event.title.toUpperCase()} · {t('contestantNum', { number: contestant.number }).toUpperCase()}
           </p>
           <h1>
-            Good morning, <em>{firstName}.</em>
+            {t('goodMorning')} <em>{firstName}.</em>
           </h1>
-          <p>
-            Track your live campaign standing, share your personal voting link, and review
-            confirmed Mobile Money support.
-          </p>
+          <p>{t('dashboardDesc')}</p>
         </div>
       </header>
 
       <section className={styles.banner}>
-        <div>
-          <span className={styles.bannerBadge}>
-            <i /> LIVE STANDING
-          </span>
-          <h2>{rank ? `Rank #${rank} overall` : 'Unranked'}</h2>
-          <p>{leadLabel}</p>
-        </div>
-        <div className={styles.bannerActions}>
-          <Link className={styles.primaryBtn} href="/contestant/profile">
-            Edit profile <ArrowRight size={14} />
-          </Link>
-          <Link className={styles.ghostBtn} href={publicProfileHref}>
-            Public page <ExternalLink size={14} />
-          </Link>
-        </div>
-        <div className={styles.progress}>
-          <span>
-            <b>{(contestant.votes ?? 0).toLocaleString()}</b> confirmed votes
-          </span>
-          <div>
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
+        <div className={styles.bannerTop}>
+          <div className={styles.heroIdentity}>
+            <div className={styles.heroAvatar} style={{ background: contestant.color }}>
+              {contestant.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={contestant.photoUrl} alt={contestant.name} />
+              ) : (
+                initialsOf(contestant.name)
+              )}
+            </div>
+            <div className={styles.heroCopy}>
+              <span className={styles.bannerBadge}>{t('liveStanding')}</span>
+              <h2>{rank ? t('rankOverall', { rank }) : t('unranked')}</h2>
+              <p>{standingSummary}</p>
+            </div>
           </div>
-          <small>+{votesToday.toLocaleString()} votes confirmed today</small>
+
+          <div className={styles.bannerActions}>
+            <Link className={styles.primaryBtn} href="/contestant/profile">
+              {t('editProfile')} <ArrowRight size={15} />
+            </Link>
+            <Link className={styles.ghostBtn} href={publicProfileHref}>
+              {t('publicPage')} <ExternalLink size={14} />
+            </Link>
+          </div>
+        </div>
+
+        <div className={styles.progress}>
+          <div className={styles.progressHead}>
+            <span>
+              <b>{formatNumber(myVotes, locale)}</b> {t('confirmedVotes')}
+            </span>
+            <span>{t('shareOfEvent', { pct: sharePct })}</span>
+          </div>
+          <div className={styles.progressTrack} aria-hidden="true">
+            <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
+          </div>
+          <div className={styles.progressFoot}>
+            <strong>{t('votesTodayDelta', { count: formatNumber(votesToday, locale) })}</strong>
+            <span>{t('progressToFirst', { pct: progressPct })}</span>
+          </div>
         </div>
       </section>
 
@@ -117,27 +150,27 @@ export function ContestantDashboardView({
           <span className={styles.metricIcon}>
             <Trophy />
           </span>
-          <p>Total votes</p>
-          <h3>{(contestant.votes ?? 0).toLocaleString()}</h3>
-          <small>
-            <b>{rank ? `Rank #${rank}` : 'Active'}</b> in {contestant.category}
-          </small>
+          <p>{t('totalVotes')}</p>
+          <h3>{formatNumber(myVotes, locale)}</h3>
+          <small>{t('ordersCount', { count: formatNumber(orderCount, locale) })}</small>
         </article>
         <article>
           <span className={styles.metricIcon}>
             <TrendingUp />
           </span>
-          <p>Votes today</p>
-          <h3>{votesToday.toLocaleString()}</h3>
-          <small>Live Firestore count</small>
+          <p>{t('votesToday')}</p>
+          <h3>{formatNumber(votesToday, locale)}</h3>
+          <small>{t('liveFirestoreCount')}</small>
         </article>
         <article>
           <span className={styles.metricIcon}>
             <Clock3 />
           </span>
-          <p>Days left</p>
+          <p>{t('daysLeft')}</p>
           <h3>{daysLeft}</h3>
-          <small>{event.resultVisibility === 'live' ? 'Live leaderboard' : 'Results hidden'}</small>
+          <small>
+            {event.resultVisibility === 'live' ? tOrg('liveLeaderboard') : tCommon('resultsHidden')}
+          </small>
         </article>
       </section>
 
@@ -146,30 +179,32 @@ export function ContestantDashboardView({
           <div className={styles.cardHeader}>
             <div>
               <p className="overline" style={{ marginBottom: 6 }}>
-                JUST IN
+                {t('justIn')}
               </p>
-              <h2>Recent supporters</h2>
+              <h2>{t('recentSupporters')}</h2>
             </div>
             <Link href="/contestant/votes">
-              View all <ArrowRight size={13} />
+              {tCommon('viewAll')} <ArrowRight size={14} />
             </Link>
           </div>
           {recentVotes.length === 0 ? (
-            <p style={{ fontSize: 12, color: '#718091', marginTop: 12 }}>
-              No votes recorded yet. Share your voting link to rally your supporters!
-            </p>
+            <p className={styles.emptyText}>{t('noVotesYet')}</p>
           ) : (
             recentVotes.map((item) => (
               <div className={styles.activityRow} key={item.id}>
-                <span style={{ background: item.paymentMethod === 'mtn' ? '#c28b2b' : '#b76e59' }}>
-                  {(item.voterName || 'SP').slice(0, 2).toUpperCase()}
+                <span
+                  style={{
+                    background: item.paymentMethod === 'mtn' ? '#fef08a' : '#fed7aa',
+                  }}
+                >
+                  {item.paymentMethod === 'mtn' ? 'MTN' : 'OM'}
                 </span>
                 <p>
-                  <b>{item.voterName || 'Supporter'}</b> sent {item.votes} votes (
-                  {item.packageName} pack)
+                  <b>{item.voterName || tOrg('supporter')}</b>{' '}
+                  {t('sentVotes', { count: item.votes, pack: item.packageName })}
                   <small>
-                    {item.paymentMethod === 'mtn' ? 'MTN MoMo' : 'Orange Money'} ·{' '}
-                    {item.amountFcfa.toLocaleString()} FCFA
+                    {formatNumber(item.amountFcfa, locale)} FCFA ·{' '}
+                    {item.createdAt ? formatDateTime(item.createdAt, locale) : tCommon('justNow')}
                   </small>
                 </p>
               </div>
@@ -177,29 +212,15 @@ export function ContestantDashboardView({
           )}
         </article>
 
-        <article className={`${styles.card} ${styles.shareCard}`}>
-          <span className={styles.shareIcon}>
-            <Copy size={18} />
-          </span>
-          <p className="overline" style={{ marginBottom: 6 }}>
-            GROW YOUR SUPPORT
-          </p>
-          <h2>Share your voting link</h2>
-          <p>
-            Post your direct link on WhatsApp, Instagram, and TikTok to make backing you
-            effortless.
-          </p>
-          <div className={styles.shareLink}>
-            <span>{sharePath}</span>
-            <button type="button" onClick={handleCopy}>
-              {copied ? <Check size={14} /> : <Copy size={14} />}
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-          <Link href={sharePath}>
-            Preview voting page <ArrowRight size={14} />
-          </Link>
-        </article>
+        <div className={styles.shareWrap}>
+          <CandidateShareKit
+            contestantName={contestant.name}
+            contestantNumber={contestant.number}
+            eventTitle={event.title}
+            votePath={votePath}
+            profilePath={publicProfileHref}
+          />
+        </div>
       </section>
     </main>
   );

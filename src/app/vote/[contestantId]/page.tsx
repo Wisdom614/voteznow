@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { Breadcrumbs } from '@/components/public/page-parts';
 import { VoteCheckout } from '@/components/public/interactions';
 import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
+import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
+import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
-import { getEventTemplate } from '@/features/event-templates/registry';
 import { isSandboxVotingAllowed } from '@/lib/fapshi/client';
+import { formatNumber } from '@/lib/i18n/locale';
 import { getPublicContestantById } from '@/lib/services/public-data';
 
 export const dynamic = 'force-dynamic';
@@ -16,10 +19,17 @@ export async function generateMetadata({
   params: Promise<{ contestantId: string }>;
 }): Promise<Metadata> {
   const { contestantId } = await params;
-  const { event, contestant } = await getPublicContestantById(contestantId);
+  const [{ event, contestant }, tMeta] = await Promise.all([
+    getPublicContestantById(contestantId),
+    getTranslations('meta'),
+  ]);
   if (event && contestant) {
-    const title = `Vote for ${contestant.name} (#${contestant.number}) — ${event.title}`;
-    const description = `Support ${contestant.name} in ${event.title}. Vote securely with MTN MoMo or Orange Money.`;
+    const title = tMeta('voteForTitle', {
+      name: contestant.name,
+      number: contestant.number,
+      event: event.title,
+    });
+    const description = tMeta('voteForDesc', { name: contestant.name, event: event.title });
     return {
       title,
       description,
@@ -38,7 +48,7 @@ export async function generateMetadata({
       },
     };
   }
-  return { title: 'Vote — VotezNow' };
+  return { title: tMeta('voteTitle') };
 }
 
 export default async function VotePage({
@@ -50,87 +60,95 @@ export default async function VotePage({
   const { event, contestant } = await getPublicContestantById(contestantId);
 
   if (!event || !contestant) {
+    const tCheckoutClosed = await getTranslations('checkout');
     return (
       <PublicLayout emptyState>
         <NoOngoingEvent
           compact
-          kicker="VOTING CLOSED"
-          heading="Voting is not"
-          emphasis="open right now."
-          message="There is no active competition accepting votes for this contestant at the moment."
+          heading={tCheckoutClosed('closedHeading')}
+          emphasis={tCheckoutClosed('closedEm')}
+          message={tCheckoutClosed('closedMsg')}
         />
       </PublicLayout>
     );
   }
 
-  const spec = getEventTemplate(event.template);
+  const { locale } = await resolveEventLocale(event.defaultLanguage);
+  const [tCheckout, tCommon, tTpl] = await Promise.all([
+    getTranslations({ locale, namespace: 'checkout' }),
+    getTranslations({ locale, namespace: 'common' }),
+    getTranslations({ locale, namespace: `templates.${event.template}` }),
+  ]);
+  const term = tTpl('contestantTerm');
   const sandboxMode = isSandboxVotingAllowed();
 
   return (
-    <EventTakeoverLayout event={event}>
-      <Breadcrumbs items={[[event.title, `/events/${event.slug}`], ['Vote']]} />
-      <main className="vote-page site-wrap">
-        {/* Compact mobile-first contestant summary (becomes editorial left column on desktop) */}
-        <section className="vote-summary">
-          <p className="overline vote-desktop-only">{event.title.toUpperCase()}</p>
-          <h1 className="vote-desktop-only">
-            Vote for
-            <br />
-            <em>{contestant.name}.</em>
-          </h1>
-          <p className="vote-desktop-only">
-            Enter how many votes you want to send to {spec.contestantTerm.toLowerCase()}{' '}
-            {contestant.number}. Your total updates live and we automatically detect MTN MoMo or
-            Orange Money from your number.
-          </p>
-
-          <div className="vote-person">
-            <div style={{ background: contestant.color, overflow: 'hidden' }}>
-              {contestant.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={contestant.photoUrl}
-                  alt={contestant.name}
-                  className="mini-avatar-img"
-                />
-              ) : (
-                contestant.name
-                  .split(' ')
-                  .map((x) => x[0])
-                  .join('')
-              )}
-            </div>
-            <span>
-              <b>{contestant.name}</b>
-              <small>
-                {spec.contestantTerm} #{contestant.number} · {event.title}
-              </small>
-            </span>
-            <strong className="vote-price-pill">
-              {event.pricePerVoteFcfa.toLocaleString()} <small>FCFA/vote</small>
-            </strong>
-          </div>
-
-          {sandboxMode && (
-            <p className="simulation-note vote-desktop-only">
-              Sandbox mode is active: Fapshi API keys are not connected yet, so confirmed votes are
-              recorded directly in Firestore for testing without charging money.
-            </p>
-          )}
-        </section>
-
-        <VoteCheckout
-          eventId={event.id}
-          eventSlug={event.slug}
-          eventTitle={event.title}
-          contestantId={contestant.id}
-          contestantSlug={contestant.slug}
-          contestantName={contestant.name}
-          contestantNumber={contestant.number}
-          pricePerVoteFcfa={event.pricePerVoteFcfa}
-          sandboxMode={sandboxMode}
+    <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
+      <EventTakeoverLayout event={event}>
+        <Breadcrumbs
+          locale={locale}
+          items={[[event.title, `/events/${event.slug}`], [tCommon('vote')]]}
         />
-      </main>
-    </EventTakeoverLayout>
+        <main className="vote-page site-wrap">
+          <section className="vote-summary">
+            <p className="overline vote-desktop-only">{event.title.toUpperCase()}</p>
+            <h1 className="vote-desktop-only">
+              {tCheckout('voteForTitle')}
+              <br />
+              <em>{contestant.name}.</em>
+            </h1>
+            <p className="vote-desktop-only">
+              {tCheckout('summaryDesc', {
+                term: term.toLowerCase(),
+                number: contestant.number,
+              })}
+            </p>
+
+            <div className="vote-person">
+              <div style={{ background: contestant.color, overflow: 'hidden' }}>
+                {contestant.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={contestant.photoUrl}
+                    alt={contestant.name}
+                    className="mini-avatar-img"
+                  />
+                ) : (
+                  contestant.name
+                    .split(' ')
+                    .map((x) => x[0])
+                    .join('')
+                )}
+              </div>
+              <span>
+                <b>{contestant.name}</b>
+                <small>
+                  {term} #{contestant.number} · {event.title}
+                </small>
+              </span>
+              <strong className="vote-price-pill">
+                {formatNumber(event.pricePerVoteFcfa, locale)} <small>FCFA/vote</small>
+              </strong>
+            </div>
+
+            {sandboxMode && (
+              <p className="simulation-note vote-desktop-only">{tCheckout('sandboxBanner')}</p>
+            )}
+          </section>
+
+          <VoteCheckout
+            eventId={event.id}
+            eventSlug={event.slug}
+            eventTitle={event.title}
+            contestantId={contestant.id}
+            contestantSlug={contestant.slug}
+            contestantName={contestant.name}
+            contestantNumber={contestant.number}
+            pricePerVoteFcfa={event.pricePerVoteFcfa}
+            sandboxMode={sandboxMode}
+          />
+        </main>
+      </EventTakeoverLayout>
+    </EventLocaleProvider>
   );
 }

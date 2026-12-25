@@ -1,9 +1,11 @@
 'use client';
 
 import { ArrowRight, Save, Trophy } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { ContestantDocument, EventDocument, EventTemplateKey } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
+import { formatNumber } from '@/lib/i18n/locale';
 import { EVENT_TEMPLATE_LIST, getEventTemplate } from './registry';
 import { TemplateScope } from './template-shell';
 import { ThemeHeroArt, ThemeTicker } from './theme-art';
@@ -24,6 +26,10 @@ export function TemplatePreviewStudio({
     ctaLabel: string | null;
   }) => Promise<void> | void;
 }) {
+  const locale = useLocale();
+  const tOrg = useTranslations('organizer');
+  const tCommon = useTranslations('common');
+  const tTplAll = useTranslations('templates');
   const [selectedTemplate, setSelectedTemplate] = useState<EventTemplateKey>(event.template);
   const [heroKicker, setHeroKicker] = useState(event.heroKicker ?? '');
   const [ctaLabel, setCtaLabel] = useState(event.ctaLabel ?? '');
@@ -35,8 +41,15 @@ export function TemplatePreviewStudio({
   }, [event.id, event.template, event.heroKicker, event.ctaLabel]);
 
   const spec = getEventTemplate(selectedTemplate);
-  const resolvedKicker = heroKicker.trim() || spec.defaultKicker;
-  const resolvedCta = ctaLabel.trim() || spec.defaultCta;
+  const tplName = tTplAll(`${selectedTemplate}.name`);
+  const tplStyle = tTplAll(`${selectedTemplate}.styleTag`);
+  const tplUse = tTplAll(`${selectedTemplate}.use`);
+  const defaultKicker = tTplAll(`${selectedTemplate}.defaultKicker`);
+  const defaultCta = tTplAll(`${selectedTemplate}.defaultCta`);
+  const contestantTerm = tTplAll(`${selectedTemplate}.contestantTerm`);
+
+  const resolvedKicker = heroKicker.trim() || defaultKicker;
+  const resolvedCta = ctaLabel.trim() || defaultCta;
   const hasChanges =
     selectedTemplate !== event.template ||
     (heroKicker.trim() || null) !== (event.heroKicker ?? null) ||
@@ -52,10 +65,10 @@ export function TemplatePreviewStudio({
       <div className={orgStyles.cardHeader}>
         <div>
           <p className="overline" style={{ marginBottom: 6 }}>
-            LIVE TEMPLATE STUDIO
+            {tOrg('templateStudioOverline')}
           </p>
           <h2>
-            Event <em>templates</em>
+            {tOrg('eventTemplatesLead')} <em>{tOrg('eventTemplatesEm')}</em>
           </h2>
         </div>
         <button
@@ -71,7 +84,12 @@ export function TemplatePreviewStudio({
           }
           style={{ opacity: !hasChanges ? 0.6 : 1 }}
         >
-          <Save size={14} /> {saving ? 'Saving…' : hasChanges ? 'Save template & branding' : 'Saved'}
+          <Save size={14} />{' '}
+          {saving
+            ? tCommon('saving')
+            : hasChanges
+              ? tOrg('saveTemplateBranding')
+              : tCommon('saved')}
         </button>
       </div>
 
@@ -86,11 +104,13 @@ export function TemplatePreviewStudio({
               style={{ background: item.swatch }}
               onClick={() => setSelectedTemplate(item.id)}
             >
-              {active && <small>{item.id === event.template ? 'LIVE' : 'PREVIEW'}</small>}
+              {active && (
+                <small>{item.id === event.template ? tCommon('live').toUpperCase() : 'PREVIEW'}</small>
+              )}
               <b>
-                {item.emblem} {item.name}
+                {item.emblem} {tTplAll(`${item.id}.name`)}
               </b>
-              <span>{item.styleTag}</span>
+              <span>{tTplAll(`${item.id}.styleTag`)}</span>
             </button>
           );
         })}
@@ -98,33 +118,38 @@ export function TemplatePreviewStudio({
 
       <div className="tpl-studio-controls">
         <label className={orgStyles.field}>
-          Hero kicker (optional)
+          {tOrg('heroKickerLabel')}
           <input
             type="text"
             maxLength={60}
-            placeholder={spec.defaultKicker}
+            placeholder={defaultKicker}
             value={heroKicker}
             onChange={(e) => setHeroKicker(e.target.value)}
           />
-          <small>Defaults to “{spec.defaultKicker}” for the {spec.name} template.</small>
+          <small>{tOrg('heroKickerHint', { value: defaultKicker, name: tplName })}</small>
         </label>
         <label className={orgStyles.field}>
-          Primary button label (optional)
+          {tOrg('ctaLabelField')}
           <input
             type="text"
             maxLength={40}
-            placeholder={spec.defaultCta}
+            placeholder={defaultCta}
             value={ctaLabel}
             onChange={(e) => setCtaLabel(e.target.value)}
           />
-          <small>Defaults to “{spec.defaultCta}” for the {spec.name} template.</small>
+          <small>{tOrg('ctaLabelHint', { value: defaultCta, name: tplName })}</small>
         </label>
       </div>
 
       <div className="tpl-preview-frame">
         <div className="tpl-preview-bar">
-          <span>LIVE PREVIEW · {spec.name.toUpperCase()} ({spec.styleTag.toUpperCase()})</span>
-          <span>{spec.use}</span>
+          <span>
+            {tOrg('livePreviewLabel', {
+              name: tplName.toUpperCase(),
+              style: tplStyle.toUpperCase(),
+            })}
+          </span>
+          <span>{tplUse}</span>
         </div>
         <TemplateScope template={selectedTemplate} className="tpl-preview-canvas">
           <div className="tpl-preview-hero">
@@ -158,8 +183,8 @@ export function TemplatePreviewStudio({
               template={selectedTemplate}
               items={[
                 event.title,
-                spec.styleTag.toUpperCase(),
-                `${(event.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA).toLocaleString()} FCFA / VOTE`,
+                tplStyle.toUpperCase(),
+                `${formatNumber(event.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA, locale)} FCFA / VOTE`,
                 'MTN MOMO · ORANGE MONEY',
               ]}
             />
@@ -186,13 +211,13 @@ export function TemplatePreviewStudio({
               </div>
               <div className="contestant-info">
                 <p>
-                  {spec.contestantTerm.toUpperCase()} {previewNumber}
+                  {contestantTerm.toUpperCase()} {previewNumber}
                 </p>
                 <h3>{previewName}</h3>
                 <span>
                   {event.resultVisibility === 'live'
-                    ? `${(sampleContestant?.votes ?? 0).toLocaleString()} votes`
-                    : 'Results hidden'}
+                    ? tCommon('votesCount', { count: sampleContestant?.votes ?? 0 })
+                    : tCommon('resultsHidden')}
                 </span>
                 <div>
                   <span
@@ -206,7 +231,7 @@ export function TemplatePreviewStudio({
                       textAlign: 'center',
                     }}
                   >
-                    Profile
+                    {tCommon('profile')}
                   </span>
                   <span
                     className="card-vote"
@@ -222,7 +247,7 @@ export function TemplatePreviewStudio({
                       gap: 3,
                     }}
                   >
-                    Vote <ArrowRight size={12} />
+                    {tCommon('vote')} <ArrowRight size={12} />
                   </span>
                 </div>
               </div>

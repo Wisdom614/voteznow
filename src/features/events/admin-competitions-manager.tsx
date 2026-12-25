@@ -1,7 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import type {
+  EventDefaultLanguage,
   EventDocument,
   EventStatus,
   EventTemplateKey,
@@ -10,6 +12,7 @@ import type {
   VotingMode,
 } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
+import { EVENT_TEMPLATE_LIST } from '@/features/event-templates/registry';
 import { ImageUploadField } from '@/components/shared/image-upload-field';
 import styles from '@/app/(admin)/admin/admin-page.module.css';
 
@@ -29,6 +32,10 @@ export function AdminCompetitionsManager({
   initialEvents: EventDocument[];
   initialActiveEventId: string | null;
 }) {
+  const t = useTranslations('admin');
+  const tOrg = useTranslations('organizer');
+  const tCommon = useTranslations('common');
+  const tTplAll = useTranslations('templates');
   const [events, setEvents] = useState<EventDocument[]>(initialEvents);
   const [activeEventId, setActiveEventId] = useState<string | null>(initialActiveEventId);
   const [filter, setFilter] = useState<'all' | EventStatus>('all');
@@ -41,7 +48,8 @@ export function AdminCompetitionsManager({
   const [organizerName, setOrganizerName] = useState('');
   const [description, setDescription] = useState('');
   const [template, setTemplate] = useState<EventTemplateKey>('royal');
-  const [votingMode, setVotingMode] = useState<VotingMode>('paid');
+  const [defaultLanguage, setDefaultLanguage] = useState<EventDefaultLanguage>('auto');
+  const [votingMode] = useState<VotingMode>('paid');
   const [pricePerVoteFcfa, setPricePerVoteFcfa] = useState(String(DEFAULT_PRICE_PER_VOTE_FCFA));
   const [resultVisibility, setResultVisibility] = useState<ResultVisibility>('live');
   const [commercialModel, setCommercialModel] =
@@ -52,6 +60,13 @@ export function AdminCompetitionsManager({
 
   const activeEvent = events.find((e) => e.id === activeEventId) ?? null;
   const visibleEvents = events.filter((e) => filter === 'all' || e.status === filter);
+
+  const statusLabel = (status: EventStatus | 'all') => {
+    if (status === 'all') return tCommon('all');
+    if (status === 'active') return tCommon('active');
+    if (status === 'draft') return tCommon('draft');
+    return tCommon('completed');
+  };
 
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -67,8 +82,12 @@ export function AdminCompetitionsManager({
           organizerName,
           description,
           template,
+          defaultLanguage,
           votingMode,
-          pricePerVoteFcfa: Math.max(10, Math.round(Number(pricePerVoteFcfa) || DEFAULT_PRICE_PER_VOTE_FCFA)),
+          pricePerVoteFcfa: Math.max(
+            10,
+            Math.round(Number(pricePerVoteFcfa) || DEFAULT_PRICE_PER_VOTE_FCFA),
+          ),
           resultVisibility,
           commercialModel,
           coverImageUrl,
@@ -92,10 +111,11 @@ export function AdminCompetitionsManager({
       setSlug('');
       setOrganizerName('');
       setDescription('');
+      setDefaultLanguage('auto');
       setCoverImageUrl(null);
       setRulesText('');
       setShowCreate(false);
-      setFeedback({ kind: 'ok', text: `Created draft "${payload.event.title}".` });
+      setFeedback({ kind: 'ok', text: `${payload.event.title} — ${tCommon('saved')}` });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while creating competition.' });
     } finally {
@@ -118,7 +138,7 @@ export function AdminCompetitionsManager({
       }
       setActiveEventId(payload.event.id);
       setEvents((prev) => prev.map((e) => (e.id === eventId ? payload.event! : e)));
-      setFeedback({ kind: 'ok', text: `"${payload.event.title}" is now the active competition.` });
+      setFeedback({ kind: 'ok', text: `${payload.event.title} — ${tCommon('live')}` });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while activating competition.' });
     } finally {
@@ -141,7 +161,7 @@ export function AdminCompetitionsManager({
       }
       if (activeEventId === eventId) setActiveEventId(null);
       setEvents((prev) => prev.map((e) => (e.id === eventId ? payload.event! : e)));
-      setFeedback({ kind: 'ok', text: `Closed "${payload.event.title}".` });
+      setFeedback({ kind: 'ok', text: `${payload.event.title} — ${tCommon('completed')}` });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while closing competition.' });
     } finally {
@@ -153,17 +173,14 @@ export function AdminCompetitionsManager({
     <main className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <p className="overline">EVENT OPERATIONS</p>
+          <p className="overline">{t('eventOps')}</p>
           <h1>
-            Competition <em>control.</em>
+            {t('compControlLead')} <em>{t('compControlEm')}</em>
           </h1>
-          <p>
-            VotezNow enforces exactly one active competition at a time. Create drafts, activate
-            the current event, or close it before launching the next one.
-          </p>
+          <p>{t('compControlDesc')}</p>
         </div>
         <button type="button" onClick={() => setShowCreate((v) => !v)}>
-          {showCreate ? 'Hide form' : 'Create competition'}
+          {showCreate ? tOrg('hideForm') : t('createCompetition')}
         </button>
       </header>
 
@@ -180,26 +197,26 @@ export function AdminCompetitionsManager({
       <section className={styles.stats}>
         <article>
           <b>{activeEvent ? '1' : '0'} / 1</b>
-          <span>Active slot used</span>
+          <span>{t('activeSlotUsed')}</span>
         </article>
         <article>
           <b>{events.length}</b>
-          <span>Total events</span>
+          <span>{t('totalEvents')}</span>
         </article>
         <article>
           <b>{events.filter((e) => e.status === 'draft').length}</b>
-          <span>Drafts ready</span>
+          <span>{t('draftsReadyLabel')}</span>
         </article>
       </section>
 
       {showCreate && (
         <section className={styles.card}>
           <div className={styles.cardHeader}>
-            <h2>New competition draft</h2>
+            <h2>{t('newCompDraft')}</h2>
           </div>
           <form className={styles.formGrid} onSubmit={handleCreate}>
             <label className={styles.field}>
-              Title
+              {tOrg('eventTitle')}
               <input
                 type="text"
                 value={title}
@@ -212,7 +229,7 @@ export function AdminCompetitionsManager({
               />
             </label>
             <label className={styles.field}>
-              URL slug
+              {tOrg('urlSlug')}
               <input
                 type="text"
                 value={slug}
@@ -222,39 +239,40 @@ export function AdminCompetitionsManager({
               />
             </label>
             <label className={styles.field}>
-              Organiser name
+              {tOrg('presenterName')}
               <input
                 type="text"
                 value={organizerName}
                 onChange={(e) => setOrganizerName(e.target.value)}
-                placeholder="Miss Cameroon Foundation"
                 required
               />
             </label>
             <label className={styles.field}>
-              Template
+              {tOrg('templateLabel')}
               <select
                 value={template}
                 onChange={(e) => setTemplate(e.target.value as EventTemplateKey)}
               >
-                <option value="royal">Royal — Beauty &amp; fashion</option>
-                <option value="spotlight">Spotlight — Music &amp; entertainment</option>
-                <option value="champion">Champion — Sports</option>
-                <option value="campus">Campus — Student competitions</option>
-                <option value="prestige">Prestige — Corporate awards</option>
+                {EVENT_TEMPLATE_LIST.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {tTplAll(`${item.id}.name`)} — {tTplAll(`${item.id}.use`)}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={styles.field}>
-              Voting mode
+              {tOrg('defaultLanguageLabel')}
               <select
-                value={votingMode}
-                onChange={(e) => setVotingMode(e.target.value as VotingMode)}
+                value={defaultLanguage}
+                onChange={(e) => setDefaultLanguage(e.target.value as EventDefaultLanguage)}
               >
-                <option value="paid">Paid Mobile Money voting</option>
+                <option value="auto">{tOrg('langAuto')}</option>
+                <option value="en">{tOrg('langEn')}</option>
+                <option value="fr">{tOrg('langFr')}</option>
               </select>
             </label>
             <label className={styles.field}>
-              Price per vote (FCFA)
+              {tOrg('pricePerVoteFcfa')}
               <input
                 type="number"
                 min={10}
@@ -266,51 +284,50 @@ export function AdminCompetitionsManager({
               />
             </label>
             <label className={styles.field}>
-              Result visibility
+              {tOrg('resultVisibility')}
               <select
                 value={resultVisibility}
                 onChange={(e) => setResultVisibility(e.target.value as ResultVisibility)}
               >
-                <option value="live">Live leaderboard</option>
-                <option value="hidden">Hidden until reveal</option>
+                <option value="live">{tOrg('liveLeaderboard')}</option>
+                <option value="hidden">{tOrg('hiddenUntilReveal')}</option>
               </select>
             </label>
             <label className={styles.field}>
-              Commercial model
+              {tOrg('commercialModel')}
               <select
                 value={commercialModel}
                 onChange={(e) => setCommercialModel(e.target.value as OrganizerCommercialModel)}
               >
-                <option value="revenue_share">Revenue share</option>
-                <option value="fixed_subscription">Fixed subscription</option>
+                <option value="revenue_share">{tOrg('revenueShare')}</option>
+                <option value="fixed_subscription">{tOrg('fixedSub')}</option>
               </select>
             </label>
             <div className={styles.fullSpan}>
               <label className={styles.field}>
-                Description
+                {tOrg('descriptionLabel')}
                 <textarea
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the competition and its purpose…"
                   required
                 />
               </label>
             </div>
             <div className={styles.fullSpan}>
               <label className={styles.field}>
-                Voting rules (optional — one per line)
+                {tOrg('rulesOptional')}
                 <textarea
                   rows={3}
                   value={rulesText}
                   onChange={(e) => setRulesText(e.target.value)}
-                  placeholder="Leave blank if you don't want a rules section displayed yet."
+                  placeholder={tOrg('rulesPlaceholder')}
                 />
               </label>
             </div>
             <div className={styles.fullSpan}>
               <ImageUploadField
-                label="Cover poster (Cloudinary)"
+                label={tOrg('coverPosterLabel')}
                 folder="events"
                 currentUrl={coverImageUrl}
                 onUploaded={(result) => setCoverImageUrl(result.secureUrl)}
@@ -323,7 +340,7 @@ export function AdminCompetitionsManager({
                 disabled={creating}
                 style={{ padding: '11px 16px', fontSize: 12 }}
               >
-                {creating ? 'Creating draft…' : 'Save competition draft'}
+                {creating ? tOrg('savingDraft') : tOrg('saveDraft')}
               </button>
             </div>
           </form>
@@ -332,7 +349,7 @@ export function AdminCompetitionsManager({
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2>All competitions</h2>
+          <h2>{tOrg('allCompetitions')}</h2>
           <div className={styles.filterGroup}>
             {(['all', 'active', 'draft', 'completed'] as const).map((item) => (
               <button
@@ -341,7 +358,7 @@ export function AdminCompetitionsManager({
                 className={`${styles.filter} ${filter === item ? styles.filterActive : ''}`}
                 onClick={() => setFilter(item)}
               >
-                {item === 'all' ? 'All' : item[0].toUpperCase() + item.slice(1)}
+                {statusLabel(item)}
               </button>
             ))}
           </div>
@@ -349,8 +366,7 @@ export function AdminCompetitionsManager({
 
         {visibleEvents.length === 0 ? (
           <p style={{ fontSize: 13, color: '#718091', margin: '12px 0' }}>
-            No competitions in Firestore yet. Click &ldquo;Create competition&rdquo; above to add
-            your first event.
+            {tOrg('noCompetitionsYet')}
           </p>
         ) : (
           visibleEvents.map((event) => {
@@ -360,23 +376,19 @@ export function AdminCompetitionsManager({
                 <div>
                   <b>{event.title}</b>
                   <small>
-                    {event.organizerName} · {event.template} · {event.contestantCount} contestants
+                    {event.organizerName} · {event.template} · {event.contestantCount}{' '}
+                    {tOrg('contestantsLabel').toLowerCase()}
                   </small>
                 </div>
                 <small>
-                  Results: {event.resultVisibility === 'live' ? 'Live' : 'Hidden'} ·{' '}
-                  {event.votingMode}
+                  {event.resultVisibility === 'live' ? tCommon('live') : tCommon('hidden')}
                 </small>
                 <span
                   className={
-                    isActive
-                      ? ''
-                      : event.status === 'draft'
-                        ? styles.pending
-                        : styles.danger
+                    isActive ? '' : event.status === 'draft' ? styles.pending : styles.danger
                   }
                 >
-                  {isActive ? 'Live' : event.status}
+                  {isActive ? tCommon('live') : statusLabel(event.status)}
                 </span>
                 <div className={styles.actionGroup}>
                   {isActive ? (
@@ -386,7 +398,7 @@ export function AdminCompetitionsManager({
                       disabled={busyId === event.id}
                       onClick={() => handleClose(event.id)}
                     >
-                      {busyId === event.id ? 'Closing…' : 'Close event'}
+                      {busyId === event.id ? t('closing') : t('closeEvent')}
                     </button>
                   ) : (
                     <button
@@ -395,7 +407,7 @@ export function AdminCompetitionsManager({
                       disabled={busyId === event.id}
                       onClick={() => handleActivate(event.id)}
                     >
-                      {busyId === event.id ? 'Activating…' : 'Activate'}
+                      {busyId === event.id ? t('activating') : t('activate')}
                     </button>
                   )}
                 </div>

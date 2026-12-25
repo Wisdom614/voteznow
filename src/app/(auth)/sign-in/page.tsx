@@ -2,36 +2,39 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { AuthShell } from '@/features/auth/auth-shell';
 import { SignInForm } from '@/features/auth/sign-in-form';
 
-export const metadata: Metadata = {
-  title: 'Sign in — VotezNow',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tMeta = await getTranslations('meta');
+  return { title: tMeta('signInTitle') };
+}
 
-export default function SignInPage() {
+export default async function SignInPage() {
+  const t = await getTranslations('auth');
   return (
     <AuthShell
-      storyTitle="Manage your event"
-      storyEmphasis="in one place."
-      storyDescription="Sign in to access Organiser Studio, update your contestant profile, or oversee live competitions."
+      storyTitle={t('signInStoryTitle')}
+      storyEmphasis={t('signInStoryEm')}
+      storyDescription={t('signInStoryDesc')}
       heading={
         <div className="auth-heading">
-          <h2>Sign in to VotezNow</h2>
+          <h2>{t('signInHeading')}</h2>
           <p>
-            Need an account?{' '}
+            {t('needAccount')}{' '}
             <Link href="/sign-up">
-              Create one <ArrowRight size={13} />
+              {t('createOne')} <ArrowRight size={13} />
             </Link>
           </p>
         </div>
       }
     >
-      <Suspense fallback={<div className="auth-form">Loading sign-in form…</div>}>
+      <Suspense fallback={<div className="auth-form">{t('loadingSignIn')}</div>}>
         <SignInForm />
       </Suspense>
       <p className="auth-security">
-        <ShieldCheck size={16} /> Protected by Firebase Authentication.
+        <ShieldCheck size={16} /> {t('protectedByFirebase')}
       </p>
     </AuthShell>
   );

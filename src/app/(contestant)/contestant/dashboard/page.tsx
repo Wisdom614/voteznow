@@ -30,7 +30,11 @@ export default async function ContestantDashboardPage() {
         event={null}
         contestant={null}
         rank={null}
-        leadLabel=""
+        leaderVotes={0}
+        totalEventVotes={0}
+        rivalName={null}
+        rivalDelta={0}
+        orderCount={0}
         votesToday={0}
         daysLeft="—"
         recentVotes={[]}
@@ -47,14 +51,17 @@ export default async function ContestantDashboardPage() {
   const sorted = [...allContestants].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
   const rankIndex = sorted.findIndex((c) => c.id === linked!.contestant.id);
   const rank = rankIndex >= 0 ? rankIndex + 1 : null;
+  const leaderVotes = sorted[0]?.votes ?? 0;
+  const totalEventVotes = sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0);
 
-  let leadLabel = `Competing in ${linked.event.title}.`;
+  let rivalName: string | null = null;
+  let rivalDelta = 0;
   if (rank === 1 && sorted.length > 1) {
-    const diff = (sorted[0].votes ?? 0) - (sorted[1].votes ?? 0);
-    leadLabel = `Leading #2 (${sorted[1].name}) by ${diff.toLocaleString()} votes in ${linked.event.title}.`;
-  } else if (rank && rank > 1) {
-    const diff = (sorted[0].votes ?? 0) - (linked.contestant.votes ?? 0);
-    leadLabel = `${diff.toLocaleString()} votes behind #1 (${sorted[0].name}) in ${linked.event.title}.`;
+    rivalName = sorted[1].name;
+    rivalDelta = Math.max(0, (sorted[0].votes ?? 0) - (sorted[1].votes ?? 0));
+  } else if (rank && rank > 1 && sorted[0]) {
+    rivalName = sorted[0].name;
+    rivalDelta = Math.max(0, (sorted[0].votes ?? 0) - (linked.contestant.votes ?? 0));
   }
 
   const todayKey = new Date().toISOString().slice(0, 10);
@@ -67,7 +74,11 @@ export default async function ContestantDashboardPage() {
       event={linked.event}
       contestant={linked.contestant}
       rank={rank}
-      leadLabel={leadLabel}
+      leaderVotes={leaderVotes}
+      totalEventVotes={totalEventVotes}
+      rivalName={rivalName}
+      rivalDelta={rivalDelta}
+      orderCount={votes.length}
       votesToday={votesToday}
       daysLeft={daysUntilClose(linked.event.closesAt ?? null)}
       recentVotes={votes.slice(0, 5)}

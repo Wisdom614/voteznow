@@ -1,19 +1,14 @@
 'use client';
 
 import { ArrowRight, Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import styles from './editorial-pages.module.css';
 
 type ContactTopic = 'host_event' | 'voter_support' | 'partnership' | 'other';
 
-const TOPICS: { id: ContactTopic; label: string }[] = [
-  { id: 'host_event', label: 'Host an event' },
-  { id: 'voter_support', label: 'Voter support' },
-  { id: 'partnership', label: 'Partnership' },
-  { id: 'other', label: 'Other' },
-];
-
 export function ContactForm() {
+  const t = useTranslations('publicPages');
   const [topic, setTopic] = useState<ContactTopic>('host_event');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -23,6 +18,13 @@ export function ContactForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inquiryId, setInquiryId] = useState<string | null>(null);
+
+  const topics: { id: ContactTopic; label: string }[] = [
+    { id: 'host_event', label: t('contactTopicHost') },
+    { id: 'voter_support', label: t('contactTopicSupport') },
+    { id: 'partnership', label: t('contactTopicPartner') },
+    { id: 'other', label: t('contactTopicOther') },
+  ];
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -48,13 +50,13 @@ export function ContactForm() {
       };
 
       if (!response.ok || !data.id) {
-        setError(data.error ?? 'Could not send your message. Please check your details.');
+        setError(data.error ?? t('contactErrorDefault'));
         return;
       }
 
       setInquiryId(data.id);
     } catch {
-      setError('Network error while sending your message. Please try again.');
+      setError(t('contactErrorNetwork'));
     } finally {
       setBusy(false);
     }
@@ -77,19 +79,16 @@ export function ContactForm() {
           <span className={styles.successIcon}>
             <Check size={24} />
           </span>
-          <h2>Message received</h2>
-          <p>
-            Thanks for reaching out. Our team has saved your inquiry and will reply to{' '}
-            <strong>{email}</strong> shortly.
-          </p>
-          <span className={styles.refPill}>Ref: {inquiryId}</span>
+          <h2>{t('contactSuccessTitle')}</h2>
+          <p>{t('contactSuccessBody', { email })}</p>
+          <span className={styles.refPill}>{t('contactRef', { id: inquiryId })}</span>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={resetForm}
             style={{ marginTop: 8 }}
           >
-            Send another message
+            {t('contactSendAnother')}
           </button>
         </div>
       </div>
@@ -98,16 +97,14 @@ export function ContactForm() {
 
   return (
     <div className={styles.formCard}>
-      <h2>Send a message</h2>
-      <p className={styles.formIntro}>
-        All inquiries are stored directly so the team can follow up without anything getting lost.
-      </p>
+      <h2>{t('contactFormTitle')}</h2>
+      <p className={styles.formIntro}>{t('contactFormIntro')}</p>
 
       <form className={styles.form} onSubmit={handleSubmit}>
         <div>
-          <span className={styles.topicLabel}>What is this about?</span>
-          <div className={styles.topicRow} role="radiogroup" aria-label="Inquiry topic">
-            {TOPICS.map((item) => {
+          <span className={styles.topicLabel}>{t('contactTopicLabel')}</span>
+          <div className={styles.topicRow} role="radiogroup" aria-label={t('contactTopicLabel')}>
+            {topics.map((item) => {
               const active = topic === item.id;
               return (
                 <button
@@ -127,19 +124,19 @@ export function ContactForm() {
 
         <div className={styles.fieldRow}>
           <label className={styles.field}>
-            Your name
+            {t('contactName')}
             <input
               type="text"
               required
               minLength={2}
               maxLength={100}
-              placeholder="Full name"
+              placeholder={t('contactNamePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
           <label className={styles.field}>
-            Email address
+            {t('contactEmail')}
             <input
               type="email"
               required
@@ -153,7 +150,7 @@ export function ContactForm() {
 
         <div className={styles.fieldRow}>
           <label className={styles.field}>
-            Phone / WhatsApp (optional)
+            {t('contactPhone')}
             <input
               type="tel"
               maxLength={30}
@@ -164,7 +161,7 @@ export function ContactForm() {
           </label>
           {topic === 'host_event' && (
             <label className={styles.field}>
-              Target event date (optional)
+              {t('contactDate')}
               <input
                 type="date"
                 value={eventDate}
@@ -176,10 +173,10 @@ export function ContactForm() {
 
         <label className={styles.field}>
           {topic === 'host_event'
-            ? 'Tell us about your event'
+            ? t('contactMsgHost')
             : topic === 'voter_support'
-              ? 'Describe the issue (include your payment ref if you have one)'
-              : 'How can we help?'}
+              ? t('contactMsgSupport')
+              : t('contactMsgOther')}
           <textarea
             required
             minLength={10}
@@ -187,8 +184,8 @@ export function ContactForm() {
             rows={5}
             placeholder={
               topic === 'host_event'
-                ? 'Competition name, expected number of contestants, dates, and preferred theme...'
-                : 'Share the details so we can help quickly...'
+                ? t('contactMsgHostPlaceholder')
+                : t('contactMsgOtherPlaceholder')
             }
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -202,7 +199,7 @@ export function ContactForm() {
         )}
 
         <button className={`btn btn-primary ${styles.submitBtn}`} type="submit" disabled={busy}>
-          {busy ? 'Sending…' : 'Send message'} {!busy && <ArrowRight size={16} />}
+          {busy ? t('contactSending') : t('contactSend')} {!busy && <ArrowRight size={16} />}
         </button>
       </form>
     </div>

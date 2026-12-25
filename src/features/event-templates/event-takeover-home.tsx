@@ -8,7 +8,9 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { ContestantDirectory } from '@/components/public/contestants';
+import { formatFcfa, formatNumber, type AppLocale } from '@/lib/i18n/locale';
 import {
   daysUntilClose,
   formatClosesAt,
@@ -18,29 +20,38 @@ import {
 import { eventMonogram, getEventTemplate } from './registry';
 import { ThemeDivider, ThemeHeroArt, ThemeTicker } from './theme-art';
 
-export function EventTakeoverHome({
+export async function EventTakeoverHome({
   event,
   contestants,
+  locale: localeOverride,
 }: {
   event: PublicEvent;
   contestants: PublicContestant[];
+  locale?: AppLocale;
 }) {
+  const locale = localeOverride ?? ((await getLocale()) === 'fr' ? 'fr' : 'en');
+  const [tPub, tCommon, tTpl] = await Promise.all([
+    getTranslations({ locale, namespace: 'publicPages' }),
+    getTranslations({ locale, namespace: 'common' }),
+    getTranslations({ locale, namespace: `templates.${event.template}` }),
+  ]);
+
   const spec = getEventTemplate(event.template);
-  const kicker = event.heroKicker?.trim() || spec.defaultKicker;
-  const cta = event.ctaLabel?.trim() || spec.defaultCta;
-  const term = spec.contestantTerm;
+  const kicker = event.heroKicker?.trim() || tTpl('defaultKicker');
+  const cta = event.ctaLabel?.trim() || tTpl('defaultCta');
+  const term = tTpl('contestantTerm');
   const termLower = term.toLowerCase();
-  const termPlural = `${term}s`;
+  const termPlural = tTpl('contestantPlural');
   const showcaseImage = event.coverImageUrl || contestants[0]?.photoUrl || null;
   const topFive = contestants.slice(0, 5);
   const maxVotes = Math.max(1, topFive[0]?.votes ?? 1);
   const hasCloseDate = Boolean(event.closesAt);
   const hasRules = event.rules.length > 0;
   const monogram = eventMonogram(event.title, event.logoLetters);
+  const countLabel = event.contestants === 1 ? termLower : termPlural.toLowerCase();
 
   return (
     <main>
-      {/* Dedicated Live-Event Hero */}
       <section className="ev-hero">
         <ThemeHeroArt template={event.template} />
         <div className="site-wrap ev-hero-grid">
@@ -52,8 +63,11 @@ export function EventTakeoverHome({
               <a className="btn btn-primary" href="#finalists">
                 {cta} <ArrowRight size={17} />
               </a>
-              <a className="btn btn-ghost" href={event.resultsVisible ? '#standings' : '#how-to-vote'}>
-                {event.resultsVisible ? 'Live standings' : 'How to vote'}
+              <a
+                className="btn btn-ghost"
+                href={event.resultsVisible ? '#standings' : '#how-to-vote'}
+              >
+                {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
               </a>
             </div>
           </div>
@@ -67,9 +81,10 @@ export function EventTakeoverHome({
                   <div>
                     <b>{event.title}</b>
                     <small>
-                      {event.contestants} {termLower}
-                      {event.contestants === 1 ? '' : 's'} ·{' '}
-                      {hasCloseDate ? `Ends ${formatClosesAt(event.closesAt)}` : 'Voting open now'}
+                      {event.contestants} {countLabel} ·{' '}
+                      {hasCloseDate
+                        ? tPub('endsDate', { date: formatClosesAt(event.closesAt, locale) })
+                        : tPub('votingOpenNow')}
                     </small>
                   </div>
                   <span className="ev-poster-emblem">
@@ -121,33 +136,38 @@ export function EventTakeoverHome({
         items={[
           event.title,
           event.organizer,
-          `${event.pricePerVoteFcfa.toLocaleString()} FCFA / VOTE`,
-          `${event.contestants} ${termPlural.toUpperCase()}`,
+          tPub('tickerVotePrice', { price: formatNumber(event.pricePerVoteFcfa, locale) }),
+          tPub('tickerContestants', {
+            count: event.contestants,
+            termPlural: termPlural.toUpperCase(),
+          }),
           'MTN MOMO · ORANGE MONEY',
         ]}
       />
 
-      {/* Template-Themed Live Stat Bar */}
       <div className="tpl-stats site-wrap">
         <div>
           <Clock3 />
           <span>
-            <b>{hasCloseDate ? daysUntilClose(event.closesAt) : 'Open'}</b>{' '}
-            {hasCloseDate ? 'days left' : 'voting active'}
+            <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
+            {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
           </span>
         </div>
         <div>
           <Users />
           <span>
-            <b>{event.contestants}</b> {termLower}
-            {event.contestants === 1 ? '' : 's'}
+            <b>{event.contestants}</b> {countLabel}
           </span>
         </div>
         <div>
           <Trophy />
           <span>
-            <b>{event.resultsVisible ? event.totalVotes.toLocaleString() : 'Hidden'}</b>{' '}
-            {event.resultsVisible ? 'votes cast' : 'until reveal'}
+            <b>
+              {event.resultsVisible
+                ? formatNumber(event.totalVotes, locale)
+                : tCommon('hidden')}
+            </b>{' '}
+            {event.resultsVisible ? tPub('votesCast') : tPub('untilReveal')}
           </span>
         </div>
         <div>
@@ -155,35 +175,32 @@ export function EventTakeoverHome({
           <span>
             {hasCloseDate ? (
               <>
-                Ends <b>{formatClosesAt(event.closesAt)}</b>
+                {tPub('ends')} <b>{formatClosesAt(event.closesAt, locale)}</b>
               </>
             ) : (
               <>
-                <b>{event.pricePerVoteFcfa.toLocaleString()} FCFA</b> per vote
+                <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
               </>
             )}
           </span>
         </div>
       </div>
 
-      {/* Live Contestant Voting Directory */}
       <section className="ev-section site-wrap" id="finalists">
         <div className="ev-section-head">
           <div>
             <p className="overline">{event.title.toUpperCase()}</p>
             <h2>
-              Choose your <em>{termLower}.</em>
+              {tPub('chooseYour')} <em>{termLower}.</em>
             </h2>
           </div>
           <Link className="text-action" href="/leaderboard">
-            Full leaderboard <ArrowRight size={16} />
+            {tPub('fullLeaderboard')} <ArrowRight size={16} />
           </Link>
         </div>
 
         {contestants.length === 0 ? (
-          <div className="empty-state">
-            {term}s are being finalised and will appear here shortly.
-          </div>
+          <div className="empty-state">{tPub('finalistsSoon', { termPlural })}</div>
         ) : (
           <ContestantDirectory
             contestants={contestants}
@@ -193,39 +210,41 @@ export function EventTakeoverHome({
         )}
       </section>
 
-      {/* Live Standings Band */}
       <ThemeDivider template={event.template} />
       <section className="ev-section ev-section-alt" id="standings">
         <div className="site-wrap">
           <div className="ev-section-head">
             <div>
               <p className="overline">
-                {spec.emblem} {event.resultsVisible ? 'LIVE STANDINGS' : 'RESULT STATUS'}
+                {spec.emblem}{' '}
+                {event.resultsVisible
+                  ? tPub('liveStandingsOverline')
+                  : tPub('resultStatusOverline')}
               </p>
               <h2>
                 {event.resultsVisible ? (
                   <>
-                    Current <em>leaders.</em>
+                    {tPub('currentLeadersLead')} <em>{tPub('currentLeadersEm')}</em>
                   </>
                 ) : (
                   <>
-                    Totals stay <em>hidden.</em>
+                    {tPub('totalsStayLead')} <em>{tPub('totalsStayEm')}</em>
                   </>
                 )}
               </h2>
             </div>
             <Link className="text-action" href="/leaderboard">
-              View all <ArrowRight size={16} />
+              {tCommon('viewAll')} <ArrowRight size={16} />
             </Link>
           </div>
 
           {!event.resultsVisible ? (
             <div className="hidden-results-banner" style={{ marginTop: 0 }}>
-              <strong>Live totals are hidden for suspense.</strong> Keep backing your favourite{' '}
-              {termLower} — final rankings will be revealed by {event.organizer}.
+              <strong>{tPub('hiddenSuspense')}</strong>{' '}
+              {tPub('hiddenSuspenseBody', { term: termLower, organizer: event.organizer })}
             </div>
           ) : topFive.length === 0 ? (
-            <div className="empty-state">Rankings will update live as soon as voting begins.</div>
+            <div className="empty-state">{tPub('rankingsStartSoon')}</div>
           ) : (
             <div className="ev-standings">
               {topFive.map((item, index) => (
@@ -247,7 +266,8 @@ export function EventTakeoverHome({
                   <div className="ev-standing-info">
                     <h3>{item.name}</h3>
                     <p>
-                      {term} #{item.number} · {(item.votes ?? 0).toLocaleString()} votes
+                      {term} #{item.number} · {formatNumber(item.votes ?? 0, locale)}{' '}
+                      {tCommon('votes')}
                     </p>
                     <div className="ev-standing-bar">
                       <i
@@ -258,7 +278,7 @@ export function EventTakeoverHome({
                     </div>
                   </div>
                   <Link className="btn btn-primary btn-sm" href={`/vote/${item.id}`}>
-                    Vote
+                    {tCommon('vote')}
                   </Link>
                 </article>
               ))}
@@ -267,13 +287,12 @@ export function EventTakeoverHome({
         </div>
       </section>
 
-      {/* Official Rules (only if organiser added rules) & How to Vote */}
       <section className="ev-section site-wrap" id="rules">
         <div className={`ev-rules-grid ${hasRules ? '' : 'ev-rules-grid-single'}`}>
           {hasRules && (
             <article className="ev-rules-card">
-              <p className="overline">OFFICIAL GUIDELINES</p>
-              <h2>Voting rules</h2>
+              <p className="overline">{tPub('officialGuidelines')}</p>
+              <h2>{tPub('votingRules')}</h2>
               <ul className="ev-rules-list">
                 {event.rules.map((rule) => (
                   <li key={rule}>
@@ -283,46 +302,41 @@ export function EventTakeoverHome({
                 ))}
               </ul>
               <div className="ev-presenter">
-                Presented by
+                {tPub('presentedBy')}
                 <b>{event.organizer}</b>
               </div>
             </article>
           )}
 
           <article className="ev-steps-card" id="how-to-vote">
-            <p className="overline">FAST &amp; SECURE</p>
-            <h2>How to vote</h2>
+            <p className="overline">{tPub('fastAndSecure')}</p>
+            <h2>{tPub('howToVote')}</h2>
             <div className="ev-steps-list">
               <div className="ev-step">
                 <span>01</span>
                 <div>
-                  <h3>Pick your {termLower}</h3>
-                  <p>Browse the gallery above and tap Vote on the person you support.</p>
+                  <h3>{tPub('step1Title', { term: termLower })}</h3>
+                  <p>{tPub('step1Desc')}</p>
                 </div>
               </div>
               <div className="ev-step">
                 <span>02</span>
                 <div>
-                  <h3>Enter your vote count</h3>
-                  <p>
-                    Pick any number of votes at {event.pricePerVoteFcfa.toLocaleString()} FCFA per
-                    vote — your total updates live.
-                  </p>
+                  <h3>{tPub('step2Title')}</h3>
+                  <p>{tPub('step2Desc', { price: formatNumber(event.pricePerVoteFcfa, locale) })}</p>
                 </div>
               </div>
               <div className="ev-step">
                 <span>03</span>
                 <div>
-                  <h3>Enter your number &amp; pay</h3>
-                  <p>
-                    We automatically detect MTN MoMo or Orange Money from your Cameroon number.
-                  </p>
+                  <h3>{tPub('step3Title')}</h3>
+                  <p>{tPub('step3Desc')}</p>
                 </div>
               </div>
             </div>
             {!hasRules && (
               <div className="ev-presenter">
-                Presented by
+                {tPub('presentedBy')}
                 <b>{event.organizer}</b>
               </div>
             )}

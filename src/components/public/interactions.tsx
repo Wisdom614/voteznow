@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, Minus, Plus, Share2, ShieldCheck } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CandidateShareKit, copyTextReliable } from '@/components/public/candidate-share-kit';
-import { VOTEZNOW_FAQS } from '@/lib/constants/faqs';
+import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import {
   carrierLabel,
   detectCameroonCarrier,
@@ -19,17 +20,20 @@ import {
   QUICK_VOTE_PRESETS,
 } from '@/lib/constants/voting-packages';
 
+const FAQ_KEYS = ['1', '2', '3', '4', '5', '6'] as const;
+
 export function FAQ() {
+  const tFaq = useTranslations('publicPages.faq');
   const [open, setOpen] = useState(0);
   return (
     <div className="faq-list">
-      {VOTEZNOW_FAQS.map((item, i) => (
-        <div className="faq-item" key={item.q}>
+      {FAQ_KEYS.map((num, i) => (
+        <div className="faq-item" key={num}>
           <button onClick={() => setOpen(open === i ? -1 : i)} type="button">
-            {item.q}
+            {tFaq(`q${num}`)}
             <ChevronDown className={open === i ? 'rotate' : ''} />
           </button>
-          {open === i && <p>{item.a}</p>}
+          {open === i && <p>{tFaq(`a${num}`)}</p>}
         </div>
       ))}
     </div>
@@ -37,6 +41,8 @@ export function FAQ() {
 }
 
 export function ShareButton() {
+  const tCand = useTranslations('candidate');
+  const tCommon = useTranslations('common');
   const [done, setDone] = useState(false);
   return (
     <button
@@ -46,7 +52,7 @@ export function ShareButton() {
         const url = window.location.href;
         if (typeof navigator.share === 'function') {
           try {
-            await navigator.share({ title: document.title || 'VotezNow contestant', url });
+            await navigator.share({ title: document.title || 'VotezNow', url });
             return;
           } catch (err) {
             if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -59,7 +65,8 @@ export function ShareButton() {
         }
       }}
     >
-      {done ? <Check size={17} /> : <Share2 size={17} />} {done ? 'Link copied' : 'Share profile'}
+      {done ? <Check size={17} /> : <Share2 size={17} />}{' '}
+      {done ? tCommon('linkCopied') : tCand('shareProfile')}
     </button>
   );
 }
@@ -100,6 +107,9 @@ export function VoteCheckout({
   pricePerVoteFcfa: number;
   sandboxMode?: boolean;
 }) {
+  const locale = useLocale();
+  const t = useTranslations('checkout');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const [voteInput, setVoteInput] = useState('10');
   const [localPhone, setLocalPhone] = useState('');
@@ -139,17 +149,15 @@ export function VoteCheckout({
   const handleInitialize = async () => {
     setError(null);
     if (!validVotes || validVotes < MIN_VOTES_PER_ORDER) {
-      setError('Enter how many votes you want to cast (at least 1).');
+      setError(t('errMinVotes'));
       return;
     }
     if (!/^6[0-9]{8}$/.test(localPhone)) {
-      setError('Enter your 9-digit Cameroon number starting with 6 (without 237).');
+      setError(t('errPhoneFormat'));
       return;
     }
     if (!fullCarrier) {
-      setError(
-        'Enter a supported MTN MoMo (67X, 650–654, 680–683) or Orange Money (69X, 655–659, 686–689) number.',
-      );
+      setError(t('errCarrier'));
       return;
     }
 
@@ -178,7 +186,7 @@ export function VoteCheckout({
       };
 
       if (!response.ok || !payload.transactionId) {
-        setError(payload.error ?? 'Unable to initialize your vote right now.');
+        setError(payload.error ?? t('errInit'));
         return;
       }
 
@@ -192,7 +200,7 @@ export function VoteCheckout({
       });
       setState('review');
     } catch {
-      setError('Network error while starting your vote. Please try again.');
+      setError(t('errInitNetwork'));
     } finally {
       setBusy(false);
     }
@@ -210,13 +218,13 @@ export function VoteCheckout({
       });
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
-        setError(payload.error ?? 'Could not record your vote.');
+        setError(payload.error ?? t('errConfirm'));
         return;
       }
       setState('done');
       router.refresh();
     } catch {
-      setError('Network error while confirming your vote.');
+      setError(t('errConfirmNetwork'));
     } finally {
       setBusy(false);
     }
@@ -233,22 +241,23 @@ export function VoteCheckout({
     return (
       <div className="checkout-card payment-success">
         <Check size={34} />
-        <h2>
-          +{initialized.votes.toLocaleString()} {initialized.votes === 1 ? 'vote' : 'votes'}{' '}
-          recorded for {contestantName}
-        </h2>
+        <h2>{t('doneTitle', { count: initialized.votes, name: contestantName })}</h2>
         <p>
-          Thank you for backing contestant #{contestantNumber} in {eventTitle}.{' '}
-          {initialized.amountFcfa.toLocaleString()} FCFA confirmed via{' '}
-          {carrierLabel(initialized.paymentMethod)} (+237 {formatLocalDisplay(localPhone)}).
+          {t('doneBody', {
+            number: contestantNumber,
+            event: eventTitle,
+            amount: formatNumber(initialized.amountFcfa, locale),
+            carrier: carrierLabel(initialized.paymentMethod),
+            phone: formatLocalDisplay(localPhone),
+          })}
         </p>
-        <p className="checkout-ref">Reference: {initialized.transactionId}</p>
+        <p className="checkout-ref">{t('referenceLabel', { id: initialized.transactionId })}</p>
         <div className="checkout-actions">
           <Link className="btn btn-dark" href="/leaderboard">
-            View leaderboard
+            {t('viewLeaderboard')}
           </Link>
           <button className="btn btn-primary" onClick={handleReset} type="button">
-            Vote again
+            {t('voteAgain')}
           </button>
         </div>
         <CandidateShareKit
@@ -270,14 +279,14 @@ export function VoteCheckout({
   return (
     <div className="checkout-card">
       <div className="vote-field-head">
-        <label htmlFor="vote-count-input">How many votes?</label>
-        <span>{pricePerVoteFcfa.toLocaleString()} FCFA each</span>
+        <label htmlFor="vote-count-input">{t('howManyVotes')}</label>
+        <span>{tCommon('eachFcfa', { price: formatNumber(pricePerVoteFcfa, locale) })}</span>
       </div>
 
       <div className="vote-stepper">
         <button
           type="button"
-          aria-label="Decrease votes"
+          aria-label={t('decreaseVotes')}
           onClick={() => updateVoteCount((validVotes || 1) - 1)}
           disabled={validVotes <= MIN_VOTES_PER_ORDER}
         >
@@ -294,12 +303,12 @@ export function VoteCheckout({
             setVoteInput(digits);
             setError(null);
           }}
-          aria-label="Number of votes"
+          aria-label={t('numberOfVotesAria')}
           placeholder="10"
         />
         <button
           type="button"
-          aria-label="Increase votes"
+          aria-label={t('increaseVotes')}
           onClick={() => updateVoteCount((validVotes || 0) + 1)}
           disabled={validVotes >= MAX_VOTES_PER_ORDER}
         >
@@ -307,7 +316,7 @@ export function VoteCheckout({
         </button>
       </div>
 
-      <div className="vote-chips" role="group" aria-label="Quick vote amounts">
+      <div className="vote-chips" role="group" aria-label={t('quickAmountsAria')}>
         {QUICK_VOTE_PRESETS.map((preset) => (
           <button
             key={preset}
@@ -322,14 +331,13 @@ export function VoteCheckout({
 
       <div className="vote-total-bar" aria-live="polite">
         <span>
-          {validVotes.toLocaleString()} {validVotes === 1 ? 'vote' : 'votes'} ×{' '}
-          {pricePerVoteFcfa.toLocaleString()} FCFA
+          {tCommon('votesCount', { count: validVotes })} × {formatFcfa(pricePerVoteFcfa, locale)}
         </span>
-        <strong>{totalFcfa.toLocaleString()} FCFA</strong>
+        <strong>{formatFcfa(totalFcfa, locale)}</strong>
       </div>
 
       <label className="field-label" htmlFor="voter-phone-input">
-        Mobile Money number
+        {t('phoneLabel')}
         <div className="phone-group">
           <span className="phone-prefix" aria-hidden="true">
             237
@@ -342,7 +350,7 @@ export function VoteCheckout({
             placeholder="670 123 456"
             value={formatLocalDisplay(localPhone)}
             onChange={(e) => handlePhoneChange(e.target.value)}
-            aria-label="9-digit Cameroon Mobile Money number without 237"
+            aria-label={t('phoneAria')}
           />
         </div>
       </label>
@@ -350,31 +358,27 @@ export function VoteCheckout({
       <div className="carrier-status" aria-live="polite">
         {previewCarrier === 'mtn' && (
           <span className="carrier-pill carrier-mtn">
-            <i /> MTN Mobile Money detected
+            <i /> {t('carrierDetected', { carrier: carrierLabel('mtn') })}
           </span>
         )}
         {previewCarrier === 'orange' && (
           <span className="carrier-pill carrier-orange">
-            <i /> Orange Money detected
+            <i /> {t('carrierDetected', { carrier: carrierLabel('orange') })}
           </span>
         )}
         {!previewCarrier && localPhone.length >= 3 && (
-          <span className="carrier-hint carrier-hint-warn">
-            Prefix not recognised. Use MTN (67X, 650–654, 680–683) or Orange (69X, 655–659, 686–689).
-          </span>
+          <span className="carrier-hint carrier-hint-warn">{t('prefixUnrecognised')}</span>
         )}
         {!previewCarrier && localPhone.length < 3 && (
-          <span className="carrier-hint">
-            We auto-detect MTN MoMo or Orange Money from your number.
-          </span>
+          <span className="carrier-hint">{t('autoDetectHint')}</span>
         )}
       </div>
 
       <label className="field-label">
-        Your name (optional)
+        {t('voterNameLabel')}
         <input
           type="text"
-          placeholder="How you appear on the support log"
+          placeholder={t('voterNamePlaceholder')}
           value={voterName}
           onChange={(e) => setVoterName(e.target.value)}
         />
@@ -392,24 +396,16 @@ export function VoteCheckout({
         disabled={busy || validVotes < 1}
         type="button"
       >
-        {busy
-          ? 'Preparing vote…'
-          : `Pay ${totalFcfa.toLocaleString()} FCFA`}
+        {busy ? t('preparingVote') : t('payAmount', { amount: formatNumber(totalFcfa, locale) })}
       </button>
 
       <p className="vote-trust-note">
-        <ShieldCheck size={14} />{' '}
-        {sandboxMode
-          ? 'Sandbox mode · Votes save to Firestore without charging money.'
-          : 'Secure Mobile Money checkout in FCFA.'}
+        <ShieldCheck size={14} /> {sandboxMode ? t('sandboxTrust') : t('secureTrust')}
       </p>
 
       {state === 'review' && initialized && (
         <div className="review">
-          <b>
-            Confirm {initialized.votes.toLocaleString()}{' '}
-            {initialized.votes === 1 ? 'vote' : 'votes'}
-          </b>
+          <b>{t('confirmTitle', { count: initialized.votes })}</b>
           <span
             className={`carrier-pill ${
               initialized.paymentMethod === 'mtn' ? 'carrier-mtn' : 'carrier-orange'
@@ -420,11 +416,18 @@ export function VoteCheckout({
           </span>
           <p>
             {initialized.mode === 'sandbox'
-              ? `Sandbox checkout: confirming will record ${initialized.votes.toLocaleString()} votes (${initialized.amountFcfa.toLocaleString()} FCFA) for ${contestantName} in Firestore.`
+              ? t('sandboxReview', {
+                  votes: formatNumber(initialized.votes, locale),
+                  amount: formatNumber(initialized.amountFcfa, locale),
+                  name: contestantName,
+                })
               : initialized.providerMessage ||
-                `Approve the ${initialized.amountFcfa.toLocaleString()} FCFA prompt sent to +237 ${formatLocalDisplay(localPhone)}.`}
+                t('providerPrompt', {
+                  amount: formatNumber(initialized.amountFcfa, locale),
+                  phone: formatLocalDisplay(localPhone),
+                })}
           </p>
-          <p className="checkout-ref">Ref: {initialized.transactionId}</p>
+          <p className="checkout-ref">{t('refShort', { id: initialized.transactionId })}</p>
           {error && (
             <div className="checkout-error" role="alert">
               {error}
@@ -438,7 +441,9 @@ export function VoteCheckout({
                 disabled={busy}
                 type="button"
               >
-                {busy ? 'Recording votes…' : `Confirm ${initialized.amountFcfa.toLocaleString()} FCFA`}
+                {busy
+                  ? t('recordingVotes')
+                  : t('confirmAmount', { amount: formatNumber(initialized.amountFcfa, locale) })}
               </button>
             )}
             <button
@@ -450,7 +455,7 @@ export function VoteCheckout({
               disabled={busy}
               type="button"
             >
-              Back
+              {tCommon('back')}
             </button>
           </div>
         </div>

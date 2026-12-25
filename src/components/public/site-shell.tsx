@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { Menu, X, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Menu, X, ShieldCheck, ArrowRight, LogIn, LayoutDashboard } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { UserRole } from '@/types/domain';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
+import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
 
 type NavbarUser = {
@@ -23,6 +25,8 @@ export function Logo() {
 }
 
 export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
+  const tNav = useTranslations('nav');
+  const tCommon = useTranslations('common');
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<NavbarUser | null>(null);
 
@@ -41,11 +45,11 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
     };
   }, []);
 
-  const links = [
-    ['Explore', '/events'],
-    ['Leaderboard', '/leaderboard'],
-    ['How it works', '/#how-it-works'],
-    ['About', '/about'],
+  const links: [string, string][] = [
+    [tNav('explore'), '/events'],
+    [tNav('leaderboard'), '/leaderboard'],
+    [tNav('howItWorks'), '/#how-it-works'],
+    [tNav('about'), '/about'],
   ];
 
   const dashboardHref = user ? getDefaultRouteForRole(user.role) : null;
@@ -56,29 +60,53 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
         <Logo />
         <nav className="desktop-nav">
           {links.map(([n, h]) => (
-            <Link key={n} href={h}>
+            <Link key={h} href={h}>
               {n}
             </Link>
           ))}
         </nav>
         <div className="header-cta">
-          {user && dashboardHref ? (
-            <div className="header-user-actions">
-              <Link className="login-link" href={dashboardHref}>
-                {user.role === 'voter' ? 'My events' : 'Dashboard'}
+          <div className="header-user-actions" style={{ alignItems: 'center', gap: 14 }}>
+            <LanguageSwitcher variant="light" />
+            {user && dashboardHref ? (
+              <>
+                <Link className="login-link" href={dashboardHref}>
+                  {user.role === 'voter' ? tCommon('myEvents') : tCommon('dashboard')}
+                </Link>
+                <SignOutButton className="header-signout" showIcon={false} />
+              </>
+            ) : (
+              <Link className="login-link" href="/sign-in">
+                {tCommon('signIn')}
               </Link>
-              <SignOutButton className="header-signout" showIcon={false} />
-            </div>
+            )}
+          </div>
+          {user && dashboardHref ? (
+            <Link
+              className="mobile-auth-btn"
+              href={dashboardHref}
+              aria-label={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
+              title={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
+            >
+              <LayoutDashboard size={14} />
+              <span>{user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}</span>
+            </Link>
           ) : (
-            <Link className="login-link" href="/sign-in">
-              Sign in
+            <Link
+              className="mobile-auth-btn"
+              href="/sign-in"
+              aria-label={tCommon('signIn')}
+              title={tCommon('signIn')}
+            >
+              <LogIn size={14} />
+              <span>{tCommon('signIn')}</span>
             </Link>
           )}
           <Link className="btn btn-primary btn-sm" href={emptyState ? '/contact' : '/events'}>
-            {emptyState ? 'Host an event' : 'Vote now'} <ArrowRight size={16} />
+            {emptyState ? tCommon('hostAnEvent') : tCommon('voteNow')} <ArrowRight size={16} />
           </Link>
           <button
-            aria-label="Open navigation menu"
+            aria-label={tNav('openMenu')}
             className="menu-button"
             type="button"
             onClick={() => setOpen(!open)}
@@ -89,8 +117,11 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
       </div>
       {open && (
         <nav className="mobile-nav">
+          <div style={{ paddingBottom: 10 }}>
+            <LanguageSwitcher variant="light" />
+          </div>
           {links.map(([n, h]) => (
-            <Link key={n} href={h} onClick={() => setOpen(false)}>
+            <Link key={h} href={h} onClick={() => setOpen(false)}>
               {n}
             </Link>
           ))}
@@ -98,7 +129,7 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
           {user && dashboardHref ? (
             <>
               <Link href={dashboardHref} onClick={() => setOpen(false)}>
-                {user.role === 'voter' ? 'My events' : 'Dashboard'}
+                {user.role === 'voter' ? tCommon('myEvents') : tCommon('dashboard')}
               </Link>
               <SignOutButton
                 className="header-signout"
@@ -108,7 +139,7 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
             </>
           ) : (
             <Link href="/sign-in" onClick={() => setOpen(false)}>
-              Sign in
+              {tCommon('signIn')}
             </Link>
           )}
           <Link
@@ -116,7 +147,7 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
             href={emptyState ? '/contact' : '/events'}
             onClick={() => setOpen(false)}
           >
-            {emptyState ? 'Host an event' : 'Explore competitions'}
+            {emptyState ? tCommon('hostAnEvent') : tNav('exploreCompetitions')}
           </Link>
         </nav>
       )}
@@ -125,40 +156,39 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
 }
 
 export function Footer() {
+  const tNav = useTranslations('nav');
   return (
     <footer className="site-footer">
       <div className="site-wrap footer-grid">
         <div>
           <Logo />
-          <p>
-            Online competition voting for Cameroon, powered by MTN Mobile Money and Orange Money.
-          </p>
+          <p>{tNav('footerTagline')}</p>
         </div>
         <div>
-          <b>Explore</b>
-          <Link href="/events">Active competition</Link>
-          <Link href="/leaderboard">Leaderboard</Link>
-          <Link href="/about">How it works</Link>
+          <b>{tNav('exploreHeading')}</b>
+          <Link href="/events">{tNav('activeCompetition')}</Link>
+          <Link href="/leaderboard">{tNav('leaderboard')}</Link>
+          <Link href="/about">{tNav('howItWorks')}</Link>
         </div>
         <div>
-          <b>Company</b>
-          <Link href="/about">About us</Link>
-          <Link href="/contact">Contact</Link>
-          <Link href="/terms">Terms</Link>
+          <b>{tNav('companyHeading')}</b>
+          <Link href="/about">{tNav('aboutUs')}</Link>
+          <Link href="/contact">{tNav('contact')}</Link>
+          <Link href="/terms">{tNav('terms')}</Link>
         </div>
         <div className="secure-note">
           <ShieldCheck />
           <span>
-            Built for secure voting
+            {tNav('secureNoteLine1')}
             <br />
-            across Cameroon.
+            {tNav('secureNoteLine2')}
           </span>
         </div>
       </div>
       <div className="site-wrap footer-bottom">
         © 2026 VotezNow.
         <span>
-          <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+          <Link href="/privacy">{tNav('privacy')}</Link> · <Link href="/terms">{tNav('terms')}</Link>
         </span>
       </div>
     </footer>

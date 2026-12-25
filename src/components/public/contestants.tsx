@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { Search, Trophy, ArrowRight } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { formatNumber } from '@/lib/i18n/locale';
 import type { PublicContestant } from '@/lib/services/public-data';
 
 export function ContestantCard({
@@ -14,6 +16,10 @@ export function ContestantCard({
   eventSlug?: string;
   resultsVisible?: boolean;
 }) {
+  const locale = useLocale();
+  const tCommon = useTranslations('common');
+  const tPub = useTranslations('publicPages');
+
   return (
     <article className="contestant-card">
       <div className="contestant-photo" style={{ background: contestant.color }}>
@@ -36,17 +42,21 @@ export function ContestantCard({
         )}
       </div>
       <div className="contestant-info">
-        <p>CONTESTANT {contestant.number}</p>
+        <p>{tPub('contestantCardLabel', { number: contestant.number })}</p>
         <h3>{contestant.name}</h3>
         <span>
           {resultsVisible && contestant.votes !== null
-            ? `${contestant.votes.toLocaleString()} votes`
-            : 'Results hidden'}
+            ? `${formatNumber(contestant.votes, locale)} ${
+                contestant.votes === 1 ? tCommon('voteSingular') : tCommon('votes')
+              }`
+            : tCommon('resultsHidden')}
         </span>
         <div>
-          <Link href={`/events/${eventSlug}/contestants/${contestant.slug}`}>Profile</Link>
+          <Link href={`/events/${eventSlug}/contestants/${contestant.slug}`}>
+            {tCommon('profile')}
+          </Link>
           <Link className="card-vote" href={`/vote/${contestant.id}`}>
-            Vote <ArrowRight size={14} />
+            {tCommon('vote')} <ArrowRight size={14} />
           </Link>
         </div>
       </div>
@@ -63,14 +73,16 @@ export function ContestantDirectory({
   eventSlug: string;
   resultsVisible?: boolean;
 }) {
+  const tPub = useTranslations('publicPages');
+  const allKey = '__ALL__';
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
-  const categories = ['All', ...Array.from(new Set(contestants.map((x) => x.category)))];
+  const [category, setCategory] = useState(allKey);
+  const categories = [allKey, ...Array.from(new Set(contestants.map((x) => x.category)))];
   const filtered = useMemo(
     () =>
       contestants.filter(
         (x) =>
-          (category === 'All' || x.category === category) &&
+          (category === allKey || x.category === category) &&
           x.name.toLowerCase().includes(search.toLowerCase()),
       ),
     [search, category, contestants],
@@ -84,7 +96,7 @@ export function ContestantDirectory({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search a contestant"
+            placeholder={tPub('searchContestant')}
           />
         </label>
         <div className="filter-row">
@@ -95,7 +107,7 @@ export function ContestantDirectory({
               key={x}
               type="button"
             >
-              {x}
+              {x === allKey ? tPub('allCategories') : x}
             </button>
           ))}
         </div>
@@ -112,7 +124,7 @@ export function ContestantDirectory({
           ))}
         </div>
       ) : (
-        <div className="empty-state">No contestants match that search.</div>
+        <div className="empty-state">{tPub('noMatchingContestants')}</div>
       )}
     </>
   );

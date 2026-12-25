@@ -1739,6 +1739,38 @@
   color: #fff;
 }
 
+.ev-mobile-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ev-mobile-auth-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+@media (max-width: 390px) {
+  .ev-mobile-auth-btn {
+    width: 36px;
+    padding: 0;
+  }
+
+  .ev-mobile-auth-btn span {
+    display: none;
+  }
+}
+
 .ev-menu-btn {
   border: 1px solid var(--tpl-nav-border);
   background: transparent;
@@ -2354,6 +2386,70 @@
   border-top: 2px solid #c9a252;
 }
 
+/* ---------- Theme-aware Breadcrumbs, Directory Tools & Empty States ---------- */
+
+.tpl-scope .breadcrumbs {
+  color: var(--tpl-muted-ink);
+}
+
+.tpl-scope .breadcrumbs a {
+  color: var(--tpl-link);
+  font-weight: 600;
+}
+
+.tpl-scope .directory-tools label {
+  background: var(--tpl-card-bg);
+  border: 1px solid var(--tpl-border);
+  color: var(--tpl-muted-ink);
+  border-radius: var(--tpl-card-radius);
+}
+
+.tpl-scope .directory-tools input {
+  background: transparent;
+  color: var(--tpl-card-ink);
+}
+
+.tpl-scope .directory-tools input::placeholder {
+  color: var(--tpl-muted-ink);
+  opacity: 0.78;
+}
+
+.tpl-scope .filter-row button {
+  background: var(--tpl-card-bg);
+  color: var(--tpl-card-ink);
+  border: 1px solid var(--tpl-border);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tpl-scope .filter-row button.active {
+  background: var(--tpl-btn-bg);
+  color: var(--tpl-btn-ink);
+  border-color: var(--tpl-btn-bg);
+}
+
+.tpl-scope .empty-state {
+  background: var(--tpl-card-bg);
+  color: var(--tpl-muted-ink);
+  border: 1px solid var(--tpl-border);
+  border-radius: var(--tpl-card-radius);
+}
+
+.tpl-scope[data-template='spotlight'] .empty-state,
+.tpl-scope[data-template='spotlight'] .directory-tools label {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+
+.tpl-scope[data-template='campus'] .directory-tools label {
+  border: 2.5px solid #111111;
+  box-shadow: 3px 3px 0 #111111;
+}
+
+.tpl-scope[data-template='campus'] .filter-row button {
+  border: 2px solid #111111;
+}
+
 /* Accessibility: respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   .art-royal-spin,
@@ -2460,6 +2556,10 @@
 
   .ev-auth-link {
     display: inline-block;
+  }
+
+  .ev-mobile-auth-btn {
+    display: none;
   }
 
   .ev-menu-btn {

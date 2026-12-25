@@ -17,8 +17,10 @@ import {
   Trophy,
   UsersRound,
 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import type { EventDocument, UserProfile, UserRole } from '@/types/domain';
+import { formatDateTime, formatNumber, formatShortDate } from '@/lib/i18n/locale';
 import type { InquiryDoc, InquiryStatus } from '@/lib/services/inquiries';
 import type { PayoutRequestDoc, PayoutStatus, PlatformFinanceSummary } from '@/lib/services/payouts';
 import type { PlatformSettingsDoc } from '@/lib/services/platform-settings';
@@ -28,24 +30,15 @@ import styles from '@/app/(admin)/admin/dashboard/dashboard.module.css';
 type AuditCategory = 'all' | 'votes' | 'competitions' | 'payouts' | 'governance';
 type MobileTab = 'all' | 'triage' | 'controls' | 'roles' | 'audit';
 
-const TOPIC_LABELS: Record<string, string> = {
-  host_event: 'Host event',
-  voter_support: 'Voter support',
-  partnership: 'Partnership',
-  other: 'Inquiry',
-};
-
 const ROLE_OPTIONS: UserRole[] = ['voter', 'contestant', 'organizer', 'super_admin'];
-const ROLE_LABELS: Record<UserRole, string> = {
-  voter: 'Voter',
-  contestant: 'Contestant',
-  organizer: 'Organizer',
-  super_admin: 'Super admin',
-};
 
 function categorizeAudit(action: string): Exclude<AuditCategory, 'all'> {
   if (action.startsWith('vote.')) return 'votes';
-  if (action.startsWith('competition.') || action.startsWith('event.') || action.startsWith('contestant.')) {
+  if (
+    action.startsWith('competition.') ||
+    action.startsWith('event.') ||
+    action.startsWith('contestant.')
+  ) {
     return 'competitions';
   }
   if (action.startsWith('payout.')) return 'payouts';
@@ -60,37 +53,62 @@ function badgeColorForAction(action: string): string {
   return '#5c4b8a';
 }
 
-function describeAction(action: string, details?: Record<string, unknown>): string {
+function describeAction(action: string, details?: Record<string, unknown>, locale = 'en'): string {
+  const isFr = locale === 'fr';
   switch (action) {
     case 'vote.fulfilled':
-      return `Recorded ${String(details?.votes ?? '')} votes for ${String(details?.contestantName ?? 'a contestant')}`;
+      return isFr
+        ? `${String(details?.votes ?? '')} votes enregistrés pour ${String(details?.contestantName ?? 'un candidat')}`
+        : `Recorded ${String(details?.votes ?? '')} votes for ${String(details?.contestantName ?? 'a contestant')}`;
     case 'competition.activated':
-      return `Activated competition "${String(details?.title ?? 'event')}"`;
+      return isFr
+        ? `Compétition activée : « ${String(details?.title ?? '')} »`
+        : `Activated competition "${String(details?.title ?? 'event')}"`;
     case 'competition.closed':
-      return `Closed competition "${String(details?.title ?? 'event')}"`;
+      return isFr
+        ? `Compétition clôturée : « ${String(details?.title ?? '')} »`
+        : `Closed competition "${String(details?.title ?? 'event')}"`;
     case 'event.draft.created':
-      return `Created event draft "${String(details?.title ?? 'event')}"`;
+      return isFr
+        ? `Brouillon créé : « ${String(details?.title ?? '')} »`
+        : `Created event draft "${String(details?.title ?? 'event')}"`;
     case 'event.updated':
-      return 'Updated competition settings';
+      return isFr ? 'Paramètres de compétition mis à jour' : 'Updated competition settings';
     case 'contestant.created':
-      return `Added contestant ${String(details?.name ?? '')}`;
+      return isFr
+        ? `Candidat ajouté : ${String(details?.name ?? '')}`
+        : `Added contestant ${String(details?.name ?? '')}`;
     case 'contestant.updated':
-      return 'Updated a contestant profile';
+      return isFr ? 'Profil candidat mis à jour' : 'Updated a contestant profile';
     case 'contestant.deleted':
-      return `Removed contestant ${String(details?.name ?? '')}`;
+      return isFr
+        ? `Candidat retiré : ${String(details?.name ?? '')}`
+        : `Removed contestant ${String(details?.name ?? '')}`;
     case 'organizer.settings.updated':
-      return `Updated organiser profile (${String(details?.organizationName ?? '')})`;
+      return isFr
+        ? `Profil organisateur mis à jour (${String(details?.organizationName ?? '')})`
+        : `Updated organiser profile (${String(details?.organizationName ?? '')})`;
     case 'inquiry.status.updated':
-      return `Marked inquiry "${String(details?.nextStatus ?? '')}"`;
+      return isFr
+        ? `Message marqué « ${String(details?.nextStatus ?? '')} »`
+        : `Marked inquiry "${String(details?.nextStatus ?? '')}"`;
     case 'payout.requested':
-      return `Payout requested: ${Number(details?.amountFcfa ?? 0).toLocaleString()} FCFA`;
+      return isFr
+        ? `Retrait demandé : ${formatNumber(Number(details?.amountFcfa ?? 0), locale)} FCFA`
+        : `Payout requested: ${formatNumber(Number(details?.amountFcfa ?? 0), locale)} FCFA`;
     case 'payout.status.updated':
-      return `Payout marked "${String(details?.nextStatus ?? '')}"`;
+      return isFr
+        ? `Retrait marqué « ${String(details?.nextStatus ?? '')} »`
+        : `Payout marked "${String(details?.nextStatus ?? '')}"`;
     case 'platform.settings.updated':
-      return `Platform settings updated (voting ${details?.votingPaused ? 'PAUSED' : 'ACTIVE'}, ${String(details?.commissionRatePercent ?? '')}% fee)`;
+      return isFr
+        ? `Paramètres mis à jour (${details?.votingPaused ? 'GELÉ' : 'ACTIF'}, ${String(details?.commissionRatePercent ?? '')}%)`
+        : `Platform settings updated (voting ${details?.votingPaused ? 'PAUSED' : 'ACTIVE'}, ${String(details?.commissionRatePercent ?? '')}% fee)`;
     case 'user.role.updated':
     case 'user.role.bootstrapped':
-      return `Updated user role to ${String(details?.nextRole ?? '')}`;
+      return isFr
+        ? `Rôle mis à jour : ${String(details?.nextRole ?? '')}`
+        : `Updated user role to ${String(details?.nextRole ?? '')}`;
     default:
       return action;
   }
@@ -119,6 +137,9 @@ export function SuperAdminConsole({
   initialLogs: AuditLogView[];
   initialInquiries?: InquiryDoc[];
 }) {
+  const locale = useLocale();
+  const t = useTranslations('admin');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const [activeEvent, setActiveEvent] = useState<EventDocument | null>(initialActiveEvent);
   const [events, setEvents] = useState<EventDocument[]>(initialEvents);
@@ -130,8 +151,12 @@ export function SuperAdminConsole({
   const [inquiries, setInquiries] = useState<InquiryDoc[]>(initialInquiries);
   const [mobileTab, setMobileTab] = useState<MobileTab>('all');
 
-  const [commissionInput, setCommissionInput] = useState(String(initialSettings.commissionRatePercent));
-  const [maintenanceInput, setMaintenanceInput] = useState(initialSettings.maintenanceMessage ?? '');
+  const [commissionInput, setCommissionInput] = useState(
+    String(initialSettings.commissionRatePercent),
+  );
+  const [maintenanceInput, setMaintenanceInput] = useState(
+    initialSettings.maintenanceMessage ?? '',
+  );
   const [votingPausedInput, setVotingPausedInput] = useState(initialSettings.votingPaused);
   const [draftToActivate, setDraftToActivate] = useState(
     initialEvents.find((e) => e.status === 'draft')?.id ?? '',
@@ -140,6 +165,20 @@ export function SuperAdminConsole({
   const [auditFilter, setAuditFilter] = useState<AuditCategory>('all');
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const roleLabels: Record<UserRole, string> = {
+    voter: t('roleVoter'),
+    contestant: t('roleContestant'),
+    organizer: t('roleOrganizer'),
+    super_admin: t('roleSuperAdmin'),
+  };
+
+  const topicLabels: Record<string, string> = {
+    host_event: t('topicHost'),
+    voter_support: t('topicSupport'),
+    partnership: t('topicPartner'),
+    other: t('topicOther'),
+  };
 
   const drafts = useMemo(() => events.filter((e) => e.status === 'draft'), [events]);
   const pendingPayouts = useMemo(
@@ -195,7 +234,7 @@ export function SuperAdminConsole({
         setMaintenanceInput(data.settings.maintenanceMessage ?? '');
       }
       if (data.logs) setLogs(data.logs);
-      setFeedback({ kind: 'ok', text: 'Live telemetry refreshed from Firestore.' });
+      setFeedback({ kind: 'ok', text: tCommon('saved') });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while refreshing telemetry.' });
     } finally {
@@ -226,7 +265,7 @@ export function SuperAdminConsole({
       setEvents((prev) => prev.map((e) => (e.id === data.event!.id ? data.event! : e)));
       setFeedback({
         kind: 'ok',
-        text: `Public results are now ${next === 'live' ? 'LIVE' : 'HIDDEN'} for ${data.event.title}.`,
+        text: `${data.event.title} → ${next === 'live' ? tCommon('live') : tCommon('hidden')}`,
       });
       router.refresh();
     } catch {
@@ -252,7 +291,7 @@ export function SuperAdminConsole({
       }
       setActiveEvent(null);
       setEvents((prev) => prev.map((e) => (e.id === data.event!.id ? data.event! : e)));
-      setFeedback({ kind: 'ok', text: `Closed "${data.event.title}". Active slot is now idle.` });
+      setFeedback({ kind: 'ok', text: `${data.event.title} — ${tCommon('completed')}` });
       router.refresh();
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while closing competition.' });
@@ -278,7 +317,7 @@ export function SuperAdminConsole({
       setActiveEvent(data.event);
       setEvents((prev) => prev.map((e) => (e.id === data.event!.id ? data.event! : e)));
       setDraftToActivate('');
-      setFeedback({ kind: 'ok', text: `Activated "${data.event.title}" as the live event.` });
+      setFeedback({ kind: 'ok', text: `${data.event.title} — ${tCommon('live')}` });
       router.refresh();
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while activating competition.' });
@@ -314,12 +353,7 @@ export function SuperAdminConsole({
         return;
       }
       setSettings(data.settings);
-      setFeedback({
-        kind: 'ok',
-        text: data.settings.votingPaused
-          ? 'Emergency voting freeze ENABLED. New vote checkouts are blocked.'
-          : `Governance settings saved (${data.settings.commissionRatePercent}% commission, voting active).`,
-      });
+      setFeedback({ kind: 'ok', text: tCommon('saved') });
       router.refresh();
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while saving settings.' });
@@ -346,7 +380,7 @@ export function SuperAdminConsole({
         return;
       }
       setPayouts((prev) => prev.map((p) => (p.id === payoutId ? data.payout! : p)));
-      setFeedback({ kind: 'ok', text: `Payout updated to "${status}".` });
+      setFeedback({ kind: 'ok', text: `${status} ✓` });
       router.refresh();
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while updating payout.' });
@@ -375,7 +409,7 @@ export function SuperAdminConsole({
       setUsers((prev) => prev.map((u) => (u.uid === uid ? { ...u, role: data.user!.role } : u)));
       setFeedback({
         kind: 'ok',
-        text: `Updated ${data.user.email ?? uid} to ${ROLE_LABELS[nextRole]}.`,
+        text: `${data.user.email ?? uid} → ${roleLabels[nextRole]}`,
       });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while updating role.' });
@@ -402,7 +436,7 @@ export function SuperAdminConsole({
         return;
       }
       setInquiries((prev) => prev.map((i) => (i.id === inquiryId ? data.inquiry! : i)));
-      setFeedback({ kind: 'ok', text: `Inquiry marked "${status}".` });
+      setFeedback({ kind: 'ok', text: `${status} ✓` });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while updating inquiry.' });
     } finally {
@@ -417,12 +451,12 @@ export function SuperAdminConsole({
       <header className={styles.heading}>
         <div>
           <p className={styles.clearance}>
-            <ShieldCheck size={12} /> ROOT CLEARANCE · SUPER ADMIN
+            <ShieldCheck size={12} /> {t('clearance')}
           </p>
           <h1>
-            Command <em>center.</em>
+            {t('commandLead')} <em>{t('commandEm')}</em>
           </h1>
-          <p>Welcome back, {adminName}. Live governance, revenue oversight, and platform controls.</p>
+          <p>{t('commandSubtitle', { name: adminName })}</p>
         </div>
         <div className={styles.headingActions}>
           <button
@@ -431,10 +465,10 @@ export function SuperAdminConsole({
             onClick={refreshOverview}
             disabled={busy === 'refresh'}
           >
-            <RefreshCw size={14} /> {busy === 'refresh' ? 'Refreshing…' : 'Refresh'}
+            <RefreshCw size={14} /> {busy === 'refresh' ? tCommon('refreshing') : tCommon('refresh')}
           </button>
           <a className={styles.btnGold} href="/api/admin/finance/export">
-            <Download size={14} /> Export ledger CSV
+            <Download size={14} /> {t('exportLedgerCsv')}
           </a>
         </div>
       </header>
@@ -454,25 +488,23 @@ export function SuperAdminConsole({
         <div className={styles.freezeBanner}>
           <AlertTriangle size={20} />
           <div>
-            <strong>Emergency voting freeze is ACTIVE.</strong> New vote transactions are blocked
-            across the platform{settings.maintenanceMessage ? `: “${settings.maintenanceMessage}”` : '.'}
+            <strong>{t('freezeBannerTitle')}</strong> {t('freezeBannerBody')}
+            {settings.maintenanceMessage ? `: “${settings.maintenanceMessage}”` : '.'}
           </div>
         </div>
       )}
 
       <section className={styles.commandBanner}>
         <div>
-          <span
-            className={`${styles.commandBadge} ${!activeEvent ? styles.commandBadgeIdle : ''}`}
-          >
+          <span className={`${styles.commandBadge} ${!activeEvent ? styles.commandBadgeIdle : ''}`}>
             <i />
-            {activeEvent ? 'ACTIVE COMPETITION · SLOT 1 / 1' : 'SLOT 0 / 1 · IDLE'}
+            {activeEvent ? t('slotLive') : t('slotIdleLong')}
           </span>
-          <h2>{activeEvent ? activeEvent.title : 'No competition currently live.'}</h2>
+          <h2>{activeEvent ? activeEvent.title : t('noCompLive')}</h2>
           <p>
             {activeEvent
-              ? `${activeEvent.organizerName} · ${activeEvent.template} template · Results are currently ${activeEvent.resultVisibility.toUpperCase()}.`
-              : 'Activate a prepared draft below or create a new competition in Competition Control.'}
+              ? `${activeEvent.organizerName} · ${activeEvent.template} · ${activeEvent.resultVisibility.toUpperCase()}`
+              : t('noCompLiveSub')}
           </p>
         </div>
 
@@ -486,7 +518,7 @@ export function SuperAdminConsole({
                 onClick={handleToggleVisibility}
               >
                 {activeEvent.resultVisibility === 'live' ? <EyeOff size={14} /> : <Eye size={14} />}
-                {activeEvent.resultVisibility === 'live' ? 'Hide results' : 'Show results'}
+                {activeEvent.resultVisibility === 'live' ? t('hideResults') : t('showResults')}
               </button>
               <button
                 type="button"
@@ -494,10 +526,10 @@ export function SuperAdminConsole({
                 disabled={busy === 'close'}
                 onClick={handleCloseActive}
               >
-                <Lock size={13} /> {busy === 'close' ? 'Closing…' : 'Close event'}
+                <Lock size={13} /> {busy === 'close' ? t('closing') : t('closeEvent')}
               </button>
               <Link className={styles.btnGold} href={`/events/${activeEvent.slug}`}>
-                View live <ArrowRight size={13} />
+                {t('viewLive')} <ArrowRight size={13} />
               </Link>
             </>
           ) : drafts.length > 0 ? (
@@ -506,9 +538,9 @@ export function SuperAdminConsole({
                 className={styles.commandSelect}
                 value={draftToActivate}
                 onChange={(e) => setDraftToActivate(e.target.value)}
-                aria-label="Select draft to activate"
+                aria-label={t('selectDraft')}
               >
-                <option value="">Select draft…</option>
+                <option value="">{t('selectDraft')}</option>
                 {drafts.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.title}
@@ -521,32 +553,32 @@ export function SuperAdminConsole({
                 disabled={!draftToActivate || busy === 'activate'}
                 onClick={handleActivateDraft}
               >
-                {busy === 'activate' ? 'Activating…' : 'Activate now'}
+                {busy === 'activate' ? t('activating') : t('activateNow')}
               </button>
             </>
           ) : (
             <Link className={styles.btnGold} href="/admin/competitions">
-              Create competition <ArrowRight size={14} />
+              {t('createCompetition')} <ArrowRight size={14} />
             </Link>
           )}
         </div>
 
         <div className={styles.commandMeta}>
           <div>
-            <span>Active votes</span>
-            <b>{(activeEvent?.totalVotes ?? 0).toLocaleString()}</b>
+            <span>{t('activeVotes')}</span>
+            <b>{formatNumber(activeEvent?.totalVotes ?? 0, locale)}</b>
           </div>
           <div>
-            <span>Gross revenue</span>
-            <b>{finance.grossRevenueFcfa.toLocaleString()} FCFA</b>
+            <span>{t('grossRevenue')}</span>
+            <b>{formatNumber(finance.grossRevenueFcfa, locale)} FCFA</b>
           </div>
           <div>
-            <span>Commission rate</span>
+            <span>{t('commissionRate')}</span>
             <b>{settings.commissionRatePercent}%</b>
           </div>
           <div>
-            <span>Voting state</span>
-            <b>{settings.votingPaused ? 'FROZEN' : 'ACCEPTING'}</b>
+            <span>{t('votingState')}</span>
+            <b>{settings.votingPaused ? t('stateFrozen') : t('stateAccepting')}</b>
           </div>
         </div>
       </section>
@@ -558,67 +590,50 @@ export function SuperAdminConsole({
               <CircleDollarSign size={15} />
             </span>
           </div>
-          <p>Platform fees</p>
-          <h2>{finance.platformFeesFcfa.toLocaleString()}</h2>
-          <small>FCFA · view finance</small>
+          <p>{t('platformFees')}</p>
+          <h2>{formatNumber(finance.platformFeesFcfa, locale)}</h2>
+          <small>{t('viewFinance')}</small>
         </Link>
-        <button
-          type="button"
-          className={styles.metricCard}
-          onClick={() => setMobileTab('controls')}
-        >
+        <button type="button" className={styles.metricCard} onClick={() => setMobileTab('controls')}>
           <div className={styles.metricTop}>
             <span>
               <Trophy size={15} />
             </span>
           </div>
-          <p>Active slot</p>
+          <p>{t('activeSlot')}</p>
           <h2>{activeEvent ? '1 / 1' : '0 / 1'}</h2>
-          <small>{drafts.length} drafts ready</small>
+          <small>{t('draftsReady', { count: drafts.length })}</small>
         </button>
-        <button
-          type="button"
-          className={styles.metricCard}
-          onClick={() => setMobileTab('roles')}
-        >
+        <button type="button" className={styles.metricCard} onClick={() => setMobileTab('roles')}>
           <div className={styles.metricTop}>
             <span>
               <UsersRound size={15} />
             </span>
           </div>
-          <p>Accounts</p>
+          <p>{t('accounts')}</p>
           <h2>{users.length}</h2>
-          <small>
-            <b>{organizerCount}</b> organisers
-          </small>
+          <small>{t('organisersCount', { count: organizerCount })}</small>
         </button>
-        <button
-          type="button"
-          className={styles.metricCard}
-          onClick={() => setMobileTab('triage')}
-        >
+        <button type="button" className={styles.metricCard} onClick={() => setMobileTab('triage')}>
           <div className={styles.metricTop}>
             <span>
               <ShieldCheck size={15} />
             </span>
           </div>
-          <p>Action queue</p>
+          <p>{t('actionQueue')}</p>
           <h2>{triageCount}</h2>
-          <small>
-            {pendingPayouts.length} payouts · {openInquiries.length} msgs
-          </small>
+          <small>{t('queueMeta', { payouts: pendingPayouts.length, msgs: openInquiries.length })}</small>
         </button>
       </section>
 
-      {/* Mobile-only thumb-friendly segmented panel switcher */}
-      <div className={styles.mobileTabBar} role="tablist" aria-label="Dashboard sections">
+      <div className={styles.mobileTabBar} role="tablist" aria-label={t('commandLead')}>
         {(
           [
-            ['all', 'All'],
-            ['triage', `Triage${triageCount > 0 ? ` (${triageCount})` : ''}`],
-            ['controls', 'Controls'],
-            ['roles', 'Roles'],
-            ['audit', 'Audit'],
+            ['all', t('tabAll')],
+            ['triage', `${t('tabTriage')}${triageCount > 0 ? ` (${triageCount})` : ''}`],
+            ['controls', t('tabControls')],
+            ['roles', t('tabRoles')],
+            ['audit', t('tabAudit')],
           ] as [MobileTab, string][]
         ).map(([key, label]) => (
           <button
@@ -637,7 +652,6 @@ export function SuperAdminConsole({
       </div>
 
       <section className={styles.grid}>
-        {/* Governance & Emergency Controls */}
         <article
           className={`${styles.panel} ${
             mobileTab !== 'all' && mobileTab !== 'controls' ? styles.mobileHidden : ''
@@ -646,28 +660,24 @@ export function SuperAdminConsole({
           <div className={styles.sectionTitle}>
             <div>
               <p className="overline" style={{ marginBottom: 4 }}>
-                PLATFORM GOVERNANCE
+                {t('platformGov')}
               </p>
               <h2>
-                System <em>controls</em>
+                {t('systemControlsLead')} <em>{t('systemControlsEm')}</em>
               </h2>
             </div>
           </div>
           <div className={styles.formStack}>
-            <div
-              className={`${styles.freezeBox} ${
-                votingPausedInput ? styles.freezeBoxActive : ''
-              }`}
-            >
+            <div className={`${styles.freezeBox} ${votingPausedInput ? styles.freezeBoxActive : ''}`}>
               <div>
-                <b>Emergency voting freeze</b>
-                <p>Immediately blocks new vote checkout initialisations platform-wide.</p>
+                <b>{t('freezeTitle')}</b>
+                <p>{t('freezeDesc')}</p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={votingPausedInput}
-                aria-label="Toggle emergency voting freeze"
+                aria-label={t('freezeTitle')}
                 className={`${styles.switch} ${votingPausedInput ? styles.switchDangerOn : ''}`}
                 onClick={() => setVotingPausedInput((v) => !v)}
               >
@@ -675,7 +685,7 @@ export function SuperAdminConsole({
               </button>
             </div>
             <label className={styles.field}>
-              Revenue-share commission rate (%)
+              {t('commissionInput')}
               <input
                 type="number"
                 min={0}
@@ -686,11 +696,10 @@ export function SuperAdminConsole({
               />
             </label>
             <label className={styles.field}>
-              Maintenance notice (optional)
+              {t('maintenanceInput')}
               <input
                 type="text"
                 maxLength={200}
-                placeholder="e.g. Scheduled payment maintenance until 9:00 PM"
                 value={maintenanceInput}
                 onChange={(e) => setMaintenanceInput(e.target.value)}
               />
@@ -702,16 +711,15 @@ export function SuperAdminConsole({
                 disabled={busy === 'settings'}
                 onClick={handleSaveSettings}
               >
-                {busy === 'settings' ? 'Saving…' : 'Apply governance settings'}
+                {busy === 'settings' ? tCommon('saving') : t('applyGov')}
               </button>
               <a className={styles.btnOutline} href="/api/admin/finance/export">
-                <Download size={13} /> CSV ledger
+                <Download size={13} /> {t('csvLedger')}
               </a>
             </div>
           </div>
         </article>
 
-        {/* Pending Payout Triage */}
         <article
           className={`${styles.panel} ${
             mobileTab !== 'all' && mobileTab !== 'triage' ? styles.mobileHidden : ''
@@ -720,29 +728,30 @@ export function SuperAdminConsole({
           <div className={styles.sectionTitle}>
             <div>
               <p className="overline" style={{ marginBottom: 4 }}>
-                MONEY QUEUE
+                {t('moneyQueue')}
               </p>
               <h2>
-                Payout <em>triage</em>
+                {t('payoutTriageLead')} <em>{t('payoutTriageEm')}</em>
               </h2>
             </div>
             <Link href="/admin/finance">
-              Open finance <ArrowRight size={13} />
+              {t('openFinance')} <ArrowRight size={13} />
             </Link>
           </div>
           {pendingPayouts.length === 0 ? (
-            <p className={styles.emptyText}>All clear — no payout requests awaiting action.</p>
+            <p className={styles.emptyText}>{t('noPendingPayouts')}</p>
           ) : (
             pendingPayouts.map((req) => (
               <div className={styles.row} key={req.id}>
                 <div>
                   <b>
-                    {req.organizerName} · {req.amountFcfa.toLocaleString()} FCFA
+                    {req.organizerName} · {formatNumber(req.amountFcfa, locale)} FCFA
                   </b>
                   <small>
-                    {req.eventTitle} · {req.channel === 'mtn' ? 'MTN MoMo' : 'Orange Money'} · ••••{' '}
+                    {req.eventTitle} ·{' '}
+                    {req.channel === 'mtn' ? tCommon('mtnMomo') : tCommon('orangeMoney')} · ••••{' '}
                     {req.phoneLast4}
-                    {req.accountName ? ` · Holder: ${req.accountName}` : ''}
+                    {req.accountName ? ` · ${req.accountName}` : ''}
                   </small>
                 </div>
                 <div className={styles.rowActions}>
@@ -754,7 +763,7 @@ export function SuperAdminConsole({
                         disabled={busy === `payout-${req.id}`}
                         onClick={() => handlePayoutAction(req.id, 'approved')}
                       >
-                        Approve
+                        {t('approve')}
                       </button>
                       <button
                         type="button"
@@ -762,7 +771,7 @@ export function SuperAdminConsole({
                         disabled={busy === `payout-${req.id}`}
                         onClick={() => handlePayoutAction(req.id, 'on_hold')}
                       >
-                        Hold
+                        {t('hold')}
                       </button>
                     </>
                   )}
@@ -773,7 +782,7 @@ export function SuperAdminConsole({
                       disabled={busy === `payout-${req.id}`}
                       onClick={() => handlePayoutAction(req.id, 'settled')}
                     >
-                      Mark settled
+                      {t('markSettled')}
                     </button>
                   )}
                 </div>
@@ -782,7 +791,6 @@ export function SuperAdminConsole({
           )}
         </article>
 
-        {/* Incoming Contact Inquiries */}
         <article
           className={`${styles.panel} ${styles.fullSpanDesktop} ${
             mobileTab !== 'all' && mobileTab !== 'triage' ? styles.mobileHidden : ''
@@ -792,23 +800,23 @@ export function SuperAdminConsole({
             <div>
               <p className="overline" style={{ marginBottom: 4 }}>
                 <Mail size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                CONTACT INBOX
+                {t('contactInbox')}
               </p>
               <h2>
-                Incoming <em>inquiries</em>
+                {t('inquiriesLead')} <em>{t('inquiriesEm')}</em>
               </h2>
             </div>
-            <span className={styles.countChip}>{openInquiries.length} open</span>
+            <span className={styles.countChip}>{t('openCount', { count: openInquiries.length })}</span>
           </div>
           {openInquiries.length === 0 ? (
-            <p className={styles.emptyText}>No open contact or hosting inquiries right now.</p>
+            <p className={styles.emptyText}>{t('noInquiries')}</p>
           ) : (
             openInquiries.map((inq) => (
               <div className={styles.row} key={inq.id}>
                 <div>
                   <div className={styles.inqMetaRow}>
                     <span className={styles.topicTag}>
-                      {TOPIC_LABELS[inq.topic] ?? inq.topic}
+                      {topicLabels[inq.topic] ?? inq.topic}
                     </span>
                     <span
                       className={`${styles.inqStatus} ${
@@ -823,13 +831,8 @@ export function SuperAdminConsole({
                   </b>
                   <small>
                     {inq.phone ? `${inq.phone} · ` : ''}
-                    {inq.eventDate ? `Target date: ${inq.eventDate} · ` : ''}
-                    {inq.createdAt
-                      ? new Date(inq.createdAt).toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                        })
-                      : 'Just now'}
+                    {inq.eventDate ? `${inq.eventDate} · ` : ''}
+                    {inq.createdAt ? formatShortDate(inq.createdAt, locale) : tCommon('justNow')}
                   </small>
                   <p className={styles.inqBody}>{inq.message}</p>
                 </div>
@@ -841,7 +844,7 @@ export function SuperAdminConsole({
                       disabled={busy === `inq-${inq.id}`}
                       onClick={() => handleInquiryAction(inq.id, 'reviewed')}
                     >
-                      Mark reviewed
+                      {t('markReviewed')}
                     </button>
                   )}
                   <button
@@ -850,7 +853,7 @@ export function SuperAdminConsole({
                     disabled={busy === `inq-${inq.id}`}
                     onClick={() => handleInquiryAction(inq.id, 'resolved')}
                   >
-                    Resolve
+                    {t('resolve')}
                   </button>
                 </div>
               </div>
@@ -858,7 +861,6 @@ export function SuperAdminConsole({
           )}
         </article>
 
-        {/* Quick User Role Control */}
         <article
           className={`${styles.panel} ${
             mobileTab !== 'all' && mobileTab !== 'roles' ? styles.mobileHidden : ''
@@ -867,32 +869,32 @@ export function SuperAdminConsole({
           <div className={styles.sectionTitle}>
             <div>
               <p className="overline" style={{ marginBottom: 4 }}>
-                ACCESS CONTROL
+                {t('accessControl')}
               </p>
               <h2>
-                Quick role <em>lookup</em>
+                {t('quickRoleLead')} <em>{t('quickRoleEm')}</em>
               </h2>
             </div>
             <Link href="/admin/users">
-              All users <ArrowRight size={13} />
+              {t('allUsers')} <ArrowRight size={13} />
             </Link>
           </div>
           <input
             type="search"
             className={styles.searchInput}
-            placeholder="Search by email, name, or role…"
+            placeholder={t('searchUsersPlaceholder')}
             value={userQuery}
             onChange={(e) => setUserQuery(e.target.value)}
           />
           {filteredUsers.length === 0 ? (
-            <p className={styles.emptyText}>No matching user accounts.</p>
+            <p className={styles.emptyText}>{t('noMatchingUsers')}</p>
           ) : (
             filteredUsers.map((user) => (
               <div className={styles.row} key={user.uid}>
                 <div>
                   <b>
                     {user.displayName || user.email || 'User'}
-                    {user.uid === currentUid ? ' (you)' : ''}
+                    {user.uid === currentUid ? tCommon('youSuffix') : ''}
                   </b>
                   <small>{user.email ?? user.uid}</small>
                 </div>
@@ -900,12 +902,12 @@ export function SuperAdminConsole({
                   className={styles.roleSelect}
                   value={user.role}
                   disabled={busy === `role-${user.uid}`}
-                  aria-label={`Change role for ${user.email ?? user.uid}`}
+                  aria-label={user.email ?? user.uid}
                   onChange={(e) => handleRoleChange(user.uid, e.target.value as UserRole)}
                 >
                   {ROLE_OPTIONS.map((role) => (
                     <option key={role} value={role}>
-                      {ROLE_LABELS[role]}
+                      {roleLabels[role]}
                     </option>
                   ))}
                 </select>
@@ -914,7 +916,6 @@ export function SuperAdminConsole({
           )}
         </article>
 
-        {/* Live Audit Trail */}
         <article
           className={`${styles.panel} ${
             mobileTab !== 'all' && mobileTab !== 'audit' ? styles.mobileHidden : ''
@@ -923,27 +924,35 @@ export function SuperAdminConsole({
           <div className={styles.sectionTitle}>
             <div>
               <p className="overline" style={{ marginBottom: 4 }}>
-                IMMUTABLE LOG
+                {t('immutableLog')}
               </p>
               <h2>
-                Audit <em>trail</em>
+                {t('auditTrailLead')} <em>{t('auditTrailEm')}</em>
               </h2>
             </div>
           </div>
           <div className={styles.filterGroup}>
-            {(['all', 'votes', 'competitions', 'payouts', 'governance'] as const).map((cat) => (
+            {(
+              [
+                ['all', t('auditAll')],
+                ['votes', t('auditVotes')],
+                ['competitions', t('auditCompetitions')],
+                ['payouts', t('auditPayouts')],
+                ['governance', t('auditGovernance')],
+              ] as [AuditCategory, string][]
+            ).map(([cat, label]) => (
               <button
                 key={cat}
                 type="button"
                 className={`${styles.filterBtn} ${auditFilter === cat ? styles.filterBtnActive : ''}`}
                 onClick={() => setAuditFilter(cat)}
               >
-                {cat[0].toUpperCase() + cat.slice(1)}
+                {label}
               </button>
             ))}
           </div>
           {filteredLogs.length === 0 ? (
-            <p className={styles.emptyText}>No audit entries for this category yet.</p>
+            <p className={styles.emptyText}>{t('noAuditEntries')}</p>
           ) : (
             filteredLogs.map((log) => (
               <div className={styles.activity} key={log.id}>
@@ -951,14 +960,9 @@ export function SuperAdminConsole({
                   {categorizeAudit(log.action).slice(0, 2).toUpperCase()}
                 </span>
                 <p>
-                  {describeAction(log.action, log.details)}
+                  {describeAction(log.action, log.details, locale)}
                   <small>
-                    {log.createdAt
-                      ? new Date(log.createdAt).toLocaleString('en-GB', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })
-                      : 'Just now'}
+                    {log.createdAt ? formatDateTime(log.createdAt, locale) : tCommon('justNow')}
                   </small>
                 </p>
               </div>
