@@ -515,7 +515,18 @@
     "errInit": "Unable to initialize your vote right now.",
     "errInitNetwork": "Network error while starting your vote. Please try again.",
     "errConfirm": "Could not record your vote.",
-    "errConfirmNetwork": "Network error while confirming your vote."
+    "errConfirmNetwork": "Network error while confirming your vote.",
+    "stepVotes": "Votes",
+    "stepConfirm": "Confirm",
+    "stepDone": "Done",
+    "receiptBadge": "Verified vote receipt",
+    "receiptHeadline": "I just voted for {name}!",
+    "receiptVotesLabel": "Votes cast",
+    "receiptAmountLabel": "Total paid",
+    "receiptCarrierLabel": "Payment",
+    "receiptEventLabel": "Event",
+    "shareReceiptWhatsapp": "Share on WhatsApp",
+    "receiptWhatsappMsg": "I just sent {votes} votes to {name} (#{number}) in {event}! Join me and vote now: {url}"
   },
   "auth": {
     "backToVotezNow": "Back to VotezNow",

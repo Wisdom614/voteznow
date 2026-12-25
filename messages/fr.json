@@ -515,7 +515,18 @@
     "errInit": "Impossible d'initialiser votre vote pour le moment.",
     "errInitNetwork": "Erreur réseau lors du lancement du vote. Réessayez.",
     "errConfirm": "Impossible d'enregistrer votre vote.",
-    "errConfirmNetwork": "Erreur réseau lors de la confirmation du vote."
+    "errConfirmNetwork": "Erreur réseau lors de la confirmation du vote.",
+    "stepVotes": "Votes",
+    "stepConfirm": "Confirmer",
+    "stepDone": "Terminé",
+    "receiptBadge": "Reçu de vote vérifié",
+    "receiptHeadline": "Je viens de voter pour {name} !",
+    "receiptVotesLabel": "Votes envoyés",
+    "receiptAmountLabel": "Montant payé",
+    "receiptCarrierLabel": "Paiement",
+    "receiptEventLabel": "Événement",
+    "shareReceiptWhatsapp": "Partager sur WhatsApp",
+    "receiptWhatsappMsg": "Je viens d'envoyer {votes} votes à {name} (#{number}) pour {event} ! Rejoins-moi et vote maintenant : {url}"
   },
   "auth": {
     "backToVotezNow": "Retour sur VotezNow",
