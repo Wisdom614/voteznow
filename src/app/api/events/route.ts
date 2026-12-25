@@ -1,0 +1,57 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession, requireApiRole } from '@/lib/auth/session';
+import { createDraftEvent, getActiveCompetition, listEvents } from '@/lib/services/competitions';
+import { createEventSchema } from '@/validations/schemas';
+
+export async function GET(request: NextRequest) {
+  try {
+    const scope = request.nextUrl.searchParams.get('scope');
+    if (scope === 'active') {
+      const active = await getActiveCompetition();
+      return NextResponse.json(active);
+    }
+
+    const session = await getServerSession();
+    if (!session) {
+      const active = await getActiveCompetition();
+      return NextResponse.json({ events: active.event ? [active.event] : [] });
+    }
+
+    if (session.role === 'super_admin') {
+      const events = await listEvents();
+      return NextResponse.json({ events });
+    }
+
+    if (session.role === 'organizer') {
+      const events = await listEvents(session.uid);
+      return NextResponse.json({ events });
+    }
+
+    const active = await getActiveCompetition();
+    return NextResponse.json({ events: active.event ? [active.event] : [] });
+  } catch (error) {
+    console.error('Failed to list events', error);
+    return NextResponse.json({ error: 'Unable to load events.' }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireApiRole(['organizer', 'super_admin']);
+  if (auth.error) return auth.error;
+
+  const parsed = createEventSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Invalid event details.', issues: parsed.error.flatten() },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const event = await createDraftEvent(parsed.data, auth.session);
+    return NextResponse.json({ event }, { status: 201 });
+  } catch (error) {
+    console.error('Failed to create draft event', error);
+    return NextResponse.json({ error: 'Unable to create event draft.' }, { status: 500 });
+  }
+}

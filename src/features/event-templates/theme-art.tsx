@@ -1,0 +1,547 @@
+import type { EventTemplateKey } from '@/types/domain';
+
+/* Pure, server-safe coded animated SVG artwork, kinetic tickers & dividers
+ * for VotezNow's 5 event templates (zero raster images). */
+
+const ROYAL_RAYS = Array.from({ length: 24 }, (_, i) => i * 15);
+const EQ_BARS = [
+  { x: 0, h: 42, dur: '0.95s', delay: '-0.1s' },
+  { x: 20, h: 78, dur: '1.15s', delay: '-0.6s' },
+  { x: 40, h: 54, dur: '0.82s', delay: '-0.3s' },
+  { x: 60, h: 96, dur: '1.28s', delay: '-0.9s' },
+  { x: 80, h: 64, dur: '0.9s', delay: '-0.45s' },
+  { x: 100, h: 112, dur: '1.08s', delay: '-0.2s' },
+  { x: 120, h: 70, dur: '0.76s', delay: '-0.75s' },
+  { x: 140, h: 88, dur: '1.22s', delay: '-0.5s' },
+  { x: 160, h: 52, dur: '0.88s', delay: '-0.15s' },
+  { x: 180, h: 102, dur: '1.12s', delay: '-0.8s' },
+  { x: 200, h: 66, dur: '0.98s', delay: '-0.35s' },
+  { x: 220, h: 84, dur: '1.05s', delay: '-0.65s' },
+  { x: 240, h: 48, dur: '0.84s', delay: '-0.25s' },
+  { x: 260, h: 92, dur: '1.18s', delay: '-0.55s' },
+  { x: 280, h: 58, dur: '0.92s', delay: '-0.4s' },
+  { x: 300, h: 38, dur: '1.1s', delay: '-0.7s' },
+];
+const PRESTIGE_TICKS = Array.from({ length: 60 }, (_, i) => i * 6);
+const VINYL_GROOVES = [54, 70, 86, 102, 118, 134, 150, 166];
+
+export function ThemeHeroArt({
+  template,
+  compact = false,
+}: {
+  template: EventTemplateKey;
+  compact?: boolean;
+}) {
+  const cls = `tpl-art-layer tpl-art-${template}${compact ? ' tpl-art-compact' : ''}`;
+
+  if (template === 'royal') {
+    return (
+      <div className={cls} aria-hidden="true">
+        <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
+          <defs>
+            <radialGradient id="royalHalo" cx="72%" cy="48%" r="48%">
+              <stop offset="0%" stopColor="#f7d996" stopOpacity="0.28" />
+              <stop offset="55%" stopColor="#d49b4a" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#2c0c20" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="royalGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fce7b2" stopOpacity="0.85" />
+              <stop offset="50%" stopColor="#cfa052" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#f4d48c" stopOpacity="0.85" />
+            </linearGradient>
+          </defs>
+
+          <rect width="1200" height="640" fill="url(#royalHalo)" />
+
+          {/* Rotating 24-ray celestial sunburst */}
+          <g transform="translate(880, 310)">
+            <g className="art-royal-spin">
+              {ROYAL_RAYS.map((deg) => (
+                <line
+                  key={deg}
+                  x1="0"
+                  y1="-140"
+                  x2="0"
+                  y2={deg % 30 === 0 ? '-360' : '-285'}
+                  stroke="url(#royalGold)"
+                  strokeWidth={deg % 30 === 0 ? '1.3' : '0.7'}
+                  strokeOpacity={deg % 30 === 0 ? '0.42' : '0.22'}
+                  transform={`rotate(${deg})`}
+                />
+              ))}
+              <circle cx="0" cy="0" r="165" fill="none" stroke="url(#royalGold)" strokeWidth="0.9" strokeOpacity="0.35" strokeDasharray="4 6" />
+              <circle cx="0" cy="0" r="225" fill="none" stroke="url(#royalGold)" strokeWidth="0.7" strokeOpacity="0.22" />
+            </g>
+          </g>
+
+          {/* Double-hairline arched cathedral frame */}
+          <path
+            d="M 650 640 L 650 250 A 230 230 0 0 1 1110 250 L 1110 640"
+            fill="none"
+            stroke="url(#royalGold)"
+            strokeWidth="1.2"
+            strokeOpacity="0.34"
+          />
+          <path
+            d="M 672 640 L 672 256 A 208 208 0 0 1 1088 256 L 1088 640"
+            fill="none"
+            stroke="url(#royalGold)"
+            strokeWidth="0.7"
+            strokeOpacity="0.22"
+          />
+
+          {/* Symmetrical editorial laurel arcs */}
+          <g className="art-royal-draw" fill="none" stroke="#f7d996" strokeOpacity="0.36" strokeWidth="1.1">
+            <path d="M 880 560 C 780 530, 720 430, 740 310" />
+            <path d="M 880 560 C 980 530, 1040 430, 1020 310" />
+            <path d="M 744 450 C 722 444, 718 424, 734 416 C 742 430, 746 438, 744 450 Z" fill="#f7d996" fillOpacity="0.14" />
+            <path d="M 736 392 C 714 384, 712 364, 728 358 C 736 372, 739 381, 736 392 Z" fill="#f7d996" fillOpacity="0.14" />
+            <path d="M 1016 450 C 1038 444, 1042 424, 1026 416 C 1018 430, 1014 438, 1016 450 Z" fill="#f7d996" fillOpacity="0.14" />
+            <path d="M 1024 392 C 1046 384, 1048 364, 1032 358 C 1024 372, 1021 381, 1024 392 Z" fill="#f7d996" fillOpacity="0.14" />
+          </g>
+
+          {/* Architectural corner ornament left */}
+          <path d="M 38 118 L 38 38 L 118 38" fill="none" stroke="url(#royalGold)" strokeWidth="1" strokeOpacity="0.35" />
+          <path d="M 48 92 L 48 48 L 92 48" fill="none" stroke="url(#royalGold)" strokeWidth="0.6" strokeOpacity="0.22" />
+
+          {/* Drifting diamond starlight glints */}
+          {[
+            { x: 180, y: 120, s: 10, d: '0s' },
+            { x: 540, y: 95, s: 7, d: '-1.2s' },
+            { x: 640, y: 500, s: 9, d: '-2.4s' },
+            { x: 1090, y: 125, s: 11, d: '-0.8s' },
+            { x: 760, y: 170, s: 6, d: '-1.8s' },
+            { x: 390, y: 540, s: 8, d: '-3s' },
+          ].map((g, idx) => (
+            <path
+              key={idx}
+              className="art-royal-glint"
+              style={{ animationDelay: g.d, transformOrigin: `${g.x}px ${g.y}px` }}
+              d={`M ${g.x} ${g.y - g.s} L ${g.x + g.s * 0.3} ${g.y - g.s * 0.3} L ${g.x + g.s} ${g.y} L ${g.x + g.s * 0.3} ${g.y + g.s * 0.3} L ${g.x} ${g.y + g.s} L ${g.x - g.s * 0.3} ${g.y + g.s * 0.3} L ${g.x - g.s} ${g.y} L ${g.x - g.s * 0.3} ${g.y - g.s * 0.3} Z`}
+              fill="#fce7b2"
+              fillOpacity="0.7"
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'spotlight') {
+    return (
+      <div className={cls} aria-hidden="true">
+        <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
+          <defs>
+            <linearGradient id="spotBeamViolet" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.46" />
+              <stop offset="100%" stopColor="#4c1d95" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="spotBeamPink" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#f472b6" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#be185d" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="spotBeamCyan" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#090614" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="eqGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.15" />
+              <stop offset="55%" stopColor="#a855f7" stopOpacity="0.6" />
+              <stop offset="100%" stopColor="#f472b6" stopOpacity="0.88" />
+            </linearGradient>
+          </defs>
+
+          {/* Subtle stage floor perspective grid */}
+          <g stroke="#a78bfa" strokeOpacity="0.11" strokeWidth="1">
+            {[500, 535, 575, 620].map((y) => (
+              <line key={y} x1="0" y1={y} x2="1200" y2={y} />
+            ))}
+            {[-200, 0, 200, 400, 600, 800, 1000, 1200, 1400].map((x) => (
+              <line key={x} x1={600 + (x - 600) * 0.45} y1="490" x2={x} y2="640" />
+            ))}
+          </g>
+
+          {/* Sweeping concert truss light cones */}
+          <g className="art-spot-beam-a">
+            <polygon points="210,-10 245,-10 580,650 110,650" fill="url(#spotBeamViolet)" />
+          </g>
+          <g className="art-spot-beam-b">
+            <polygon points="940,-10 975,-10 1140,650 610,650" fill="url(#spotBeamPink)" />
+          </g>
+          <g className="art-spot-beam-c">
+            <polygon points="590,-10 618,-10 810,650 410,650" fill="url(#spotBeamCyan)" />
+          </g>
+
+          {/* Rotating holographic vinyl record behind poster */}
+          <g transform="translate(925, 305)">
+            <g className="art-spot-vinyl">
+              <circle cx="0" cy="0" r="185" fill="#140c2c" fillOpacity="0.55" stroke="#c084fc" strokeOpacity="0.32" strokeWidth="1.2" />
+              {VINYL_GROOVES.map((r) => (
+                <circle
+                  key={r}
+                  cx="0"
+                  cy="0"
+                  r={r}
+                  fill="none"
+                  stroke={r % 32 === 6 ? '#f472b6' : '#a78bfa'}
+                  strokeOpacity="0.22"
+                  strokeWidth="1"
+                  strokeDasharray={r === 150 ? '18 10' : undefined}
+                />
+              ))}
+              <circle cx="0" cy="0" r="32" fill="none" stroke="#f472b6" strokeWidth="2" strokeOpacity="0.55" />
+              <line x1="-175" y1="0" x2="-45" y2="0" stroke="#38bdf8" strokeOpacity="0.22" strokeWidth="1.4" />
+              <line x1="45" y1="0" x2="175" y2="0" stroke="#f472b6" strokeOpacity="0.25" strokeWidth="1.4" />
+            </g>
+          </g>
+
+          {/* 16-bar animated audio frequency equalizer */}
+          <g transform="translate(46, 595)">
+            {EQ_BARS.map((bar, i) => (
+              <rect
+                key={i}
+                className="art-spot-eq"
+                x={bar.x}
+                y={-bar.h}
+                width="12"
+                height={bar.h}
+                rx="3"
+                fill="url(#eqGrad)"
+                style={{
+                  animationDuration: bar.dur,
+                  animationDelay: bar.delay,
+                  transformOrigin: `${bar.x + 6}px 0px`,
+                }}
+              />
+            ))}
+          </g>
+
+          {/* Sound truss mount dots */}
+          <circle cx="228" cy="14" r="5" fill="#e9d5ff" fillOpacity="0.65" />
+          <circle cx="604" cy="14" r="5" fill="#bae6fd" fillOpacity="0.65" />
+          <circle cx="958" cy="14" r="5" fill="#fbcfe8" fillOpacity="0.65" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'champion') {
+    return (
+      <div className={cls} aria-hidden="true">
+        <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
+          <defs>
+            <radialGradient id="champFlood" cx="76%" cy="22%" r="52%">
+              <stop offset="0%" stopColor="#facc15" stopOpacity="0.24" />
+              <stop offset="48%" stopColor="#10b981" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#061c12" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          <rect width="1200" height="640" fill="url(#champFlood)" />
+
+          {/* Perspective stadium track/pitch geometry */}
+          <g stroke="#34d399" strokeOpacity="0.14" strokeWidth="1.2" fill="none">
+            <line x1="0" y1="450" x2="1200" y2="450" />
+            <line x1="0" y1="505" x2="1200" y2="505" />
+            <line x1="0" y1="570" x2="1200" y2="570" />
+            <ellipse cx="600" cy="560" rx="220" ry="70" stroke="#facc15" strokeOpacity="0.18" />
+            <line x1="600" y1="450" x2="600" y2="640" />
+            {[-120, 120, 360, 840, 1080, 1320].map((x) => (
+              <line key={x} x1={600 + (x - 600) * 0.42} y1="450" x2={x} y2="640" />
+            ))}
+          </g>
+
+          {/* Animated sliding diagonal velocity chevron strips */}
+          <g className="art-champ-chevrons" fill="#facc15" fillOpacity="0.09">
+            {Array.from({ length: 12 }, (_, i) => (
+              <polygon
+                key={i}
+                points={`${i * 130 - 120},0 ${i * 130 - 65},0 ${i * 130 + 185},640 ${i * 130 + 130},640`}
+              />
+            ))}
+          </g>
+
+          {/* Rotating championship shield telemetry radar */}
+          <g transform="translate(915, 295)">
+            <g className="art-champ-radar">
+              <circle cx="0" cy="0" r="205" fill="none" stroke="#facc15" strokeWidth="1.4" strokeOpacity="0.28" strokeDasharray="34 18 8 18" />
+              <circle cx="0" cy="0" r="170" fill="none" stroke="#34d399" strokeWidth="1" strokeOpacity="0.28" strokeDasharray="6 10" />
+            </g>
+            {/* Static shield crest */}
+            <path
+              d="M 0 -132 L 106 -90 L 94 28 C 84 94 42 134 0 154 C -42 134 -84 94 -94 28 L -106 -90 Z"
+              fill="#0b3b26"
+              fillOpacity="0.45"
+              stroke="#facc15"
+              strokeOpacity="0.4"
+              strokeWidth="2"
+            />
+            <polygon
+              points="0,-52 14,-16 52,-14 22,10 32,46 0,25 -32,46 -22,10 -52,-14 -14,-16"
+              fill="none"
+              stroke="#facc15"
+              strokeOpacity="0.42"
+              strokeWidth="1.8"
+            />
+          </g>
+
+          {/* Broadcast crosshair markers */}
+          <g stroke="#facc15" strokeOpacity="0.38" strokeWidth="1.5">
+            <path d="M 38 48 L 62 48 M 50 36 L 50 60" />
+            <path d="M 1138 48 L 1162 48 M 1150 36 L 1150 60" />
+            <path d="M 38 592 L 62 592 M 50 580 L 50 604" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'campus') {
+    return (
+      <div className={cls} aria-hidden="true">
+        <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
+          <defs>
+            <pattern id="campusHalftone" width="22" height="22" patternUnits="userSpaceOnUse">
+              <circle cx="4" cy="4" r="2.2" fill="#93c5fd" fillOpacity="0.28" />
+              <circle cx="15" cy="15" r="1.4" fill="#fbbf24" fillOpacity="0.22" />
+            </pattern>
+          </defs>
+
+          <rect width="1200" height="640" fill="url(#campusHalftone)" />
+
+          {/* Bold animated risograph squiggle ribbons */}
+          <path
+            className="art-campus-squiggle"
+            d="M -20 510 Q 120 420, 260 500 T 540 490 T 820 515 T 1120 475"
+            fill="none"
+            stroke="#fbbf24"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeDasharray="24 18"
+          />
+          <path
+            className="art-campus-squiggle-rev"
+            d="M 520 70 Q 670 150, 810 65 T 1100 95 T 1260 60"
+            fill="none"
+            stroke="#fb7185"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray="18 14"
+          />
+
+          {/* Spinning 8-point starburst stamp top right */}
+          <g transform="translate(1075, 145)">
+            <g className="art-campus-star-a">
+              <polygon
+                points="0,-78 18,-26 72,-46 34,-2 78,24 24,26 32,78 -4,36 -44,72 -28,20 -80,8 -32,-16 -56,-64 -10,-32"
+                fill="#fbbf24"
+                stroke="#111111"
+                strokeWidth="3"
+              />
+            </g>
+          </g>
+
+          {/* Secondary spinning starburst bottom left */}
+          <g transform="translate(88, 555)">
+            <g className="art-campus-star-b">
+              <polygon
+                points="0,-54 14,-20 50,-32 24,-2 54,18 18,20 22,54 -4,26 -30,50 -20,14 -56,6 -22,-12 -40,-44 -8,-22"
+                fill="#fb7185"
+                stroke="#111111"
+                strokeWidth="3"
+              />
+            </g>
+          </g>
+
+          {/* Floating geometric collage shapes with bold ink outlines */}
+          <g className="art-campus-bob">
+            <polygon points="620,115 685,152 622,190" fill="#34d399" stroke="#111111" strokeWidth="3" />
+          </g>
+          <g className="art-campus-bob-alt">
+            <circle cx="715" cy="520" r="28" fill="#fef08a" stroke="#111111" strokeWidth="3" />
+            <circle cx="715" cy="520" r="9" fill="#111111" />
+          </g>
+          <g className="art-campus-bob" transform="translate(1108, 498) rotate(18)">
+            <rect x="-32" y="-14" width="64" height="28" rx="14" fill="#fff9ec" stroke="#111111" strokeWidth="3" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  /* PRESTIGE — Architectural brushed-gold astrolabe & registration marks */
+  return (
+    <div className={cls} aria-hidden="true">
+      <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
+        <defs>
+          <linearGradient id="prestigeBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ecd090" stopOpacity="0.65" />
+            <stop offset="50%" stopColor="#9f7730" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#f3dc9f" stopOpacity="0.65" />
+          </linearGradient>
+          <linearGradient id="prestigeSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#d4af5f" stopOpacity="0" />
+            <stop offset="50%" stopColor="#d4af5f" stopOpacity="0.09" />
+            <stop offset="100%" stopColor="#d4af5f" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Fine architectural grid lines */}
+        <g stroke="#cfa24f" strokeOpacity="0.11" strokeWidth="0.9">
+          <line x1="80" y1="0" x2="80" y2="640" />
+          <line x1="600" y1="0" x2="600" y2="640" />
+          <line x1="1120" y1="0" x2="1120" y2="640" />
+          <line x1="0" y1="110" x2="1200" y2="110" />
+          <line x1="0" y1="530" x2="1200" y2="530" />
+        </g>
+
+        {/* Slow diagonal brass light sheen */}
+        <rect className="art-prestige-sheen" x="-400" y="0" width="420" height="640" fill="url(#prestigeSheen)" transform="skewX(-22)" />
+
+        {/* Three counter-rotating precision astrolabe rings */}
+        <g transform="translate(895, 320)">
+          <g className="art-prestige-ring-a">
+            <circle cx="0" cy="0" r="248" fill="none" stroke="url(#prestigeBrass)" strokeWidth="1" strokeOpacity="0.55" />
+            {PRESTIGE_TICKS.map((deg) => (
+              <line
+                key={deg}
+                x1="0"
+                y1="-248"
+                x2="0"
+                y2={deg % 30 === 0 ? '-230' : '-240'}
+                stroke="#ecd090"
+                strokeWidth={deg % 30 === 0 ? '1.3' : '0.65'}
+                strokeOpacity={deg % 30 === 0 ? '0.52' : '0.26'}
+                transform={`rotate(${deg})`}
+              />
+            ))}
+          </g>
+          <g className="art-prestige-ring-b">
+            <circle cx="0" cy="0" r="196" fill="none" stroke="url(#prestigeBrass)" strokeWidth="0.9" strokeOpacity="0.4" strokeDasharray="3 9" />
+            <ellipse cx="0" cy="0" rx="196" ry="74" fill="none" stroke="#cfa24f" strokeWidth="0.8" strokeOpacity="0.32" transform="rotate(-24)" />
+          </g>
+          <circle cx="0" cy="0" r="132" fill="none" stroke="#ecd090" strokeWidth="0.7" strokeOpacity="0.28" />
+          <line x1="-275" y1="0" x2="275" y2="0" stroke="#cfa24f" strokeWidth="0.6" strokeOpacity="0.2" />
+          <line x1="0" y1="-275" x2="0" y2="275" stroke="#cfa24f" strokeWidth="0.6" strokeOpacity="0.2" />
+        </g>
+
+        {/* Corner registration reticles */}
+        <g stroke="#ecd090" strokeOpacity="0.48" strokeWidth="1">
+          <path d="M 70 110 L 90 110 M 80 100 L 80 120" />
+          <path d="M 590 110 L 610 110 M 600 100 L 600 120" />
+          <path d="M 1110 110 L 1130 110 M 1120 100 L 1120 120" />
+          <path d="M 70 530 L 90 530 M 80 520 L 80 540" />
+          <path d="M 1110 530 L 1130 530 M 1120 520 L 1120 540" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+export function ThemeTicker({
+  template,
+  items,
+}: {
+  template: EventTemplateKey;
+  items: string[];
+}) {
+  if (template !== 'spotlight' && template !== 'champion' && template !== 'campus') {
+    return null;
+  }
+
+  const separator = template === 'champion' ? '///' : template === 'campus' ? '✦' : '●';
+  const cleaned = items.map((s) => s.trim()).filter(Boolean);
+  const track = [...cleaned, ...cleaned];
+
+  return (
+    <div className={`tpl-ticker tpl-ticker-${template}`} aria-hidden="true">
+      <div className="tpl-ticker-track">
+        {track.map((item, index) => (
+          <span className="tpl-ticker-item" key={`${item}-${index}`}>
+            <b>{item}</b>
+            <i>{separator}</i>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ThemeDivider({ template }: { template: EventTemplateKey }) {
+  if (template === 'royal') {
+    return (
+      <div className="tpl-divider tpl-divider-royal" aria-hidden="true">
+        <svg viewBox="0 0 400 28" className="tpl-divider-svg">
+          <line x1="0" y1="14" x2="165" y2="14" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+          <polygon points="200,4 210,14 200,24 190,14" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="178" cy="14" r="2.2" fill="currentColor" />
+          <circle cx="222" cy="14" r="2.2" fill="currentColor" />
+          <line x1="235" y1="14" x2="400" y2="14" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'prestige') {
+    return (
+      <div className="tpl-divider tpl-divider-prestige" aria-hidden="true">
+        <svg viewBox="0 0 400 24" className="tpl-divider-svg">
+          <line x1="0" y1="12" x2="180" y2="12" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+          <line x1="186" y1="6" x2="186" y2="18" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1" />
+          <rect x="195" y="7" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1" transform="rotate(45 200 12)" />
+          <line x1="214" y1="6" x2="214" y2="18" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1" />
+          <line x1="220" y1="12" x2="400" y2="12" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'champion') {
+    return (
+      <div className="tpl-divider tpl-divider-champion" aria-hidden="true">
+        <span className="tpl-champ-slash" />
+        <span className="tpl-champ-slash" />
+        <span className="tpl-champ-slash" />
+        <span className="tpl-champ-line" />
+      </div>
+    );
+  }
+
+  if (template === 'spotlight') {
+    return (
+      <div className="tpl-divider tpl-divider-spotlight" aria-hidden="true">
+        <svg viewBox="0 0 600 24" preserveAspectRatio="none" className="tpl-divider-svg-wide">
+          <defs>
+            <linearGradient id="spotWave" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#7c3aed" stopOpacity="0" />
+              <stop offset="35%" stopColor="#a855f7" stopOpacity="0.7" />
+              <stop offset="50%" stopColor="#f472b6" stopOpacity="0.9" />
+              <stop offset="65%" stopColor="#38bdf8" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M 0 12 L 220 12 L 235 4 L 250 20 L 265 2 L 280 22 L 295 6 L 310 18 L 325 4 L 340 20 L 355 8 L 370 12 L 600 12"
+            fill="none"
+            stroke="url(#spotWave)"
+            strokeWidth="1.8"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div className="tpl-divider tpl-divider-campus" aria-hidden="true">
+      <svg viewBox="0 0 600 18" preserveAspectRatio="none" className="tpl-divider-svg-wide">
+        <path
+          d="M 0 14 L 15 4 L 30 14 L 45 4 L 60 14 L 75 4 L 90 14 L 105 4 L 120 14 L 135 4 L 150 14 L 165 4 L 180 14 L 195 4 L 210 14 L 225 4 L 240 14 L 255 4 L 270 14 L 285 4 L 300 14 L 315 4 L 330 14 L 345 4 L 360 14 L 375 4 L 390 14 L 405 4 L 420 14 L 435 4 L 450 14 L 465 4 L 480 14 L 495 4 L 510 14 L 525 4 L 540 14 L 555 4 L 570 14 L 585 4 L 600 14"
+          fill="none"
+          stroke="#111111"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}

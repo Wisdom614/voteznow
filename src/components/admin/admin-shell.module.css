@@ -1,0 +1,412 @@
+.shell {
+  min-height: 100vh;
+  background: #f2f4f7;
+  color: #121a28;
+}
+
+.sidebar {
+  display: none;
+}
+
+.stage {
+  min-height: 100vh;
+}
+
+.topbar {
+  height: 66px;
+  background: #fff;
+  border-bottom: 1px solid #dde3eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  gap: 10px;
+}
+
+.menu {
+  border: 1px solid #dde3eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c283b;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.slotBadgeMobile {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #d9e3ec;
+  background: #f8fafc;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 9.5px;
+  color: #465669;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.slotBadgeMobile i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #93a1b1;
+}
+
+.mobileBrand,
+.brand {
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand > span,
+.mobileBrand > span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  background: linear-gradient(135deg, #e7c270 0%, #b5822a 100%);
+  color: #0b111c;
+  border-radius: 7px;
+  flex: none;
+}
+
+.brand small,
+.mobileBrand small {
+  font-size: 8px;
+  letter-spacing: 1.4px;
+  color: #cfa24f;
+  font-weight: 800;
+}
+
+.mobileBrand small {
+  color: #9e7322;
+}
+
+.topbarRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slotPill {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #d9e3ec;
+  background: #f8fafc;
+  border-radius: 20px;
+  padding: 6px 11px;
+  font-size: 11px;
+  color: #465669;
+  font-weight: 700;
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slotPill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #93a1b1;
+  flex: none;
+}
+
+.slotPillLive {
+  border-color: #b7e5d9;
+  background: #effbf7;
+  color: #096e5b;
+}
+
+.slotPillLive i {
+  background: #20c9a6;
+  box-shadow: 0 0 0 3px #20c9a62c;
+}
+
+.freezePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #f2c0b8;
+  background: #fdece9;
+  color: #b53d2e;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.publicLink {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #36475c;
+  padding: 7px 10px;
+  border: 1px solid #dde3eb;
+  border-radius: 7px;
+}
+
+.publicLink:hover {
+  border-color: #cfa24f;
+  color: #0b111c;
+}
+
+.avatar,
+.adminUser > span {
+  display: grid;
+  place-items: center;
+  background: #0f1726;
+  color: #f3d796;
+  border: 1.5px solid #cfa24f;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 10, 20, 0.62);
+  backdrop-filter: blur(4px);
+  z-index: 45;
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 36px 0 0;
+  max-width: 310px;
+  background: #0b111c;
+  border-top: 3px solid #cfa24f;
+  color: #fff;
+  padding: 22px 18px;
+  z-index: 50;
+  box-shadow: 24px 0 50px rgba(5, 10, 20, 0.55);
+  display: flex;
+  flex-direction: column;
+}
+
+.drawerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.drawerHeader button {
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.bottomNav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #0b111c;
+  border-top: 1px solid rgba(207, 162, 79, 0.32);
+  padding: 4px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 28px rgba(5, 10, 20, 0.25);
+}
+
+.bottomTab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  color: #9fadbf;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.bottomTabActive {
+  color: #ecc97b;
+}
+
+.bottomTabActive::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 22%;
+  right: 22%;
+  height: 2.5px;
+  border-radius: 0 0 3px 3px;
+  background: #cfa24f;
+}
+
+.navSectionLabel {
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  font-weight: 800;
+  color: #6f7e94;
+  padding: 0 12px;
+  margin: 0 0 8px;
+}
+
+.drawer nav,
+.sidebar nav {
+  display: grid;
+  gap: 4px;
+}
+
+.drawer nav {
+  margin-top: 36px;
+}
+
+.drawer nav a,
+.sidebar nav a {
+  color: #9fadbf;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 6px;
+  border-left: 2px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.14s, color 0.14s;
+}
+
+.drawer nav a:hover,
+.sidebar nav a:hover {
+  background: #ffffff0c;
+  color: #eef3f8;
+}
+
+.drawer nav a.active,
+.sidebar nav a.active {
+  background: linear-gradient(90deg, rgba(207, 162, 79, 0.18) 0%, rgba(207, 162, 79, 0.04) 100%);
+  border-left-color: #cfa24f;
+  color: #fff;
+  font-weight: 700;
+}
+
+.adminUser {
+  margin-top: auto;
+  border-top: 1px solid #ffffff16;
+  padding: 16px 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adminUser p {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.adminUser b {
+  font-size: 11px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adminUser small {
+  font-size: 9px;
+  color: #cfa24f;
+  letter-spacing: 0.7px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.signOutBtn {
+  margin-top: 12px;
+  width: 100%;
+  border: 1px solid #ffffff1f;
+  background: #131c2e;
+  color: #c5d0de;
+  border-radius: 7px;
+  padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.signOutBtn:hover {
+  background: #1c2740;
+  border-color: #cfa24f66;
+  color: #fff;
+}
+
+@media (min-width: 860px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 256px 1fr;
+  }
+
+  .sidebar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    background: #0b111c;
+    border-top: 3px solid #cfa24f;
+    color: #fff;
+    padding: 24px 14px 20px;
+    flex-direction: column;
+  }
+
+  .sidebar nav {
+    margin-top: 36px;
+  }
+
+  .topbar {
+    height: 70px;
+    padding: 0 38px;
+    justify-content: flex-end;
+  }
+
+  .menu,
+  .mobileBrand,
+  .drawer,
+  .backdrop,
+  .slotBadgeMobile,
+  .bottomNav {
+    display: none;
+  }
+
+  .slotPill,
+  .publicLink {
+    display: inline-flex;
+  }
+}

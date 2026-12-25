@@ -1,0 +1,472 @@
+/* Shared warm-alabaster editorial stylesheet for About, Contact, Privacy, and Terms. */
+
+.pageHero {
+  background-color: #faf8f4;
+  background-image:
+    linear-gradient(to right, rgba(16, 24, 39, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 24, 39, 0.032) 1px, transparent 1px);
+  background-size: 48px 48px;
+  border-bottom: 1px solid #e6e0d4;
+  padding: 52px 0 56px;
+}
+
+.heroTitle {
+  font-size: clamp(36px, 6vw, 60px);
+  line-height: 1.03;
+  letter-spacing: -2.2px;
+  color: #101827;
+  margin: 0 0 16px;
+  max-width: 760px;
+}
+
+.heroTitle em,
+.sectionTitle em,
+.closingTitle em {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  color: #0e8a73;
+}
+
+.heroLead {
+  font-size: 16px;
+  line-height: 1.66;
+  color: #4f5d6d;
+  max-width: 580px;
+  margin: 0;
+}
+
+.section {
+  background: #ffffff;
+  padding: 64px 0;
+}
+
+.sectionAlt {
+  background: #faf8f4;
+  border-top: 1px solid #e6e0d4;
+  border-bottom: 1px solid #e6e0d4;
+  padding: 64px 0;
+}
+
+.sectionTitle {
+  font-size: clamp(28px, 4.2vw, 42px);
+  line-height: 1.07;
+  letter-spacing: -1.4px;
+  color: #101827;
+  margin: 0 0 12px;
+}
+
+/* ---------- Contact Layout ---------- */
+
+.contactGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.infoStack {
+  display: grid;
+  gap: 14px;
+}
+
+.infoCard {
+  background: #faf8f4;
+  border: 1px solid #e6e0d4;
+  border-radius: 18px;
+  padding: 22px;
+}
+
+.infoCard h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #101827;
+  margin: 0 0 8px;
+}
+
+.infoCard p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #536273;
+  margin: 0;
+}
+
+.infoCard ul {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #4b5a6b;
+}
+
+.formCard {
+  background: #ffffff;
+  border: 1px solid #e4ddd0;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 18px 46px rgba(16, 24, 39, 0.05);
+}
+
+.formCard h2 {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+  color: #101827;
+  margin: 0 0 6px;
+}
+
+.formIntro {
+  font-size: 13.5px;
+  color: #5b6978;
+  margin: 0 0 20px;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.topicLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: #182230;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.topicRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.topicBtn {
+  border: 1px solid #ded7c9;
+  background: #faf8f4;
+  color: #3f4e5f;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.topicActive {
+  background: #101827;
+  border-color: #101827;
+  color: #ffffff;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #182230;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  border: 1px solid #d9d1c2;
+  border-radius: 10px;
+  background: #faf8f4;
+  color: #101827;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 12px 13px;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color: #0e8a73;
+  background: #ffffff;
+}
+
+.formError {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #fee7e3;
+  border: 1px solid #f5c3ba;
+  color: #9b3e2e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.submitBtn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.successBox {
+  text-align: center;
+  padding: 24px 12px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.successIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e3f8f3;
+  color: #0e8a73;
+  display: grid;
+  place-items: center;
+}
+
+.successBox h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.successBox p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #536273;
+  max-width: 400px;
+}
+
+.refPill {
+  font-family: 'Space Mono', monospace;
+  font-size: 11.5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #f5f1e9;
+  border: 1px solid #e4ddd0;
+  color: #101827;
+}
+
+.faqWrap {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+/* ---------- About Layout ---------- */
+
+.principlesGrid,
+.rolesGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #e6e0d4;
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.cardWarm {
+  background: #faf8f4;
+}
+
+.card h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #101827;
+  margin: 0 0 8px;
+  letter-spacing: -0.3px;
+}
+
+.card p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #536273;
+  margin: 0;
+}
+
+.cardNum {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0e8a73;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.closingCard {
+  background: #101827;
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 40px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.closingTitle {
+  font-size: clamp(28px, 4.2vw, 42px);
+  line-height: 1.06;
+  letter-spacing: -1.5px;
+  margin: 0;
+  max-width: 560px;
+}
+
+.closingTitle em {
+  color: #6ee7d2;
+}
+
+.closingActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.closingGhost {
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ---------- Legal Pages (Privacy & Terms) ---------- */
+
+.legalGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.tocCard {
+  background: #faf8f4;
+  border: 1px solid #e6e0d4;
+  border-radius: 16px;
+  padding: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+.tocCard strong {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #647182;
+  margin-bottom: 2px;
+}
+
+.tocCard a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #344254;
+  padding: 4px 0;
+}
+
+.tocCard a:hover {
+  color: #0e8a73;
+}
+
+.legalBody {
+  max-width: 720px;
+}
+
+.legalSection {
+  padding-bottom: 28px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid #ece6da;
+  scroll-margin-top: 90px;
+}
+
+.legalSection:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
+.legalSection h2 {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  color: #101827;
+  margin: 0 0 10px;
+}
+
+.legalSection p {
+  font-size: 15px;
+  line-height: 1.72;
+  color: #4b5a6b;
+  margin: 0 0 12px;
+}
+
+.legalSection ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: #4b5a6b;
+}
+
+.legalUpdated {
+  font-size: 12.5px;
+  color: #647182;
+  margin: 12px 0 0;
+}
+
+@media (min-width: 640px) {
+  .fieldRow {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .topicRow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 820px) {
+  .pageHero {
+    padding: 72px 0 74px;
+  }
+
+  .section,
+  .sectionAlt {
+    padding: 80px 0;
+  }
+
+  .contactGrid {
+    grid-template-columns: 0.85fr 1.15fr;
+    gap: 44px;
+  }
+
+  .formCard {
+    padding: 34px;
+  }
+
+  .principlesGrid,
+  .rolesGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .closingCard {
+    flex-direction: row;
+    align-items: center;
+    padding: 50px 46px;
+  }
+
+  .legalGrid {
+    grid-template-columns: 240px 1fr;
+    gap: 52px;
+  }
+
+  .tocCard {
+    position: sticky;
+    top: 94px;
+  }
+}

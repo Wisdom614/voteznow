@@ -1,0 +1,604 @@
+import { FieldValue } from 'firebase-admin/firestore';
+import type { z } from 'zod';
+import type {
+  ActiveCompetitionPointer,
+  ContestantDocument,
+  EventDocument,
+} from '@/types/domain';
+import type { SessionUser } from '@/lib/auth/session';
+import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
+import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import type {
+  createContestantSchema,
+  createEventSchema,
+  updateContestantSchema,
+  updateEventSchema,
+} from '@/validations/schemas';
+
+const ACTIVE_DOC_PATH = 'platform/activeCompetition';
+
+function serializeTimestamps<T>(value: T): T {
+  if (value === null || value === undefined) return value;
+  if (typeof value !== 'object') return value;
+
+  if ('toDate' in value && typeof (value as { toDate?: unknown }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate().toISOString() as unknown as T;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => serializeTimestamps(item)) as unknown as T;
+  }
+
+  const out: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    out[key] = serializeTimestamps(entry);
+  }
+  return out as T;
+}
+
+function toEventDocument(id: string, data: Record<string, unknown>): EventDocument {
+  return serializeTimestamps({
+    ...(data as Omit<EventDocument, 'id'>),
+    id,
+  });
+}
+
+function toContestantDocument(id: string, data: Record<string, unknown>): ContestantDocument {
+  return serializeTimestamps({
+    ...(data as Omit<ContestantDocument, 'id'>),
+    id,
+  });
+}
+
+function timestampToMs(value: unknown): number {
+  if (!value) return 0;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  if (typeof value === 'object' && 'toMillis' in value && typeof value.toMillis === 'function') {
+    return value.toMillis() as number;
+  }
+  return 0;
+}
+
+export async function getActiveCompetition(): Promise<{
+  pointer: ActiveCompetitionPointer | null;
+  event: EventDocument | null;
+}> {
+  const db = getFirebaseAdminFirestore();
+  const pointerSnap = await db.doc(ACTIVE_DOC_PATH).get();
+
+  if (!pointerSnap.exists) {
+    return { pointer: null, event: null };
+  }
+
+  const pointer = serializeTimestamps(pointerSnap.data() as ActiveCompetitionPointer);
+  if (!pointer.eventId) {
+    return { pointer, event: null };
+  }
+
+  const eventSnap = await db.collection('events').doc(pointer.eventId).get();
+  if (!eventSnap.exists) {
+    return { pointer, event: null };
+  }
+
+  return {
+    pointer,
+    event: toEventDocument(eventSnap.id, eventSnap.data() ?? {}),
+  };
+}
+
+export async function getEventById(eventId: string): Promise<EventDocument | null> {
+  const snap = await getFirebaseAdminFirestore().collection('events').doc(eventId).get();
+  if (!snap.exists) return null;
+  return toEventDocument(snap.id, snap.data() ?? {});
+}
+
+export async function getEventBySlug(slug: string): Promise<EventDocument | null> {
+  const snapshot = await getFirebaseAdminFirestore()
+    .collection('events')
+    .where('slug', '==', slug)
+    .limit(1)
+    .get();
+
+  if (snapshot.empty) return null;
+  const doc = snapshot.docs[0];
+  return toEventDocument(doc.id, doc.data());
+}
+
+export async function listEvents(organizerId?: string): Promise<EventDocument[]> {
+  const db = getFirebaseAdminFirestore();
+  let query: FirebaseFirestore.Query = db.collection('events');
+
+  if (organizerId) {
+    query = query.where('organizerId', '==', organizerId);
+  }
+
+  const snapshot = await query.limit(100).get();
+  const items = snapshot.docs.map((doc) => toEventDocument(doc.id, doc.data()));
+
+  return items.sort((a, b) => timestampToMs(b.updatedAt) - timestampToMs(a.updatedAt));
+}
+
+export async function createDraftEvent(
+  input: z.infer<typeof createEventSchema>,
+  actor: SessionUser,
+): Promise<EventDocument> {
+  const db = getFirebaseAdminFirestore();
+  const eventRef = db.collection('events').doc();
+  const auditRef = db.collection('auditLogs').doc();
+
+  const eventData: Omit<EventDocument, 'id'> = {
+    slug: input.slug,
+    title: input.title,
+    organizerId: actor.uid,
+    organizerName: input.organizerName,
+    description: input.description,
+    template: input.template,
+    votingMode: input.votingMode,
+    pricePerVoteFcfa: input.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA,
+    resultVisibility: input.resultVisibility,
+    commercialModel: input.commercialModel,
+    status: 'draft',
+    published: false,
+    coverImageUrl: input.coverImageUrl ?? null,
+    logoMode: input.logoMode ?? 'letter',
+    logoUrl: input.logoUrl ?? null,
+    logoLetters: input.logoLetters ?? null,
+    supportEmail: input.supportEmail ?? null,
+    supportPhone: input.supportPhone ?? null,
+    heroKicker: input.heroKicker ?? null,
+    ctaLabel: input.ctaLabel ?? null,
+    closesAt: input.closesAt ?? null,
+    rules: input.rules,
+    contestantCount: 0,
+    totalVotes: 0,
+  };
+
+  await db.runTransaction(async (transaction) => {
+    transaction.set(eventRef, {
+      ...eventData,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    transaction.set(auditRef, {
+      action: 'event.draft.created',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'event',
+      targetId: eventRef.id,
+      details: { title: input.title, slug: input.slug },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  const nowIso = new Date().toISOString();
+  return { id: eventRef.id, ...eventData, createdAt: nowIso, updatedAt: nowIso };
+}
+
+export async function updateEventDetails(
+  eventId: string,
+  input: z.infer<typeof updateEventSchema>,
+  actor: SessionUser,
+): Promise<EventDocument> {
+  const db = getFirebaseAdminFirestore();
+  const eventRef = db.collection('events').doc(eventId);
+  const auditRef = db.collection('auditLogs').doc();
+
+  return db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(eventRef);
+    if (!snap.exists) {
+      throw new Error('EVENT_NOT_FOUND');
+    }
+
+    const existing = snap.data() as Record<string, unknown>;
+    if (actor.role !== 'super_admin' && existing.organizerId !== actor.uid) {
+      throw new Error('FORBIDDEN');
+    }
+
+    const updates: Record<string, unknown> = {
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    const changedKeys: string[] = [];
+
+    for (const [key, value] of Object.entries(input)) {
+      if (value !== undefined) {
+        updates[key] = value;
+        changedKeys.push(key);
+      }
+    }
+
+    transaction.update(eventRef, updates);
+    transaction.set(auditRef, {
+      action: 'event.updated',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'event',
+      targetId: eventId,
+      details: { changedKeys },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return toEventDocument(eventId, {
+      ...existing,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
+/**
+ * Enforces the VotezNow single-active-competition invariant transactionally.
+ */
+export async function activateCompetition(
+  eventId: string,
+  actor: SessionUser,
+): Promise<EventDocument> {
+  const db = getFirebaseAdminFirestore();
+  const pointerRef = db.doc(ACTIVE_DOC_PATH);
+  const eventRef = db.collection('events').doc(eventId);
+  const competitionRef = db.collection('competitions').doc(eventId);
+  const auditRef = db.collection('auditLogs').doc();
+
+  return db.runTransaction(async (transaction) => {
+    const [pointerSnap, eventSnap] = await Promise.all([
+      transaction.get(pointerRef),
+      transaction.get(eventRef),
+    ]);
+
+    if (!eventSnap.exists) {
+      throw new Error('EVENT_NOT_FOUND');
+    }
+
+    const currentPointer = pointerSnap.exists
+      ? (pointerSnap.data() as ActiveCompetitionPointer)
+      : null;
+
+    if (currentPointer?.eventId && currentPointer.eventId !== eventId) {
+      throw new Error('ANOTHER_COMPETITION_ACTIVE');
+    }
+
+    const eventData = eventSnap.data() ?? {};
+
+    transaction.set(
+      pointerRef,
+      {
+        eventId,
+        competitionId: eventId,
+        updatedBy: actor.uid,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+
+    transaction.set(
+      competitionRef,
+      {
+        id: eventId,
+        eventId,
+        isActive: true,
+        activatedBy: actor.uid,
+        activatedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+
+    transaction.update(eventRef, {
+      status: 'active',
+      published: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    transaction.set(auditRef, {
+      action: 'competition.activated',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'competition',
+      targetId: eventId,
+      details: { title: eventData.title ?? null },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return toEventDocument(eventId, {
+      ...eventData,
+      status: 'active',
+      published: true,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function closeCompetition(
+  eventId: string,
+  actor: SessionUser,
+): Promise<EventDocument> {
+  const db = getFirebaseAdminFirestore();
+  const pointerRef = db.doc(ACTIVE_DOC_PATH);
+  const eventRef = db.collection('events').doc(eventId);
+  const competitionRef = db.collection('competitions').doc(eventId);
+  const auditRef = db.collection('auditLogs').doc();
+
+  return db.runTransaction(async (transaction) => {
+    const [pointerSnap, eventSnap] = await Promise.all([
+      transaction.get(pointerRef),
+      transaction.get(eventRef),
+    ]);
+
+    if (!eventSnap.exists) {
+      throw new Error('EVENT_NOT_FOUND');
+    }
+
+    const eventData = eventSnap.data() ?? {};
+    const currentPointer = pointerSnap.exists
+      ? (pointerSnap.data() as ActiveCompetitionPointer)
+      : null;
+
+    if (currentPointer?.eventId === eventId) {
+      transaction.set(
+        pointerRef,
+        {
+          eventId: null,
+          competitionId: null,
+          updatedBy: actor.uid,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+    }
+
+    transaction.set(
+      competitionRef,
+      {
+        id: eventId,
+        eventId,
+        isActive: false,
+        closedBy: actor.uid,
+        closedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+
+    transaction.update(eventRef, {
+      status: 'completed',
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    transaction.set(auditRef, {
+      action: 'competition.closed',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'competition',
+      targetId: eventId,
+      details: { title: eventData.title ?? null },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return toEventDocument(eventId, {
+      ...eventData,
+      status: 'completed',
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function listEventContestants(eventId: string): Promise<ContestantDocument[]> {
+  const db = getFirebaseAdminFirestore();
+  const snapshot = await db
+    .collection('events')
+    .doc(eventId)
+    .collection('contestants')
+    .get();
+
+  const items = snapshot.docs.map((doc) => toContestantDocument(doc.id, doc.data()));
+  return items.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+}
+
+export async function addEventContestant(
+  eventId: string,
+  input: z.infer<typeof createContestantSchema>,
+  actor: SessionUser,
+): Promise<ContestantDocument> {
+  const db = getFirebaseAdminFirestore();
+  const eventRef = db.collection('events').doc(eventId);
+  const contestantRef = eventRef.collection('contestants').doc();
+  const auditRef = db.collection('auditLogs').doc();
+
+  return db.runTransaction(async (transaction) => {
+    const eventSnap = await transaction.get(eventRef);
+    if (!eventSnap.exists) {
+      throw new Error('EVENT_NOT_FOUND');
+    }
+
+    const eventData = eventSnap.data() as Omit<EventDocument, 'id'>;
+    if (actor.role !== 'super_admin' && eventData.organizerId !== actor.uid) {
+      throw new Error('FORBIDDEN');
+    }
+
+    const contestant: Omit<ContestantDocument, 'id'> = {
+      eventId,
+      slug: input.slug,
+      name: input.name,
+      number: input.number,
+      category: input.category,
+      bio: input.bio,
+      city: input.city ?? null,
+      tagline: input.tagline ?? null,
+      color: input.color,
+      photoUrl: input.photoUrl ?? null,
+      photoPublicId: input.photoPublicId ?? null,
+      userId: input.userId ?? null,
+      votes: 0,
+    };
+
+    transaction.set(contestantRef, {
+      ...contestant,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    transaction.update(eventRef, {
+      contestantCount: FieldValue.increment(1),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    transaction.set(auditRef, {
+      action: 'contestant.created',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'contestant',
+      targetId: contestantRef.id,
+      details: { eventId, name: input.name, number: input.number },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    const nowIso = new Date().toISOString();
+    return { id: contestantRef.id, ...contestant, createdAt: nowIso, updatedAt: nowIso };
+  });
+}
+
+const CONTESTANT_SELF_FIELDS = new Set([
+  'name',
+  'city',
+  'tagline',
+  'bio',
+  'photoUrl',
+  'photoPublicId',
+]);
+
+export async function updateContestantDetails(
+  eventId: string,
+  contestantId: string,
+  input: z.infer<typeof updateContestantSchema>,
+  actor: SessionUser,
+): Promise<ContestantDocument> {
+  const db = getFirebaseAdminFirestore();
+  const eventRef = db.collection('events').doc(eventId);
+  const contestantRef = eventRef.collection('contestants').doc(contestantId);
+  const auditRef = db.collection('auditLogs').doc();
+
+  return db.runTransaction(async (transaction) => {
+    const [eventSnap, contestantSnap] = await Promise.all([
+      transaction.get(eventRef),
+      transaction.get(contestantRef),
+    ]);
+
+    if (!eventSnap.exists) throw new Error('EVENT_NOT_FOUND');
+    if (!contestantSnap.exists) throw new Error('CONTESTANT_NOT_FOUND');
+
+    const eventData = eventSnap.data() as Record<string, unknown>;
+    const existing = contestantSnap.data() as Record<string, unknown>;
+
+    const isAdmin = actor.role === 'super_admin';
+    const isOrganizer = actor.role === 'organizer' && eventData.organizerId === actor.uid;
+    const isSelf = actor.role === 'contestant' && existing.userId === actor.uid;
+
+    if (!isAdmin && !isOrganizer && !isSelf) {
+      throw new Error('FORBIDDEN');
+    }
+
+    const updates: Record<string, unknown> = {
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    const changedKeys: string[] = [];
+
+    for (const [key, value] of Object.entries(input)) {
+      if (value === undefined) continue;
+      if (isSelf && !isAdmin && !isOrganizer && !CONTESTANT_SELF_FIELDS.has(key)) {
+        continue;
+      }
+      updates[key] = value;
+      changedKeys.push(key);
+    }
+
+    transaction.update(contestantRef, updates);
+    transaction.set(auditRef, {
+      action: 'contestant.updated',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'contestant',
+      targetId: contestantId,
+      details: { eventId, changedKeys },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return toContestantDocument(contestantId, {
+      ...existing,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function deleteContestant(
+  eventId: string,
+  contestantId: string,
+  actor: SessionUser,
+): Promise<{ deletedId: string }> {
+  const db = getFirebaseAdminFirestore();
+  const eventRef = db.collection('events').doc(eventId);
+  const contestantRef = eventRef.collection('contestants').doc(contestantId);
+  const auditRef = db.collection('auditLogs').doc();
+
+  return db.runTransaction(async (transaction) => {
+    const [eventSnap, contestantSnap] = await Promise.all([
+      transaction.get(eventRef),
+      transaction.get(contestantRef),
+    ]);
+
+    if (!eventSnap.exists) throw new Error('EVENT_NOT_FOUND');
+    if (!contestantSnap.exists) throw new Error('CONTESTANT_NOT_FOUND');
+
+    const eventData = eventSnap.data() as Record<string, unknown>;
+    const existing = contestantSnap.data() as Record<string, unknown>;
+
+    const isAdmin = actor.role === 'super_admin';
+    const isOrganizer = actor.role === 'organizer' && eventData.organizerId === actor.uid;
+    if (!isAdmin && !isOrganizer) {
+      throw new Error('FORBIDDEN');
+    }
+
+    if (Number(existing.votes ?? 0) > 0) {
+      throw new Error('CONTESTANT_HAS_VOTES');
+    }
+
+    const currentCount = Number(eventData.contestantCount ?? 1);
+    transaction.delete(contestantRef);
+    transaction.update(eventRef, {
+      contestantCount: Math.max(0, currentCount - 1),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    transaction.set(auditRef, {
+      action: 'contestant.deleted',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'contestant',
+      targetId: contestantId,
+      details: { eventId, name: existing.name ?? null, number: existing.number ?? null },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return { deletedId: contestantId };
+  });
+}
+
+export async function findContestantForUser(
+  uid: string,
+): Promise<{ event: EventDocument; contestant: ContestantDocument } | null> {
+  const { event } = await getActiveCompetition();
+  if (!event) return null;
+
+  const snap = await getFirebaseAdminFirestore()
+    .collection('events')
+    .doc(event.id)
+    .collection('contestants')
+    .where('userId', '==', uid)
+    .limit(1)
+    .get();
+
+  if (snap.empty) return null;
+  const doc = snap.docs[0];
+  return { event, contestant: toContestantDocument(doc.id, doc.data()) };
+}

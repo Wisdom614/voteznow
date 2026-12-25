@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.role == 'super_admin';
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isEventOrganizer(eventId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/events/$(eventId)).data.organizerId == request.auth.uid;
+    }
+
+    match /platform/activeCompetition {
+      allow read: if true;
+      allow write: if false; // Server-side transactional writes only.
+    }
+
+    match /platform/settings {
+      allow read: if isAdmin();
+      allow write: if false; // Server-side super admin controls only.
+    }
+
+    match /competitions/{competitionId} {
+      allow read: if resource.data.isActive == true || isAdmin();
+      allow write: if false; // Server-side transactional writes only.
+    }
+
+    match /events/{eventId} {
+      allow read: if resource.data.published == true
+        || isAdmin()
+        || (signedIn() && resource.data.organizerId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /events/{eventId}/contestants/{contestantId} {
+      allow read: if get(/databases/$(database)/documents/events/$(eventId)).data.published == true
+        || isAdmin()
+        || isEventOrganizer(eventId);
+      allow write: if isAdmin() || isEventOrganizer(eventId);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if false; // Created via server-side Auth session endpoint.
+      allow update: if isOwner(uid) && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    match /votes/{voteId} {
+      allow read: if isAdmin();
+      allow write: if false; // Server-side transactional fulfillment only.
+    }
+
+    match /paymentTransactions/{txId} {
+      allow read: if isAdmin();
+      allow write: if false; // Server-side transactional writes only.
+    }
+
+    match /commissionLedger/{entryId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.organizerId == request.auth.uid);
+      allow write: if false; // Server-side immutable ledger only.
+    }
+
+    match /payoutRequests/{payoutId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.organizerId == request.auth.uid);
+      allow write: if false; // Server-side validated payout requests only.
+    }
+
+    match /organizerSettings/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false; // Server-side validated settings updates only.
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Server-side immutable logs only.
+    }
+
+    match /inquiries/{inquiryId} {
+      allow read: if isAdmin();
+      allow write: if false; // Server-side validated contact submissions only.
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

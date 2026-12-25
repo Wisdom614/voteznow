@@ -1,0 +1,663 @@
+/* Warm-daylight Organiser Command Center (visually distinct from Obsidian Admin Root Control) */
+
+.page {
+  width: min(1180px, 100%);
+  margin: auto;
+  padding: 28px 17px 56px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 40px);
+  letter-spacing: -1.5px;
+  line-height: 1.06;
+  color: #101827;
+}
+
+.header h1 em {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  color: #0e8a73;
+}
+
+.header p {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: #5b6978;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primaryBtn {
+  border: 0;
+  background: #20c9a6;
+  color: #101827;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primaryBtn:hover {
+  background: #17b695;
+}
+
+.secondaryBtn {
+  border: 1px solid #d9d1c2;
+  background: #ffffff;
+  color: #182230;
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.secondaryBtn:hover {
+  border-color: #101827;
+}
+
+/* Alerts */
+.freezeBanner {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.freezeBanner svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.kycBanner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fff9e6;
+  border: 1px solid #eed995;
+  color: #6b5314;
+  margin-bottom: 16px;
+}
+
+.kycText {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.45;
+  flex: 1 1 280px;
+}
+
+.kycText b {
+  display: block;
+  color: #4f3d0b;
+}
+
+.kycLink {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5a4408;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e6cd7d;
+  white-space: nowrap;
+}
+
+/* Command Banner (clean deep ink, no blurry circle) */
+.commandCard {
+  background: #101827;
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 24px;
+  border: 1px solid #1e2b42;
+  display: grid;
+  gap: 20px;
+}
+
+.commandTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.statusTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+
+.statusTag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #20c9a6;
+}
+
+.statusDraft {
+  color: #fcd34d;
+}
+
+.statusDraft i {
+  background: #f59e0b;
+}
+
+.commandCard h2 {
+  font-size: clamp(24px, 4vw, 32px);
+  letter-spacing: -1px;
+  margin: 10px 0 6px;
+}
+
+.commandMeta {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.commandActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ghostBtn {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f1f5f9;
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ghostBtn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Real Proportional Channel Split Bar */
+.splitWrap {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 16px;
+  display: grid;
+  gap: 9px;
+}
+
+.splitHead {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.splitHead b {
+  color: #ffffff;
+}
+
+.splitTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  display: flex;
+}
+
+.splitMtn {
+  background: #eab308;
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.splitOrange {
+  background: #f97316;
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.splitLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.splitLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dotMtn {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #eab308;
+}
+
+.dotOrange {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f97316;
+}
+
+/* Two-Tier KPI Grid */
+.tierLabel {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #647182;
+  margin: 24px 0 10px;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.kpiCard {
+  background: #ffffff;
+  border: 1px solid #e6e0d4;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.kpiCard p {
+  font-size: 12px;
+  font-weight: 700;
+  color: #5b6978;
+  margin: 0 0 8px;
+}
+
+.kpiCard h3 {
+  font-size: 24px;
+  letter-spacing: -0.9px;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  color: #101827;
+}
+
+.kpiCard h3 small {
+  font-size: 12px;
+  color: #647182;
+  font-weight: 700;
+}
+
+.kpiCard span {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #647182;
+}
+
+/* Launch Readiness Checklist */
+.checklistCard {
+  margin-top: 20px;
+  background: #faf8f4;
+  border: 1px solid #e6e0d4;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.checklistHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.checklistHead h2 {
+  font-size: 18px;
+  margin: 0;
+  color: #101827;
+}
+
+.checklistScore {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0e8a73;
+  background: #e3f8f3;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.checklistList {
+  display: grid;
+  gap: 10px;
+}
+
+.checklistRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid #e6e0d4;
+}
+
+.checkLeft {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+
+.checkDone {
+  color: #0e8a73;
+  flex: none;
+  margin-top: 2px;
+}
+
+.checkTodo {
+  color: #94a3b8;
+  flex: none;
+  margin-top: 2px;
+}
+
+.checkLeft b {
+  display: block;
+  font-size: 13.5px;
+  color: #101827;
+}
+
+.checkLeft small {
+  display: block;
+  font-size: 12px;
+  color: #5b6978;
+  margin-top: 2px;
+}
+
+.checkAction {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0e8a73;
+  white-space: nowrap;
+}
+
+/* Main Two-Column Grid */
+.mainGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #e6e0d4;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cardHead h2 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  margin: 0;
+  color: #101827;
+}
+
+.cardHead a {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0e8a73;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.activityRow {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0ece3;
+}
+
+.activityRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.activityBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #101827;
+  flex: none;
+}
+
+.activityRow p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #4b5a6b;
+  line-height: 1.45;
+}
+
+.activityRow p b {
+  color: #101827;
+}
+
+.activityRow small {
+  display: block;
+  font-size: 11px;
+  color: #647182;
+  margin-top: 2px;
+}
+
+.shareCard {
+  background: #faf8f4;
+  border: 1px solid #e6e0d4;
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.shareCard h2 {
+  font-size: 19px;
+  margin: 0;
+  color: #101827;
+}
+
+.shareCard p {
+  font-size: 13px;
+  color: #536273;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.shareUrlBox {
+  display: flex;
+  align-items: stretch;
+  background: #ffffff;
+  border: 1px solid #d9d1c2;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.shareUrlBox span {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11.5px;
+  color: #182230;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shareUrlBox button {
+  border: 0;
+  border-left: 1px solid #d9d1c2;
+  background: #101827;
+  color: #ffffff;
+  padding: 0 13px;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.shareActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.whatsappBtn {
+  background: #16a34a;
+  border: 1px solid #15803d;
+  color: #ffffff;
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Standing Snapshot */
+.standingRow {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0ece3;
+}
+
+.standingRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.standingRank {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0e8a73;
+  font-variant-numeric: tabular-nums;
+}
+
+.standingInfo b {
+  display: block;
+  font-size: 13px;
+  color: #101827;
+}
+
+.standingBar {
+  height: 5px;
+  border-radius: 999px;
+  background: #efeae0;
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.standingBar i {
+  display: block;
+  height: 100%;
+  background: #20c9a6;
+  border-radius: 999px;
+}
+
+.standingVotes {
+  font-size: 12px;
+  font-weight: 700;
+  color: #182230;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: 36px 30px 64px;
+  }
+
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .commandCard {
+    padding: 28px 30px;
+  }
+}
+
+@media (min-width: 900px) {
+  .mainGrid {
+    grid-template-columns: 1.12fr 0.88fr;
+    align-items: start;
+  }
+}

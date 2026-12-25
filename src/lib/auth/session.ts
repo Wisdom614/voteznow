@@ -1,0 +1,74 @@
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { NextResponse } from 'next/server';
+import type { UserRole } from '@/types/domain';
+import { getFirebaseAdminAuth } from '@/lib/firebase/admin';
+import { getUserProfile } from '@/lib/firebase/firestore';
+import { getDefaultRouteForRole, hasRole, isUserRole, roleFromToken } from './authorization';
+
+export const SESSION_COOKIE_NAME = '__session';
+
+export interface SessionUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  role: UserRole;
+  emailVerified: boolean;
+}
+
+export async function getServerSession(): Promise<SessionUser | null> {
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!sessionCookie) return null;
+
+  try {
+    const decoded = await getFirebaseAdminAuth().verifySessionCookie(sessionCookie, true);
+    const profile = await getUserProfile(decoded.uid).catch(() => null);
+    const role = isUserRole(profile?.role) ? profile.role : roleFromToken(decoded);
+
+    return {
+      uid: decoded.uid,
+      email: profile?.email ?? decoded.email ?? null,
+      displayName: profile?.displayName ?? decoded.name ?? null,
+      role,
+      emailVerified: Boolean(decoded.email_verified),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function requirePageRole(
+  allowedRoles: UserRole[],
+  currentPath: string,
+): Promise<SessionUser> {
+  const session = await getServerSession();
+  if (!session) {
+    redirect(`/sign-in?next=${encodeURIComponent(currentPath)}`);
+  }
+
+  if (!hasRole(allowedRoles, session.role)) {
+    redirect(getDefaultRouteForRole(session.role));
+  }
+
+  return session;
+}
+
+export async function requireApiRole(
+  allowedRoles?: UserRole[],
+): Promise<{ session: SessionUser; error?: never } | { session?: never; error: NextResponse }> {
+  const session = await getServerSession();
+  if (!session) {
+    return {
+      error: NextResponse.json({ error: 'Authentication required.' }, { status: 401 }),
+    };
+  }
+
+  if (allowedRoles && !hasRole(allowedRoles, session.role)) {
+    return {
+      error: NextResponse.json({ error: 'Insufficient permissions.' }, { status: 403 }),
+    };
+  }
+
+  return { session };
+}

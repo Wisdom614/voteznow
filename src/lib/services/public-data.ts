@@ -1,0 +1,163 @@
+import type { EventLogoMode, EventTemplateKey } from '@/types/domain';
+import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
+import {
+  getActiveCompetition,
+  getEventBySlug,
+  listEventContestants,
+} from '@/lib/services/competitions';
+
+export interface PublicEvent {
+  id: string;
+  slug: string;
+  title: string;
+  organizer: string;
+  description: string;
+  closesAt: string | null;
+  template: EventTemplateKey;
+  contestants: number;
+  totalVotes: number;
+  pricePerVoteFcfa: number;
+  resultsVisible: boolean;
+  coverImageUrl?: string | null;
+  logoMode: EventLogoMode;
+  logoUrl?: string | null;
+  logoLetters?: string | null;
+  supportEmail?: string | null;
+  supportPhone?: string | null;
+  heroKicker?: string | null;
+  ctaLabel?: string | null;
+  rules: string[];
+}
+
+export interface PublicContestant {
+  id: string;
+  slug: string;
+  name: string;
+  number: string;
+  bio: string;
+  city?: string | null;
+  tagline?: string | null;
+  votes: number | null;
+  rank: number | null;
+  category: string;
+  color: string;
+  photoUrl?: string | null;
+}
+
+function mapLiveEventAndContestants(
+  eventDoc: NonNullable<Awaited<ReturnType<typeof getEventBySlug>>>,
+  contestantDocs: Awaited<ReturnType<typeof listEventContestants>>,
+): { event: PublicEvent; contestants: PublicContestant[] } {
+  const resultsVisible = eventDoc.resultVisibility === 'live';
+  const sorted = [...contestantDocs].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+  const totalVotes =
+    eventDoc.totalVotes || sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0);
+
+  return {
+    event: {
+      id: eventDoc.id,
+      slug: eventDoc.slug,
+      title: eventDoc.title,
+      organizer: eventDoc.organizerName,
+      description: eventDoc.description,
+      closesAt: eventDoc.closesAt ?? null,
+      template: eventDoc.template,
+      contestants: Math.max(eventDoc.contestantCount || 0, sorted.length),
+      totalVotes,
+      pricePerVoteFcfa:
+        Number.isFinite(Number(eventDoc.pricePerVoteFcfa)) && Number(eventDoc.pricePerVoteFcfa) >= 10
+          ? Number(eventDoc.pricePerVoteFcfa)
+          : DEFAULT_PRICE_PER_VOTE_FCFA,
+      resultsVisible,
+      coverImageUrl: eventDoc.coverImageUrl ?? null,
+      logoMode: eventDoc.logoMode === 'image' && eventDoc.logoUrl ? 'image' : 'letter',
+      logoUrl: eventDoc.logoUrl ?? null,
+      logoLetters: eventDoc.logoLetters ?? null,
+      supportEmail: eventDoc.supportEmail ?? null,
+      supportPhone: eventDoc.supportPhone ?? null,
+      heroKicker: eventDoc.heroKicker ?? null,
+      ctaLabel: eventDoc.ctaLabel ?? null,
+      rules: Array.isArray(eventDoc.rules)
+        ? eventDoc.rules.map((r) => String(r).trim()).filter(Boolean)
+        : [],
+    },
+    contestants: sorted.map((item, index) => ({
+      id: item.id,
+      slug: item.slug,
+      name: item.name,
+      number: item.number,
+      bio: item.bio,
+      city: item.city ?? null,
+      tagline: item.tagline ?? null,
+      votes: resultsVisible ? item.votes ?? 0 : null,
+      rank: resultsVisible ? index + 1 : null,
+      category: item.category,
+      color: item.color,
+      photoUrl: item.photoUrl ?? null,
+    })),
+  };
+}
+
+export async function getPublicActiveData(): Promise<{
+  event: PublicEvent | null;
+  contestants: PublicContestant[];
+}> {
+  try {
+    const { event } = await getActiveCompetition();
+    if (!event) return { event: null, contestants: [] };
+    const contestants = await listEventContestants(event.id);
+    return mapLiveEventAndContestants(event, contestants);
+  } catch (error) {
+    console.error('Unable to load active competition from Firestore:', error);
+    return { event: null, contestants: [] };
+  }
+}
+
+export async function getPublicEventBySlug(slug: string): Promise<{
+  event: PublicEvent | null;
+  contestants: PublicContestant[];
+}> {
+  try {
+    const liveEvent = await getEventBySlug(slug);
+    if (!liveEvent || !liveEvent.published) {
+      return { event: null, contestants: [] };
+    }
+    const contestants = await listEventContestants(liveEvent.id);
+    return mapLiveEventAndContestants(liveEvent, contestants);
+  } catch (error) {
+    console.error('Unable to fetch event by slug:', error);
+    return { event: null, contestants: [] };
+  }
+}
+
+export async function getPublicContestantById(contestantId: string): Promise<{
+  event: PublicEvent | null;
+  contestant: PublicContestant | null;
+}> {
+  const active = await getPublicActiveData();
+  if (!active.event) return { event: null, contestant: null };
+  const match = active.contestants.find((item) => item.id === contestantId) ?? null;
+  return {
+    event: active.event,
+    contestant: match,
+  };
+}
+
+export function formatClosesAt(iso: string | null): string {
+  if (!iso) return 'Open now';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Open now';
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function daysUntilClose(iso: string | null): string {
+  if (!iso) return '—';
+  const target = new Date(iso).getTime();
+  if (Number.isNaN(target)) return '—';
+  const diffDays = Math.max(0, Math.ceil((target - Date.now()) / (1000 * 60 * 60 * 24)));
+  return String(diffDays).padStart(2, '0');
+}

@@ -1,0 +1,119 @@
+@keyframes skShimmer {
+  0% { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+
+.wrapPublic {
+  min-height: 75vh;
+  background: #faf8f4;
+  padding: 52px 0;
+}
+
+.wrapPortal {
+  padding: 28px 20px 64px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.wrapAdmin {
+  padding: 28px 20px 64px;
+  min-height: 72vh;
+  background: #0b0e14;
+}
+
+.block {
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ede8df 25%, #f6f3ed 50%, #ede8df 75%);
+  background-size: 220% 100%;
+  animation: skShimmer 1.5s ease-in-out infinite;
+}
+
+.wrapPortal .block {
+  background: linear-gradient(90deg, #eaedf2 25%, #f5f7fa 50%, #eaedf2 75%);
+  background-size: 220% 100%;
+}
+
+.wrapAdmin .block {
+  background: linear-gradient(90deg, #171c26 25%, #232a38 50%, #171c26 75%);
+  background-size: 220% 100%;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.lineLg {
+  height: 44px;
+  width: 78%;
+  margin-bottom: 14px;
+}
+
+.lineMd {
+  height: 18px;
+  width: 92%;
+  margin-bottom: 10px;
+}
+
+.lineSm {
+  height: 16px;
+  width: 58%;
+  margin-bottom: 22px;
+}
+
+.btnRow {
+  display: flex;
+  gap: 12px;
+}
+
+.btnSk {
+  height: 46px;
+  width: 150px;
+  border-radius: 9px;
+}
+
+.cardHero {
+  height: 280px;
+  border-radius: 18px;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.statCard {
+  height: 112px;
+  border-radius: 16px;
+}
+
+.panel {
+  height: 260px;
+  border-radius: 18px;
+  margin-top: 20px;
+}
+
+.portalHead {
+  margin-bottom: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}
+
+@media (min-width: 760px) {
+  .heroGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+  }
+
+  .grid3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

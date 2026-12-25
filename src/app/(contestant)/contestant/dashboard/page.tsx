@@ -1,0 +1,77 @@
+import { getServerSession } from '@/lib/auth/session';
+import {
+  findContestantForUser,
+  getActiveCompetition,
+  listEventContestants,
+} from '@/lib/services/competitions';
+import { daysUntilClose } from '@/lib/services/public-data';
+import { listEventVotes } from '@/lib/services/voting';
+import { ContestantDashboardView } from '@/features/contestants/contestant-dashboard-view';
+
+export const dynamic = 'force-dynamic';
+
+export default async function ContestantDashboardPage() {
+  const session = await getServerSession();
+  let linked = session ? await findContestantForUser(session.uid) : null;
+
+  if (!linked && session?.role === 'super_admin') {
+    const active = await getActiveCompetition();
+    if (active.event) {
+      const contestants = await listEventContestants(active.event.id);
+      if (contestants[0]) {
+        linked = { event: active.event, contestant: contestants[0] };
+      }
+    }
+  }
+
+  if (!linked) {
+    return (
+      <ContestantDashboardView
+        event={null}
+        contestant={null}
+        rank={null}
+        leadLabel=""
+        votesToday={0}
+        daysLeft="—"
+        recentVotes={[]}
+        fallbackName={session?.displayName?.split(' ')[0] || 'Contestant'}
+      />
+    );
+  }
+
+  const [allContestants, votes] = await Promise.all([
+    listEventContestants(linked.event.id),
+    listEventVotes(linked.event.id, { contestantId: linked.contestant.id }),
+  ]);
+
+  const sorted = [...allContestants].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+  const rankIndex = sorted.findIndex((c) => c.id === linked!.contestant.id);
+  const rank = rankIndex >= 0 ? rankIndex + 1 : null;
+
+  let leadLabel = `Competing in ${linked.event.title}.`;
+  if (rank === 1 && sorted.length > 1) {
+    const diff = (sorted[0].votes ?? 0) - (sorted[1].votes ?? 0);
+    leadLabel = `Leading #2 (${sorted[1].name}) by ${diff.toLocaleString()} votes in ${linked.event.title}.`;
+  } else if (rank && rank > 1) {
+    const diff = (sorted[0].votes ?? 0) - (linked.contestant.votes ?? 0);
+    leadLabel = `${diff.toLocaleString()} votes behind #1 (${sorted[0].name}) in ${linked.event.title}.`;
+  }
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const votesToday = votes
+    .filter((v) => v.createdAt?.slice(0, 10) === todayKey)
+    .reduce((sum, v) => sum + v.votes, 0);
+
+  return (
+    <ContestantDashboardView
+      event={linked.event}
+      contestant={linked.contestant}
+      rank={rank}
+      leadLabel={leadLabel}
+      votesToday={votesToday}
+      daysLeft={daysUntilClose(linked.event.closesAt ?? null)}
+      recentVotes={votes.slice(0, 5)}
+      fallbackName={linked.contestant.name.split(' ')[0]}
+    />
+  );
+}

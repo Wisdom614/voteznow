@@ -1,0 +1,857 @@
+/* Mobile-first Obsidian & Gold Super Admin Command Center styles.
+ * Enforces 44px+ touch targets, stacked mobile triage cards, 16px inputs on mobile (no iOS zoom),
+ * thumb-zone segmented panel switching, and generous bottom clearance for the mobile tab bar.
+ */
+
+.dashboard {
+  width: min(1240px, 100%);
+  margin: auto;
+  padding: 20px 14px 96px;
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.clearance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  letter-spacing: 1.4px;
+  font-weight: 800;
+  color: #9b701e;
+  background: #f7eed9;
+  border: 1px solid #e6d2a4;
+  border-radius: 5px;
+  padding: 5px 9px;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+
+.heading h1 {
+  font-size: clamp(28px, 6.5vw, 42px);
+  letter-spacing: -1.6px;
+  line-height: 1.04;
+  margin: 0;
+  color: #0e1624;
+}
+
+.heading h1 em,
+.sectionTitle h2 em {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  color: #16233a;
+}
+
+.heading > div > p:last-child {
+  margin: 8px 0 0;
+  color: #5e6d80;
+  font-size: 13px;
+  max-width: 600px;
+  line-height: 1.5;
+}
+
+.headingActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.btnOutline,
+.btnGold,
+.btnDanger,
+.ghostLightBtn {
+  border-radius: 8px;
+  padding: 10px 13px;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.headingActions > * {
+  flex: 1 1 auto;
+}
+
+.btnOutline {
+  border: 1px solid #cfd8e3;
+  background: #fff;
+  color: #1f2e42;
+}
+
+.btnOutline:hover {
+  border-color: #cfa24f;
+}
+
+.btnGold {
+  border: 0;
+  background: linear-gradient(135deg, #e5be6a 0%, #c18d30 100%);
+  color: #0b111c;
+  font-weight: 800;
+}
+
+.btnGold:hover {
+  filter: brightness(0.96);
+}
+
+.btnGold:disabled,
+.btnOutline:disabled,
+.btnDanger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btnDanger {
+  border: 1px solid #f0bbb3;
+  background: #fdece9;
+  color: #a9382a;
+  font-weight: 800;
+}
+
+.ghostLightBtn {
+  border: 1px solid #ffffff38;
+  background: #ffffff0a;
+  color: #fff;
+}
+
+.ghostLightBtn:hover {
+  background: #ffffff18;
+}
+
+.feedback {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.feedbackOk {
+  background: #e3f8f3;
+  color: #086857;
+  border: 1px solid #b8e8dc;
+}
+
+.feedbackErr {
+  background: #fdece9;
+  color: #9b3528;
+  border: 1px solid #f2c0b8;
+}
+
+.freezeBanner {
+  margin-top: 16px;
+  border: 1px solid #e9a89f;
+  background: linear-gradient(90deg, #fff1ee 0%, #fff8f6 100%);
+  color: #8f2d21;
+  padding: 14px 16px;
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Executive Obsidian Command Banner */
+.commandBanner {
+  margin-top: 18px;
+  border-radius: 14px;
+  padding: 20px;
+  background: linear-gradient(140deg, #0b111c 0%, #141f33 65%, #1d2638 100%);
+  border: 1px solid #2a3446;
+  border-top: 3px solid #cfa24f;
+  color: #fff;
+  display: grid;
+  gap: 16px;
+}
+
+.commandBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9.5px;
+  letter-spacing: 1.3px;
+  font-weight: 800;
+  color: #ecc97b;
+}
+
+.commandBadge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #20c9a6;
+}
+
+.commandBadgeIdle i {
+  background: #8e9cb0;
+}
+
+.commandBanner h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(24px, 5vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  margin: 10px 0 6px;
+}
+
+.commandBanner p {
+  font-size: 12.5px;
+  color: #b7c3d3;
+  margin: 0;
+  max-width: 560px;
+  line-height: 1.55;
+}
+
+.commandControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.commandControls > * {
+  flex: 1 1 140px;
+}
+
+.commandSelect {
+  border: 1px solid #ffffff33;
+  background: #10192b;
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+  outline: 0;
+  width: 100%;
+}
+
+.commandMeta {
+  border-top: 1px solid #ffffff1c;
+  padding-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.commandMeta span {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #93a3b7;
+}
+
+.commandMeta b {
+  display: block;
+  font-size: 15px;
+  color: #fff;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive KPI Cards (tap-to-filter) */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.metricCard {
+  background: #fff;
+  border: 1px solid #dde3eb;
+  border-top: 3px solid #cfa24f;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: left;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.metricCard:hover {
+  transform: translateY(-1px);
+  border-color: #cfa24f;
+}
+
+.metricCard:nth-child(2) {
+  border-top-color: #20c9a6;
+}
+
+.metricCard:nth-child(3) {
+  border-top-color: #243957;
+}
+
+.metricCard:nth-child(4) {
+  border-top-color: #c27b4b;
+}
+
+.metricTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.metricCard span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: #f4f6f9;
+  color: #16233a;
+  border-radius: 6px;
+}
+
+.metricCard p {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: #6b798c;
+  margin: 12px 0 4px;
+}
+
+.metricCard h2 {
+  font-size: 21px;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  color: #0e1624;
+}
+
+.metricCard small {
+  color: #7d8b9c;
+  font-size: 10.5px;
+  display: block;
+  margin-top: 4px;
+}
+
+.metricCard small b {
+  color: #087e69;
+}
+
+/* Mobile-only sticky segmented switcher */
+.mobileTabBar {
+  position: sticky;
+  top: 66px;
+  z-index: 15;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 0;
+  margin-bottom: 8px;
+  background: #f2f4f7;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobileTabBtn {
+  border: 1px solid #d5dee8;
+  background: #fff;
+  color: #465669;
+  border-radius: 999px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mobileTabActive {
+  background: #0b111c;
+  border-color: #0b111c;
+  color: #ecc97b;
+}
+
+.mobileHidden {
+  display: none;
+}
+
+/* Command Grid */
+.grid {
+  display: grid;
+  gap: 14px;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #dde3eb;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.sectionTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.sectionTitle h2 {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+  margin: 0;
+}
+
+.sectionTitle a {
+  color: #966b1d;
+  font-weight: 800;
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.countChip {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f7eed9;
+  color: #845e16;
+}
+
+.formStack {
+  display: grid;
+  gap: 13px;
+}
+
+.freezeBox {
+  border: 1px solid #e2e8ed;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.freezeBoxActive {
+  border-color: #eea9a0;
+  background: #fff3f1;
+}
+
+.freezeBox b {
+  display: block;
+  font-size: 12.5px;
+  color: #16233a;
+}
+
+.freezeBoxActive b {
+  color: #9d3023;
+}
+
+.freezeBox p {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: #667587;
+  line-height: 1.4;
+}
+
+.switch {
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: #cbd4df;
+  padding: 3px;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.15s;
+}
+
+.switchDangerOn {
+  background: #cf4636;
+}
+
+.switch i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: transform 0.15s;
+}
+
+.switchDangerOn i {
+  transform: translateX(20px);
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #344254;
+}
+
+.field input {
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 16px;
+  color: #121a28;
+  background: #fff;
+  outline: 0;
+  width: 100%;
+}
+
+.field input:focus {
+  border-color: #cfa24f;
+}
+
+.govActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.govActions > * {
+  flex: 1 1 140px;
+}
+
+/* Mobile-first stacked triage cards */
+.row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  align-items: center;
+}
+
+.row:last-child {
+  margin-bottom: 0;
+}
+
+.row b {
+  display: block;
+  font-size: 13px;
+  color: #141e2e;
+}
+
+.row small {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.rowActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.miniBtn {
+  border: 0;
+  border-radius: 7px;
+  padding: 10px 12px;
+  min-height: 42px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.miniApprove {
+  background: #e3f8f3;
+  color: #086857;
+}
+
+.miniHold {
+  background: #fdece9;
+  color: #a9382a;
+}
+
+.miniGold {
+  background: #f7eed9;
+  color: #845e16;
+}
+
+.inqMetaRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.topicTag {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.inqStatus {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #f7eed9;
+  color: #845e16;
+}
+
+.inqStatusNew {
+  background: #e3f8f3;
+  color: #086857;
+}
+
+.inqBody {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #334155;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.roleSelect {
+  border: 1px solid #d5dee8;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #16233a;
+  width: 100%;
+}
+
+.searchInput {
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 16px;
+  width: 100%;
+  outline: 0;
+  margin-bottom: 12px;
+}
+
+.searchInput:focus {
+  border-color: #cfa24f;
+}
+
+.filterGroup {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.filterBtn {
+  border: 1px solid #dce3eb;
+  background: #fff;
+  color: #556477;
+  border-radius: 999px;
+  padding: 7px 12px;
+  min-height: 36px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.filterBtnActive {
+  background: #0b111c;
+  color: #f3d796;
+  border-color: #0b111c;
+}
+
+.activity {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 0;
+  border-top: 1px solid #eef1f5;
+}
+
+.activity:first-of-type {
+  border-top: 0;
+}
+
+.activity > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  flex: none;
+}
+
+.activity p {
+  margin: 0;
+  font-size: 12px;
+  color: #3f4f63;
+  line-height: 1.4;
+}
+
+.activity small {
+  display: block;
+  font-size: 10px;
+  color: #8c99a9;
+  margin-top: 2px;
+}
+
+.emptyText {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+
+@media (min-width: 640px) {
+  .dashboard {
+    padding: 34px 30px 96px;
+  }
+
+  .headingActions {
+    width: auto;
+  }
+
+  .headingActions > * {
+    flex: initial;
+  }
+
+  .commandMeta {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .commandSelect {
+    width: auto;
+    min-width: 220px;
+    font-size: 12.5px;
+  }
+
+  .commandControls > * {
+    flex: initial;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .panel {
+    padding: 22px;
+  }
+
+  .row {
+    grid-template-columns: 1fr auto;
+    padding: 12px 0;
+    margin-bottom: 0;
+    border: 0;
+    border-top: 1px solid #eef1f5;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .row:first-of-type {
+    border-top: 0;
+  }
+
+  .rowActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .miniBtn {
+    min-height: 36px;
+    padding: 6px 11px;
+    font-size: 10.5px;
+  }
+
+  .roleSelect {
+    width: auto;
+    min-height: 38px;
+    font-size: 12px;
+  }
+
+  .field input,
+  .searchInput {
+    font-size: 13px;
+    min-height: 40px;
+  }
+
+  .govActions > * {
+    flex: initial;
+  }
+}
+
+@media (min-width: 960px) {
+  .dashboard {
+    padding: 40px 42px 72px;
+  }
+
+  .mobileTabBar {
+    display: none;
+  }
+
+  .mobileHidden {
+    display: block;
+  }
+
+  .commandBanner {
+    padding: 28px 32px;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+
+  .commandControls {
+    justify-content: flex-end;
+  }
+
+  .commandMeta {
+    grid-column: span 2;
+  }
+
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .fullSpanDesktop {
+    grid-column: span 2;
+  }
+}
