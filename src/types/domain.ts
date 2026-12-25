@@ -3,6 +3,7 @@ export type VotingMode = 'paid';
 export type ResultVisibility = 'live' | 'hidden';
 export type OrganizerCommercialModel = 'fixed_subscription' | 'revenue_share';
 export type EventTemplateKey = 'royal' | 'spotlight' | 'champion' | 'campus' | 'prestige';
+export type EventHeroVisualMode = 'stage' | 'minimal' | 'poster';
 export type EventLogoMode = 'letter' | 'image';
 export type EventDefaultLanguage = 'auto' | 'en' | 'fr';
 export type EventStatus = 'draft' | 'active' | 'completed';
@@ -47,6 +48,7 @@ export interface EventDocument {
   status: EventStatus;
   published: boolean;
   coverImageUrl?: string | null;
+  heroVisualMode?: EventHeroVisualMode;
   logoMode?: EventLogoMode;
   logoUrl?: string | null;
   logoLetters?: string | null;

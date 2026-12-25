@@ -5,6 +5,7 @@ import {
 } from '@/lib/constants/cameroon-carriers';
 
 export const eventTemplateSchema = z.enum(['royal', 'spotlight', 'champion', 'campus', 'prestige']);
+export const eventHeroVisualModeSchema = z.enum(['stage', 'minimal', 'poster']);
 export const eventLogoModeSchema = z.enum(['letter', 'image']);
 export const eventDefaultLanguageSchema = z.enum(['auto', 'en', 'fr']);
 export const votingModeSchema = z.enum(['paid']);
@@ -35,6 +36,7 @@ export const createEventSchema = z.object({
   commercialModel: commercialModelSchema.default('revenue_share'),
   closesAt: z.string().datetime().optional().nullable(),
   coverImageUrl: z.string().url().optional().nullable(),
+  heroVisualMode: eventHeroVisualModeSchema.default('stage'),
   logoMode: eventLogoModeSchema.default('letter'),
   logoUrl: z.string().url().optional().nullable(),
   logoLetters: z.string().trim().max(3).optional().nullable(),

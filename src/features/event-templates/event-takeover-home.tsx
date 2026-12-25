@@ -17,7 +17,7 @@ import {
   type PublicContestant,
   type PublicEvent,
 } from '@/lib/services/public-data';
-import { HeroSpotlightDeck } from './hero-spotlight-deck';
+import { HeroLiveCountdown, HeroStageCard } from './hero-stage-module';
 import { eventMonogram, getEventTemplate } from './registry';
 import { ThemeDivider, ThemeHeroArt, ThemeTicker } from './theme-art';
 
@@ -49,23 +49,25 @@ export async function EventTakeoverHome({
   const hasRules = event.rules.length > 0;
   const monogram = eventMonogram(event.title, event.logoLetters);
   const countLabel = event.contestants === 1 ? termLower : termPlural.toLowerCase();
+  const initialDays =
+    hasCloseDate && event.closesAt && !Number.isNaN(Date.parse(event.closesAt))
+      ? Math.max(0, Math.floor((Date.parse(event.closesAt) - Date.now()) / 86_400_000))
+      : 0;
+  const visualMode =
+    event.heroVisualMode === 'poster' && !event.coverImageUrl
+      ? 'stage'
+      : event.heroVisualMode ?? 'stage';
 
   return (
     <main>
       <section className="ev-hero">
-        {event.coverImageUrl && (
-          <div className="ev-hero-backdrop" aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={event.coverImageUrl} alt="" />
-          </div>
-        )}
         <ThemeHeroArt template={event.template} />
-        <div className="site-wrap ev-hero-grid">
-          <div className="ev-hero-copy">
+        {visualMode === 'minimal' ? (
+          <div className="site-wrap ev-hero-centered">
             <p className="tpl-kicker">{kicker}</p>
             <h1>{event.title}</h1>
             <p className="tpl-hero-desc">{event.description}</p>
-            <div className="hero-buttons">
+            <div className="hero-buttons ev-hero-centered-actions">
               <a className="btn btn-primary" href="#finalists">
                 {cta} <ArrowRight size={17} />
               </a>
@@ -76,18 +78,52 @@ export async function EventTakeoverHome({
                 {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
               </a>
             </div>
+            {hasCloseDate && (
+              <HeroLiveCountdown
+                closesAt={event.closesAt}
+                variant="inline"
+                initialDays={initialDays}
+              />
+            )}
           </div>
+        ) : (
+          <div className="site-wrap ev-hero-grid">
+            <div className="ev-hero-copy">
+              <p className="tpl-kicker">{kicker}</p>
+              <h1>{event.title}</h1>
+              <p className="tpl-hero-desc">{event.description}</p>
+              <div className="hero-buttons">
+                <a className="btn btn-primary" href="#finalists">
+                  {cta} <ArrowRight size={17} />
+                </a>
+                <a
+                  className="btn btn-ghost"
+                  href={event.resultsVisible ? '#standings' : '#how-to-vote'}
+                >
+                  {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
+                </a>
+              </div>
+            </div>
 
-          <div className="ev-hero-visual">
-            <HeroSpotlightDeck
-              event={event}
-              contestants={contestants}
-              term={term}
-              monogram={monogram}
-              closesLabel={hasCloseDate ? formatClosesAt(event.closesAt, locale) : null}
-            />
+            <div className="ev-hero-visual">
+              {visualMode === 'poster' && event.coverImageUrl ? (
+                <div className="ev-poster-optin">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={event.coverImageUrl} alt={event.title} />
+                </div>
+              ) : (
+                <HeroStageCard
+                  event={event}
+                  contestants={contestants}
+                  termPlural={termPlural}
+                  monogram={monogram}
+                  closesLabel={hasCloseDate ? formatClosesAt(event.closesAt, locale) : null}
+                  initialDays={initialDays}
+                />
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       <ThemeTicker

@@ -1,4 +1,9 @@
-import type { EventDefaultLanguage, EventLogoMode, EventTemplateKey } from '@/types/domain';
+import type {
+  EventDefaultLanguage,
+  EventHeroVisualMode,
+  EventLogoMode,
+  EventTemplateKey,
+} from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatShortDate } from '@/lib/i18n/locale';
 import {
@@ -20,6 +25,7 @@ export interface PublicEvent {
   pricePerVoteFcfa: number;
   resultsVisible: boolean;
   coverImageUrl?: string | null;
+  heroVisualMode: EventHeroVisualMode;
   logoMode: EventLogoMode;
   logoUrl?: string | null;
   logoLetters?: string | null;
@@ -72,6 +78,10 @@ function mapLiveEventAndContestants(
           : DEFAULT_PRICE_PER_VOTE_FCFA,
       resultsVisible,
       coverImageUrl: eventDoc.coverImageUrl ?? null,
+      heroVisualMode:
+        eventDoc.heroVisualMode === 'minimal' || eventDoc.heroVisualMode === 'poster'
+          ? eventDoc.heroVisualMode
+          : 'stage',
       logoMode: eventDoc.logoMode === 'image' && eventDoc.logoUrl ? 'image' : 'letter',
       logoUrl: eventDoc.logoUrl ?? null,
       logoLetters: eventDoc.logoLetters ?? null,

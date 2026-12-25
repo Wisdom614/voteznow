@@ -1,0 +1,243 @@
+'use client';
+
+import { ArrowRight, Smartphone, Trophy, Users } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import type { PublicContestant, PublicEvent } from '@/lib/services/public-data';
+
+interface CountdownParts {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  expired: boolean;
+}
+
+function computeCountdown(closesAt: string): CountdownParts {
+  const target = Date.parse(closesAt);
+  if (Number.isNaN(target)) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
+  }
+  const diff = Math.max(0, target - Date.now());
+  const days = Math.floor(diff / 86_400_000);
+  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((diff % 3_600_000) / 60_000);
+  const seconds = Math.floor((diff % 60_000) / 1000);
+  return { days, hours, minutes, seconds, expired: diff === 0 };
+}
+
+function useCountdown(closesAt?: string | null): CountdownParts | null {
+  const [parts, setParts] = useState<CountdownParts | null>(null);
+
+  useEffect(() => {
+    if (!closesAt) {
+      setParts(null);
+      return;
+    }
+    const tick = () => setParts(computeCountdown(closesAt));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [closesAt]);
+
+  return parts;
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+export function HeroLiveCountdown({
+  closesAt,
+  variant = 'card',
+  initialDays = 0,
+}: {
+  closesAt: string | null;
+  variant?: 'card' | 'inline';
+  initialDays?: number;
+}) {
+  const tPub = useTranslations('publicPages');
+  const parts = useCountdown(closesAt);
+
+  if (!closesAt) return null;
+
+  const days = parts ? pad2(parts.days) : pad2(Math.max(0, initialDays));
+  const hours = parts ? pad2(parts.hours) : '--';
+  const minutes = parts ? pad2(parts.minutes) : '--';
+  const seconds = parts ? pad2(parts.seconds) : '--';
+
+  if (variant === 'inline') {
+    return (
+      <div className="ev-cd-inline" aria-live="off">
+        <span className="ev-cd-inline-label">
+          <i aria-hidden="true" />
+          {tPub('votingClosesIn')}
+        </span>
+        <span className="ev-cd-inline-time">
+          <b>{days}</b>
+          <small>{tPub('cdDays').toLowerCase()}</small>
+          <span className="ev-cd-sep" aria-hidden="true">:</span>
+          <b>{hours}</b>
+          <small>{tPub('cdHours').toLowerCase()}</small>
+          <span className="ev-cd-sep" aria-hidden="true">:</span>
+          <b>{minutes}</b>
+          <small>{tPub('cdMins').toLowerCase()}</small>
+          <span className="ev-cd-sep" aria-hidden="true">:</span>
+          <b>{seconds}</b>
+          <small>{tPub('cdSecs').toLowerCase()}</small>
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ev-cd-grid" aria-live="off">
+      <div className="ev-cd-unit">
+        <b>{days}</b>
+        <span>{tPub('cdDays')}</span>
+      </div>
+      <div className="ev-cd-unit">
+        <b>{hours}</b>
+        <span>{tPub('cdHours')}</span>
+      </div>
+      <div className="ev-cd-unit">
+        <b>{minutes}</b>
+        <span>{tPub('cdMins')}</span>
+      </div>
+      <div className="ev-cd-unit">
+        <b>{seconds}</b>
+        <span>{tPub('cdSecs')}</span>
+      </div>
+    </div>
+  );
+}
+
+export function HeroStageCard({
+  event,
+  contestants,
+  termPlural,
+  monogram,
+  closesLabel = null,
+  initialDays = 0,
+}: {
+  event: PublicEvent;
+  contestants: PublicContestant[];
+  termPlural: string;
+  monogram: string;
+  closesLabel?: string | null;
+  initialDays?: number;
+}) {
+  const locale = useLocale();
+  const tPub = useTranslations('publicPages');
+  const tCommon = useTranslations('common');
+
+  const previewAvatars = contestants.slice(0, 5);
+  const extraCount = Math.max(0, event.contestants - previewAvatars.length);
+
+  return (
+    <div className="ev-stage-card">
+      <div className="ev-stage-top">
+        <span className="ev-stage-live">
+          <i aria-hidden="true" />
+          {tPub('votingOpenBadge')}
+        </span>
+
+        <span className="ev-stage-crest" aria-hidden="true">
+          {event.logoMode === 'image' && event.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={event.logoUrl} alt="" />
+          ) : (
+            <b>{monogram}</b>
+          )}
+        </span>
+      </div>
+
+      <div className="ev-stage-center">
+        {event.closesAt ? (
+          <>
+            <p className="ev-stage-overline">{tPub('votingClosesIn')}</p>
+            <HeroLiveCountdown
+              closesAt={event.closesAt}
+              variant="card"
+              initialDays={initialDays}
+            />
+            {closesLabel && (
+              <p className="ev-stage-date">
+                {tPub('endsDate', { date: closesLabel })}
+              </p>
+            )}
+          </>
+        ) : (
+          <div className="ev-stage-open-stat">
+            <span className="ev-stage-open-icon">
+              {event.resultsVisible ? <Trophy size={22} /> : <Users size={22} />}
+            </span>
+            <b>
+              {event.resultsVisible
+                ? formatNumber(event.totalVotes, locale)
+                : formatNumber(event.contestants, locale)}
+            </b>
+            <span>
+              {event.resultsVisible
+                ? tPub('votesCast')
+                : termPlural}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <a href="#finalists" className="ev-lineup-strip">
+        {previewAvatars.length > 0 && (
+          <div className="ev-lineup-avatars" aria-hidden="true">
+            {previewAvatars.map((item) => (
+              <span
+                key={item.id}
+                className="ev-lineup-avatar"
+                style={{ background: item.color }}
+              >
+                {item.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.photoUrl} alt="" />
+                ) : (
+                  initialsOf(item.name)
+                )}
+              </span>
+            ))}
+            {extraCount > 0 && (
+              <span className="ev-lineup-avatar ev-lineup-more">+{extraCount}</span>
+            )}
+          </div>
+        )}
+        <div className="ev-lineup-copy">
+          <b>
+            {tPub('competingCount', {
+              count: event.contestants,
+              termPlural: termPlural.toLowerCase(),
+            })}
+          </b>
+          <small>{tPub('viewLineup')}</small>
+        </div>
+        <ArrowRight size={16} className="ev-lineup-arrow" />
+      </a>
+
+      <div className="ev-stage-foot">
+        <span className="ev-stage-rate">
+          <Smartphone size={14} />
+          <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b>
+          <small>/ {tCommon('voteSingular')}</small>
+        </span>
+        <span className="ev-stage-rails">MTN MoMo · Orange Money</span>
+      </div>
+    </div>
+  );
+}

@@ -24,12 +24,6 @@ export async function TemplateEventHero({
 
   return (
     <section className="tpl-hero">
-      {event.coverImageUrl && (
-        <div className="ev-hero-backdrop" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={event.coverImageUrl} alt="" />
-        </div>
-      )}
       <ThemeHeroArt template={event.template} compact />
       <div className="site-wrap tpl-hero-inner">
         <div className="tpl-hero-copy">

@@ -143,6 +143,7 @@ export async function createDraftEvent(
     status: 'draft',
     published: false,
     coverImageUrl: input.coverImageUrl ?? null,
+    heroVisualMode: input.heroVisualMode ?? 'stage',
     logoMode: input.logoMode ?? 'letter',
     logoUrl: input.logoUrl ?? null,
     logoLetters: input.logoLetters ?? null,
