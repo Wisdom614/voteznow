@@ -71,42 +71,44 @@ export async function TemplateEventStats({
       : tTpl('contestantPlural').toLowerCase();
 
   return (
-    <div className="tpl-stats site-wrap">
-      <div>
-        <Clock3 />
-        <span>
-          <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
-          {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
-        </span>
-      </div>
-      <div>
-        <Users />
-        <span>
-          <b>{event.contestants}</b> {countLabel}
-        </span>
-      </div>
-      <div>
-        <Trophy />
-        <span>
-          <b>
-            {event.resultsVisible ? formatNumber(event.totalVotes, locale) : tCommon('hidden')}
-          </b>{' '}
-          {event.resultsVisible ? tPub('votesCast') : tPub('results')}
-        </span>
-      </div>
-      <div>
-        {hasCloseDate ? <CalendarDays /> : <Smartphone />}
-        <span>
-          {hasCloseDate ? (
-            <>
-              {tPub('ends')} <b>{formatClosesAt(event.closesAt, locale)}</b>
-            </>
-          ) : (
-            <>
-              <b>MTN · Orange</b> Mobile Money
-            </>
-          )}
-        </span>
+    <div className="tpl-stats-band">
+      <div className="tpl-stats site-wrap">
+        <div>
+          <Clock3 />
+          <span>
+            <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
+            {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
+          </span>
+        </div>
+        <div>
+          <Users />
+          <span>
+            <b>{event.contestants}</b> {countLabel}
+          </span>
+        </div>
+        <div>
+          <Trophy />
+          <span>
+            <b>
+              {event.resultsVisible ? formatNumber(event.totalVotes, locale) : tCommon('hidden')}
+            </b>{' '}
+            {event.resultsVisible ? tPub('votesCast') : tPub('results')}
+          </span>
+        </div>
+        <div>
+          {hasCloseDate ? <CalendarDays /> : <Smartphone />}
+          <span>
+            {hasCloseDate ? (
+              <>
+                {tPub('ends')} <b>{formatClosesAt(event.closesAt, locale)}</b>
+              </>
+            ) : (
+              <>
+                <b>MTN · Orange</b> Mobile Money
+              </>
+            )}
+          </span>
+        </div>
       </div>
     </div>
   );

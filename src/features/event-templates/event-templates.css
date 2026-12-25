@@ -750,17 +750,47 @@
 }
 
 /* =====================================================================
-   STATS STRIP (Transformed per Theme)
+   STATS STRIP (Full-bleed Seamless Band Transformed per Theme)
    ===================================================================== */
+
+.tpl-stats-band {
+  background: var(--tpl-stat-bg);
+  border-bottom: 1px solid var(--tpl-border);
+  position: relative;
+  z-index: 2;
+}
+
+.tpl-scope[data-template='royal'] .tpl-stats-band {
+  border-bottom-color: rgba(183, 135, 52, 0.35);
+}
+
+.tpl-scope[data-template='spotlight'] .tpl-stats-band {
+  background: linear-gradient(180deg, #160e30 0%, #0e0820 100%);
+  border-bottom: 1px solid rgba(192, 132, 252, 0.28);
+}
+
+.tpl-scope[data-template='champion'] .tpl-stats-band {
+  background: #06180f;
+  border-bottom: 2px solid #04130c;
+}
+
+.tpl-scope[data-template='prestige'] .tpl-stats-band {
+  border-bottom: 1px solid #d5c7ab;
+}
+
+.tpl-scope[data-template='campus'] .tpl-stats-band {
+  background: transparent;
+  border-bottom: 0;
+  padding: 16px 0 4px;
+}
 
 .tpl-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--tpl-stat-bg);
+  background: transparent;
   color: var(--tpl-stat-ink);
-  border: 1px solid var(--tpl-border);
-  border-top: 0;
-  border-radius: 0 0 var(--tpl-card-radius) var(--tpl-card-radius);
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
   position: relative;
   z-index: 2;
@@ -780,6 +810,12 @@
   border-right: 1px solid rgba(128, 128, 128, 0.16);
 }
 
+@media (max-width: 719px) {
+  .tpl-stats > div:nth-last-child(-n+2) {
+    border-bottom: 0;
+  }
+}
+
 .tpl-stats svg {
   width: 17px;
   color: var(--tpl-accent);
@@ -790,11 +826,7 @@
   display: block;
   font-size: 15px;
   color: var(--tpl-stat-ink);
-}
-
-.tpl-scope[data-template='royal'] .tpl-stats {
-  border-color: rgba(183, 135, 52, 0.35);
-  border-radius: 0 0 18px 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .tpl-scope[data-template='royal'] .tpl-stats b,
@@ -804,11 +836,8 @@
   line-height: 1.05;
 }
 
-.tpl-scope[data-template='spotlight'] .tpl-stats {
-  border: 1px solid rgba(192, 132, 252, 0.32);
-  border-top: 0;
-  background: linear-gradient(180deg, #160e30 0%, #0e0820 100%);
-  box-shadow: 0 16px 40px rgba(76, 29, 149, 0.25);
+.tpl-scope[data-template='spotlight'] .tpl-stats > div {
+  border-color: rgba(192, 132, 252, 0.2);
 }
 
 .tpl-scope[data-template='spotlight'] .tpl-stats b {
@@ -817,11 +846,8 @@
   color: #f5f3ff;
 }
 
-.tpl-scope[data-template='champion'] .tpl-stats {
-  border: 2px solid #04130c;
-  border-top: 3px solid #facc15;
-  border-radius: 0 0 8px 8px;
-  box-shadow: 0 10px 28px rgba(4, 19, 12, 0.18);
+.tpl-scope[data-template='champion'] .tpl-stats > div {
+  border-color: rgba(250, 204, 21, 0.18);
 }
 
 .tpl-scope[data-template='champion'] .tpl-stats b {
@@ -831,7 +857,6 @@
 }
 
 .tpl-scope[data-template='campus'] .tpl-stats {
-  margin-top: 14px;
   border: 2.5px solid #111111;
   border-radius: 12px;
   box-shadow: 6px 6px 0 #111111;
@@ -866,12 +891,6 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 16px;
   color: #111111;
-}
-
-.tpl-scope[data-template='prestige'] .tpl-stats {
-  border: 1px solid #d5c7ab;
-  border-top: 2px solid #c9a252;
-  border-radius: 0;
 }
 
 /* =====================================================================
