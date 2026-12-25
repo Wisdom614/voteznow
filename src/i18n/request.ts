@@ -9,19 +9,23 @@ import {
 } from '@/lib/i18n/locale';
 import { loadMessages } from './messages';
 
-export default getRequestConfig(async () => {
+export default getRequestConfig(async ({ locale: explicitLocale }) => {
   let locale: AppLocale = DEFAULT_LOCALE;
-  try {
-    const cookieStore = await cookies();
-    const cookieValue = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
-    if (isAppLocale(cookieValue)) {
-      locale = cookieValue;
-    } else {
-      const headerStore = await headers();
-      locale = parseAcceptLanguage(headerStore.get('accept-language'));
+  if (isAppLocale(explicitLocale)) {
+    locale = explicitLocale;
+  } else {
+    try {
+      const cookieStore = await cookies();
+      const cookieValue = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+      if (isAppLocale(cookieValue)) {
+        locale = cookieValue;
+      } else {
+        const headerStore = await headers();
+        locale = parseAcceptLanguage(headerStore.get('accept-language'));
+      }
+    } catch {
+      locale = DEFAULT_LOCALE;
     }
-  } catch {
-    locale = DEFAULT_LOCALE;
   }
 
   const messages = await loadMessages(locale);

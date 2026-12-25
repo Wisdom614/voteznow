@@ -23,18 +23,13 @@ export async function TemplateEventHero({
   const cta = event.ctaLabel?.trim() || tTpl('defaultCta');
 
   return (
-    <section
-      className="tpl-hero"
-      style={
-        event.coverImageUrl
-          ? {
-              backgroundImage: `${spec.heroScrim}, url(${event.coverImageUrl})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }
-          : undefined
-      }
-    >
+    <section className="tpl-hero">
+      {event.coverImageUrl && (
+        <div className="ev-hero-backdrop" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={event.coverImageUrl} alt="" />
+        </div>
+      )}
       <ThemeHeroArt template={event.template} compact />
       <div className="site-wrap tpl-hero-inner">
         <div className="tpl-hero-copy">
@@ -50,15 +45,13 @@ export async function TemplateEventHero({
             </a>
           </div>
         </div>
-        {!event.coverImageUrl && (
-          <div className="tpl-hero-art" aria-hidden="true">
-            <div className="tpl-emblem">
-              <span>{spec.emblem}</span>
-              <b>{event.title.slice(0, 2).toUpperCase()}</b>
-              <small>{tTpl('name')}</small>
-            </div>
+        <div className="tpl-hero-art" aria-hidden="true">
+          <div className="tpl-emblem">
+            <span>{spec.emblem}</span>
+            <b>{event.title.slice(0, 2).toUpperCase()}</b>
+            <small>{tTpl('name')}</small>
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

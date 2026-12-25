@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { ContestantDocument, EventDocument, EventTemplateKey } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatNumber } from '@/lib/i18n/locale';
-import { EVENT_TEMPLATE_LIST, getEventTemplate } from './registry';
+import { EVENT_TEMPLATE_LIST } from './registry';
 import { TemplateScope } from './template-shell';
 import { ThemeHeroArt, ThemeTicker } from './theme-art';
 import orgStyles from '@/app/(organizer)/organizer/organizer-page.module.css';
@@ -40,7 +40,6 @@ export function TemplatePreviewStudio({
     setCtaLabel(event.ctaLabel ?? '');
   }, [event.id, event.template, event.heroKicker, event.ctaLabel]);
 
-  const spec = getEventTemplate(selectedTemplate);
   const tplName = tTplAll(`${selectedTemplate}.name`);
   const tplStyle = tTplAll(`${selectedTemplate}.styleTag`);
   const tplUse = tTplAll(`${selectedTemplate}.use`);
@@ -153,18 +152,13 @@ export function TemplatePreviewStudio({
         </div>
         <TemplateScope template={selectedTemplate} className="tpl-preview-canvas">
           <div className="tpl-preview-hero">
-            <div
-              className="tpl-hero"
-              style={
-                event.coverImageUrl
-                  ? {
-                      backgroundImage: `${spec.heroScrim}, url(${event.coverImageUrl})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }
-                  : undefined
-              }
-            >
+            <div className="tpl-hero">
+              {event.coverImageUrl && (
+                <div className="ev-hero-backdrop" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={event.coverImageUrl} alt="" />
+                </div>
+              )}
               <ThemeHeroArt template={selectedTemplate} compact />
               <div className="tpl-hero-inner">
                 <div className="tpl-hero-copy">

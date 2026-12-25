@@ -17,6 +17,7 @@ import {
   type PublicContestant,
   type PublicEvent,
 } from '@/lib/services/public-data';
+import { HeroSpotlightDeck } from './hero-spotlight-deck';
 import { eventMonogram, getEventTemplate } from './registry';
 import { ThemeDivider, ThemeHeroArt, ThemeTicker } from './theme-art';
 
@@ -42,7 +43,6 @@ export async function EventTakeoverHome({
   const term = tTpl('contestantTerm');
   const termLower = term.toLowerCase();
   const termPlural = tTpl('contestantPlural');
-  const showcaseImage = event.coverImageUrl || contestants[0]?.photoUrl || null;
   const topFive = contestants.slice(0, 5);
   const maxVotes = Math.max(1, topFive[0]?.votes ?? 1);
   const hasCloseDate = Boolean(event.closesAt);
@@ -53,6 +53,12 @@ export async function EventTakeoverHome({
   return (
     <main>
       <section className="ev-hero">
+        {event.coverImageUrl && (
+          <div className="ev-hero-backdrop" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={event.coverImageUrl} alt="" />
+          </div>
+        )}
         <ThemeHeroArt template={event.template} />
         <div className="site-wrap ev-hero-grid">
           <div className="ev-hero-copy">
@@ -73,60 +79,13 @@ export async function EventTakeoverHome({
           </div>
 
           <div className="ev-hero-visual">
-            {showcaseImage ? (
-              <div className="ev-poster-card">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={showcaseImage} alt={event.title} />
-                <div className="ev-poster-meta">
-                  <div>
-                    <b>{event.title}</b>
-                    <small>
-                      {event.contestants} {countLabel} ·{' '}
-                      {hasCloseDate
-                        ? tPub('endsDate', { date: formatClosesAt(event.closesAt, locale) })
-                        : tPub('votingOpenNow')}
-                    </small>
-                  </div>
-                  <span className="ev-poster-emblem">
-                    {event.logoMode === 'image' && event.logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={event.logoUrl}
-                        alt=""
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          borderRadius: '50%',
-                        }}
-                      />
-                    ) : (
-                      monogram
-                    )}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="tpl-emblem" style={{ width: 290, height: 320 }}>
-                {event.logoMode === 'image' && event.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={event.logoUrl}
-                    alt={event.title}
-                    style={{
-                      width: 110,
-                      height: 110,
-                      borderRadius: '20px',
-                      objectFit: 'cover',
-                      marginBottom: 8,
-                    }}
-                  />
-                ) : (
-                  <b>{monogram}</b>
-                )}
-                <small>{event.organizer}</small>
-              </div>
-            )}
+            <HeroSpotlightDeck
+              event={event}
+              contestants={contestants}
+              term={term}
+              monogram={monogram}
+              closesLabel={hasCloseDate ? formatClosesAt(event.closesAt, locale) : null}
+            />
           </div>
         </div>
       </section>
