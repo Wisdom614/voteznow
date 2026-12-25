@@ -1694,10 +1694,16 @@
 .ev-nav {
   display: none;
   align-items: center;
-  gap: 24px;
-  font-size: 13px;
+  gap: 22px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--tpl-nav-muted);
+  white-space: nowrap;
+}
+
+.ev-nav a {
+  white-space: nowrap;
+  transition: color 0.15s ease;
 }
 
 .ev-nav a:hover {
@@ -1707,7 +1713,20 @@
 .ev-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.ev-desktop-utils {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.ev-header-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
 }
 
@@ -1715,58 +1734,153 @@
   white-space: nowrap;
   flex-shrink: 0;
   min-height: 36px;
-  padding: 8px 12px;
-  font-size: 12px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12.5px;
   line-height: 1;
 }
 
-.ev-cta-extra {
-  display: none;
-}
-
 .ev-auth-link {
-  display: none;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--tpl-nav-muted);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  padding: 6px;
+  white-space: nowrap;
+  padding: 6px 4px;
 }
 
 .ev-auth-link:hover {
   color: #fff;
 }
 
-.ev-mobile-auth-btn {
+.ev-account {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ev-account-trigger {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.ev-account-trigger:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ev-account-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--tpl-accent);
+  color: var(--tpl-accent-ink);
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ev-account-label {
+  white-space: nowrap;
+}
+
+.ev-account-chevron {
+  opacity: 0.72;
+  transition: transform 0.15s ease;
+}
+
+.ev-account-chevron.open {
+  transform: rotate(180deg);
+}
+
+.ev-account-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 170px;
+  padding: 5px;
+  border-radius: 11px;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.4);
+  display: grid;
+  gap: 2px;
+}
+
+.ev-account-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ev-account-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.ev-account-signout {
+  color: #94a3b8;
+}
+
+.ev-mobile-auth-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  width: 36px;
   height: 36px;
-  padding: 0 9px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
   flex-shrink: 0;
+  transition: background-color 0.15s ease;
 }
 
-.ev-mobile-auth-btn:hover {
+.ev-mobile-auth-icon:hover {
   background: rgba(255, 255, 255, 0.16);
 }
 
-@media (max-width: 390px) {
-  .ev-mobile-auth-btn {
-    width: 36px;
-    padding: 0;
+.ev-mobile-auth-initials {
+  background: var(--tpl-accent);
+  border-color: var(--tpl-accent);
+  color: var(--tpl-accent-ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+@media (max-width: 400px) {
+  .ev-vote-cta {
+    padding: 0 10px;
   }
 
-  .ev-mobile-auth-btn span {
+  .ev-vote-cta svg {
     display: none;
   }
 }
@@ -1784,29 +1898,78 @@
   flex-shrink: 0;
 }
 
+.ev-mobile-backdrop {
+  position: fixed;
+  inset: 64px 0 0;
+  z-index: 29;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+
 .ev-mobile-nav {
   position: absolute;
   top: 64px;
   left: 0;
   right: 0;
+  z-index: 30;
   background: var(--tpl-footer-bg);
   border-bottom: 1px solid var(--tpl-nav-border);
-  padding: 18px 16px 22px;
+  padding: 14px 16px 22px;
   display: grid;
-  gap: 10px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  gap: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
 }
 
-.ev-mobile-nav a:not(.btn),
-.ev-mobile-nav button {
+.ev-mobile-nav-group {
+  display: grid;
+  gap: 2px;
+}
+
+.ev-mobile-nav-group > a,
+.ev-mobile-signout {
   color: var(--tpl-nav-muted);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
-  padding: 10px 8px;
+  padding: 11px 10px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
   border: 0;
   background: transparent;
   text-align: left;
   cursor: pointer;
+  width: 100%;
+}
+
+.ev-mobile-nav-group > a:hover,
+.ev-mobile-signout:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.ev-mobile-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ev-mobile-lang {
+  display: grid;
+  gap: 8px;
+  padding: 2px 2px 4px;
+}
+
+.ev-mobile-lang > span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tpl-kicker-ink);
+}
+
+.ev-mobile-cta {
+  width: 100%;
+  margin-top: 2px;
 }
 
 /* Dedicated Live-Vote Hero */
@@ -2546,24 +2709,9 @@
     font-size: 19px;
   }
 
-  .ev-mobile-nav {
+  .ev-mobile-nav,
+  .ev-mobile-backdrop {
     top: 74px;
-  }
-
-  .ev-nav {
-    display: flex;
-  }
-
-  .ev-auth-link {
-    display: inline-block;
-  }
-
-  .ev-mobile-auth-btn {
-    display: none;
-  }
-
-  .ev-menu-btn {
-    display: none;
   }
 
   .ev-hero {
@@ -2588,5 +2736,47 @@
 
   .ev-footer-inner {
     grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ev-header-inner {
+    gap: 20px;
+  }
+
+  .ev-brand-text b {
+    max-width: 240px;
+  }
+
+  .ev-nav {
+    display: flex;
+  }
+
+  .ev-desktop-utils {
+    display: inline-flex;
+  }
+
+  .ev-mobile-auth-icon {
+    display: none;
+  }
+
+  .ev-menu-btn {
+    display: none;
+  }
+
+  .ev-mobile-backdrop,
+  .ev-mobile-nav {
+    display: none;
+  }
+
+  .ev-header-actions {
+    gap: 12px;
+  }
+
+  .ev-vote-cta {
+    padding: 0 15px;
+    min-height: 38px;
+    height: 38px;
+    font-size: 13px;
   }
 }

@@ -70,7 +70,6 @@ const selectStyle = {
   border: '1px solid #d8e0e7',
   borderRadius: 8,
   padding: '11px 12px',
-  fontSize: 13,
   background: '#fff',
 };
 

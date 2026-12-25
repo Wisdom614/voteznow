@@ -94,7 +94,7 @@ export function AdminShell({
         </Link>
         <AdminNav />
         <div style={{ padding: '4px 12px 10px' }}>
-          <LanguageSwitcher variant="dark" />
+          <LanguageSwitcher variant="dark" mode="segmented" />
         </div>
         <div className={styles.adminUser}>
           <span>{initials}</span>
@@ -174,7 +174,7 @@ export function AdminShell({
                 </button>
               </div>
               <div style={{ padding: '4px 0 12px' }}>
-                <LanguageSwitcher variant="dark" />
+                <LanguageSwitcher variant="dark" mode="segmented" />
               </div>
               <AdminNav onNavigate={() => setOpen(false)} />
               <div className={styles.adminUser}>

@@ -64,7 +64,7 @@ export function ContestantShell({
         </nav>
         <div className={styles.sidebarBottom}>
           <div style={{ padding: '4px 10px 10px' }}>
-            <LanguageSwitcher variant="dark" />
+            <LanguageSwitcher variant="dark" mode="segmented" />
           </div>
           {publicProfileHref ? (
             <Link href={publicProfileHref}>
@@ -135,7 +135,7 @@ export function ContestantShell({
                 </button>
               </div>
               <div style={{ padding: '14px 0 6px' }}>
-                <LanguageSwitcher variant="dark" />
+                <LanguageSwitcher variant="dark" mode="segmented" />
               </div>
               <nav>
                 {navigation.map(({ href, label, icon: Icon }) => (

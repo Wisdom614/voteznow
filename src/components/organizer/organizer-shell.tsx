@@ -68,7 +68,7 @@ export function OrganizerShell({
         </nav>
         <div className="organizer-sidebar-bottom">
           <div style={{ padding: '4px 12px 10px' }}>
-            <LanguageSwitcher variant="dark" />
+            <LanguageSwitcher variant="dark" mode="segmented" />
           </div>
           <Link href="/contact">
             <CircleHelp /> {t('helpCentre')}
@@ -103,14 +103,14 @@ export function OrganizerShell({
           <Link className="organizer-mobile-logo" href="/">
             <span>V</span>VotezNow
           </Link>
-          <button
+          <Link
+            href="/organizer/settings"
             className="organizer-avatar"
-            aria-label={t('openAccount')}
-            type="button"
+            aria-label={t('workspaceSettings')}
             title={displayName}
           >
             {initials}
-          </button>
+          </Link>
           <div className="organizer-desktop-actions">
             <Link className="event-selector" href="/organizer/events">
               {currentEventLive && <i />} {currentEventTitle ?? t('noEventsYet')}
@@ -137,7 +137,7 @@ export function OrganizerShell({
                 </button>
               </div>
               <div style={{ padding: '14px 0 6px' }}>
-                <LanguageSwitcher variant="dark" />
+                <LanguageSwitcher variant="dark" mode="segmented" />
               </div>
               <nav>
                 {navigation.map(({ href, label, icon: Icon }) => (

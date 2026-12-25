@@ -1,9 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { Menu, X, ShieldCheck, ArrowRight, LogIn, LayoutDashboard } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  LayoutDashboard,
+  Menu,
+  ShieldCheck,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { UserRole } from '@/types/domain';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
@@ -15,6 +23,17 @@ type NavbarUser = {
   displayName: string | null;
   role: UserRole;
 };
+
+function userInitials(user: NavbarUser): string {
+  const source = user.displayName?.trim() || user.email || 'VZ';
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  return (
+    parts
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'VZ'
+  );
+}
 
 export function Logo() {
   return (
@@ -28,7 +47,9 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [user, setUser] = useState<NavbarUser | null>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +66,24 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!accountOpen) return;
+    function handlePointerDown(event: MouseEvent) {
+      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setAccountOpen(false);
+    }
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accountOpen]);
+
   const links: [string, string][] = [
     [tNav('explore'), '/events'],
     [tNav('leaderboard'), '/leaderboard'],
@@ -53,103 +92,160 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
   ];
 
   const dashboardHref = user ? getDefaultRouteForRole(user.role) : null;
+  const accountLabel = user?.role === 'voter' ? tCommon('myEvents') : tCommon('dashboard');
+  const mobileAccountLabel = user?.role === 'voter' ? tCommon('account') : tCommon('dashboard');
 
   return (
     <header className="site-header">
       <div className="site-wrap header-inner">
         <Logo />
-        <nav className="desktop-nav">
-          {links.map(([n, h]) => (
-            <Link key={h} href={h}>
-              {n}
+
+        <nav className="desktop-nav" aria-label={tNav('exploreHeading')}>
+          {links.map(([label, href]) => (
+            <Link key={href} href={href}>
+              {label}
             </Link>
           ))}
         </nav>
+
         <div className="header-cta">
-          <div className="header-user-actions" style={{ alignItems: 'center', gap: 14 }}>
-            <LanguageSwitcher variant="light" />
+          <div className="header-desktop-utils">
+            <LanguageSwitcher variant="light" mode="dropdown" align="right" />
+            <span className="header-divider" aria-hidden="true" />
             {user && dashboardHref ? (
-              <>
-                <Link className="login-link" href={dashboardHref}>
-                  {user.role === 'voter' ? tCommon('myEvents') : tCommon('dashboard')}
-                </Link>
-                <SignOutButton className="header-signout" showIcon={false} />
-              </>
+              <div className="header-account" ref={accountRef}>
+                <button
+                  type="button"
+                  className="header-account-trigger"
+                  aria-haspopup="menu"
+                  aria-expanded={accountOpen}
+                  aria-label={tNav('accountMenu')}
+                  onClick={() => setAccountOpen((value) => !value)}
+                >
+                  <span className="header-account-avatar">{userInitials(user)}</span>
+                  <span className="header-account-label">{accountLabel}</span>
+                  <ChevronDown
+                    size={13}
+                    className={`header-account-chevron${accountOpen ? ' open' : ''}`}
+                  />
+                </button>
+                {accountOpen && (
+                  <div className="header-account-menu" role="menu">
+                    <Link
+                      href={dashboardHref}
+                      role="menuitem"
+                      className="header-account-item"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <LayoutDashboard size={15} />
+                      <span>{accountLabel}</span>
+                    </Link>
+                    <SignOutButton
+                      className="header-account-item header-account-signout"
+                      showIcon
+                      onDone={() => setAccountOpen(false)}
+                    />
+                  </div>
+                )}
+              </div>
             ) : (
               <Link className="login-link" href="/sign-in">
                 {tCommon('signIn')}
               </Link>
             )}
           </div>
+
           {user && dashboardHref ? (
             <Link
-              className="mobile-auth-btn"
+              className="mobile-auth-icon mobile-auth-initials"
               href={dashboardHref}
-              aria-label={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
-              title={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
+              aria-label={mobileAccountLabel}
+              title={mobileAccountLabel}
             >
-              <LayoutDashboard size={14} />
-              <span>{user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}</span>
+              {userInitials(user)}
             </Link>
           ) : (
             <Link
-              className="mobile-auth-btn"
+              className="mobile-auth-icon"
               href="/sign-in"
               aria-label={tCommon('signIn')}
               title={tCommon('signIn')}
             >
-              <LogIn size={14} />
-              <span>{tCommon('signIn')}</span>
+              <UserRound size={17} />
             </Link>
           )}
+
           <Link className="btn btn-primary btn-sm" href={emptyState ? '/contact' : '/events'}>
-            {emptyState ? tCommon('hostAnEvent') : tCommon('voteNow')} <ArrowRight size={16} />
+            <span>{emptyState ? tCommon('hostAnEvent') : tCommon('voteNow')}</span>
+            <ArrowRight size={15} />
           </Link>
+
           <button
-            aria-label={tNav('openMenu')}
+            aria-label={open ? tNav('closeMenu') : tNav('openMenu')}
+            aria-expanded={open}
             className="menu-button"
             type="button"
-            onClick={() => setOpen(!open)}
+            onClick={() => setOpen((value) => !value)}
           >
-            {open ? <X /> : <Menu />}
+            {open ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
+
       {open && (
-        <nav className="mobile-nav">
-          <div style={{ paddingBottom: 10 }}>
-            <LanguageSwitcher variant="light" />
-          </div>
-          {links.map(([n, h]) => (
-            <Link key={h} href={h} onClick={() => setOpen(false)}>
-              {n}
-            </Link>
-          ))}
-          <div className="mobile-nav-divider" />
-          {user && dashboardHref ? (
-            <>
-              <Link href={dashboardHref} onClick={() => setOpen(false)}>
-                {user.role === 'voter' ? tCommon('myEvents') : tCommon('dashboard')}
-              </Link>
-              <SignOutButton
-                className="header-signout"
-                showIcon={false}
-                onDone={() => setOpen(false)}
-              />
-            </>
-          ) : (
-            <Link href="/sign-in" onClick={() => setOpen(false)}>
-              {tCommon('signIn')}
-            </Link>
-          )}
-          <Link
-            className="btn btn-primary"
-            href={emptyState ? '/contact' : '/events'}
+        <>
+          <div
+            className="mobile-nav-backdrop"
+            aria-hidden="true"
             onClick={() => setOpen(false)}
-          >
-            {emptyState ? tCommon('hostAnEvent') : tNav('exploreCompetitions')}
-          </Link>
-        </nav>
+          />
+          <nav className="mobile-nav" aria-label={tNav('exploreHeading')}>
+            <div className="mobile-nav-group">
+              {links.map(([label, href]) => (
+                <Link key={href} href={href} onClick={() => setOpen(false)}>
+                  {label}
+                </Link>
+              ))}
+            </div>
+
+            <div className="mobile-nav-divider" />
+
+            <div className="mobile-nav-group">
+              {user && dashboardHref ? (
+                <>
+                  <Link href={dashboardHref} onClick={() => setOpen(false)}>
+                    {accountLabel}
+                  </Link>
+                  <SignOutButton
+                    className="header-signout"
+                    showIcon={false}
+                    onDone={() => setOpen(false)}
+                  />
+                </>
+              ) : (
+                <Link href="/sign-in" onClick={() => setOpen(false)}>
+                  {tCommon('signIn')}
+                </Link>
+              )}
+            </div>
+
+            <div className="mobile-nav-divider" />
+
+            <div className="mobile-nav-lang">
+              <span>{tNav('language')}</span>
+              <LanguageSwitcher variant="light" mode="segmented" />
+            </div>
+
+            <Link
+              className="btn btn-primary mobile-nav-cta"
+              href={emptyState ? '/contact' : '/events'}
+              onClick={() => setOpen(false)}
+            >
+              {emptyState ? tCommon('hostAnEvent') : tNav('exploreCompetitions')}
+              <ArrowRight size={16} />
+            </Link>
+          </nav>
+        </>
       )}
     </header>
   );
@@ -186,10 +282,14 @@ export function Footer() {
         </div>
       </div>
       <div className="site-wrap footer-bottom">
-        © 2026 VotezNow.
-        <span>
-          <Link href="/privacy">{tNav('privacy')}</Link> · <Link href="/terms">{tNav('terms')}</Link>
-        </span>
+        <span>© 2026 VotezNow.</span>
+        <div className="footer-bottom-right">
+          <LanguageSwitcher variant="dark" mode="dropdown" align="right" />
+          <span>
+            <Link href="/privacy">{tNav('privacy')}</Link> ·{' '}
+            <Link href="/terms">{tNav('terms')}</Link>
+          </span>
+        </div>
       </div>
     </footer>
   );

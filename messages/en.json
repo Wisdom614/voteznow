@@ -108,6 +108,8 @@
     "toggleCompetitionMenu": "Toggle competition menu",
     "competitionNavAria": "Competition navigation",
     "switchLanguage": "Switch language",
+    "language": "Language",
+    "accountMenu": "Account menu",
     "voteShort": "Vote",
     "voteExtra": " now"
   },
@@ -298,6 +300,7 @@
     "leadingNow": "Leading",
     "sealedTitle": "Standings are sealed until the reveal",
     "allFinalists": "All finalists",
+    "remainingStandings": "Full standings",
     "viewProfile": "Profile",
     "clearFilter": "Clear search",
     "eventSchedule": "Voting window",

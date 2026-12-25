@@ -64,7 +64,6 @@ export default async function EventPage({
     <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
       <EventTakeoverLayout event={event}>
         <div className={styles.page}>
-          <Breadcrumbs items={[[event.title]]} locale={eventLocale} />
           <EventHero event={event} locale={eventLocale} />
           <ThemeTicker
             template={event.template}
@@ -82,6 +81,7 @@ export default async function EventPage({
             ]}
           />
           <EventStats event={event} locale={eventLocale} />
+          <Breadcrumbs items={[[event.title]]} locale={eventLocale} />
 
           <section className={styles.section} id="details">
             <div className={`site-wrap ${styles.overviewGrid}`}>

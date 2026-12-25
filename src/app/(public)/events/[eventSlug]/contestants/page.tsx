@@ -53,11 +53,6 @@ export default async function ContestantsPage({
     <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
       <EventTakeoverLayout event={event}>
         <div className={styles.page}>
-          <Breadcrumbs
-            items={[[event.title, `/events/${event.slug}`], [termPlural]]}
-            locale={eventLocale}
-          />
-
           <section className={styles.galleryHero}>
             <ThemeHeroArt template={event.template} compact />
             <div className={`site-wrap ${styles.galleryHeroInner}`}>
@@ -80,6 +75,11 @@ export default async function ContestantsPage({
               </div>
             </div>
           </section>
+
+          <Breadcrumbs
+            items={[[event.title, `/events/${event.slug}`], [termPlural]]}
+            locale={eventLocale}
+          />
 
           <main className={`site-wrap ${styles.section}`} style={{ minHeight: 420 }}>
             {contestants.length === 0 ? (

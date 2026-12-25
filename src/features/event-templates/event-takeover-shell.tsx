@@ -1,9 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, LayoutDashboard, LogIn, Mail, Menu, Phone, ShieldCheck, X } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  LayoutDashboard,
+  Mail,
+  Menu,
+  Phone,
+  ShieldCheck,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PublicEvent } from '@/lib/services/public-data';
 import type { UserRole } from '@/types/domain';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
@@ -14,8 +24,21 @@ import { TemplateScope } from './template-shell';
 
 type SessionSummary = {
   uid: string;
+  email?: string | null;
+  displayName?: string | null;
   role: UserRole;
 };
+
+function userInitials(user: SessionSummary): string {
+  const source = user.displayName?.trim() || user.email || 'VZ';
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  return (
+    parts
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'VZ'
+  );
+}
 
 function EventLogoMark({ event }: { event: PublicEvent }) {
   if (event.logoMode === 'image' && event.logoUrl) {
@@ -44,7 +67,9 @@ export function EventTakeoverLayout({
   const tCommon = useTranslations('common');
   const tTpl = useTranslations(`templates.${event.template}`);
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [user, setUser] = useState<SessionSummary | null>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
   const termPlural = tTpl('contestantPlural');
   const hasRules = event.rules.length > 0;
 
@@ -63,6 +88,24 @@ export function EventTakeoverLayout({
     };
   }, []);
 
+  useEffect(() => {
+    if (!accountOpen) return;
+    function handlePointerDown(event: MouseEvent) {
+      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setAccountOpen(false);
+    }
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accountOpen]);
+
   const navLinks: [string, string][] = [
     [termPlural, '/#finalists'],
     [tNav('leaderboard'), '/leaderboard'],
@@ -71,6 +114,7 @@ export function EventTakeoverLayout({
   ];
 
   const dashboardHref = user ? getDefaultRouteForRole(user.role) : null;
+  const accountLabel = user?.role === 'voter' ? tCommon('account') : tCommon('dashboard');
 
   return (
     <TemplateScope template={event.template} className="ev-shell">
@@ -93,50 +137,82 @@ export function EventTakeoverLayout({
           </nav>
 
           <div className="ev-header-actions">
-            <LanguageSwitcher variant="event" className="ev-auth-link" />
-            {user && dashboardHref ? (
-              <>
-                <Link className="ev-auth-link" href={dashboardHref}>
-                  {user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
-                </Link>
-                <SignOutButton className="ev-auth-link" showIcon={false} />
-                <Link
-                  className="ev-mobile-auth-btn"
-                  href={dashboardHref}
-                  aria-label={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
-                  title={user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
-                >
-                  <LayoutDashboard size={14} />
-                  <span>{user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}</span>
-                </Link>
-              </>
-            ) : (
-              <>
+            <div className="ev-desktop-utils">
+              <LanguageSwitcher variant="event" mode="dropdown" align="right" />
+              <span className="ev-header-divider" aria-hidden="true" />
+              {user && dashboardHref ? (
+                <div className="ev-account" ref={accountRef}>
+                  <button
+                    type="button"
+                    className="ev-account-trigger"
+                    aria-haspopup="menu"
+                    aria-expanded={accountOpen}
+                    aria-label={tNav('accountMenu')}
+                    onClick={() => setAccountOpen((value) => !value)}
+                  >
+                    <span className="ev-account-avatar">{userInitials(user)}</span>
+                    <span className="ev-account-label">{accountLabel}</span>
+                    <ChevronDown
+                      size={13}
+                      className={`ev-account-chevron${accountOpen ? ' open' : ''}`}
+                    />
+                  </button>
+                  {accountOpen && (
+                    <div className="ev-account-menu" role="menu">
+                      <Link
+                        href={dashboardHref}
+                        role="menuitem"
+                        className="ev-account-item"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <LayoutDashboard size={15} />
+                        <span>{accountLabel}</span>
+                      </Link>
+                      <SignOutButton
+                        className="ev-account-item ev-account-signout"
+                        showIcon
+                        onDone={() => setAccountOpen(false)}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
                 <Link className="ev-auth-link" href="/sign-in">
                   {tCommon('signIn')}
                 </Link>
-                <Link
-                  className="ev-mobile-auth-btn"
-                  href="/sign-in"
-                  aria-label={tCommon('signIn')}
-                  title={tCommon('signIn')}
-                >
-                  <LogIn size={14} />
-                  <span>{tCommon('signIn')}</span>
-                </Link>
-              </>
+              )}
+            </div>
+
+            {user && dashboardHref ? (
+              <Link
+                className="ev-mobile-auth-icon ev-mobile-auth-initials"
+                href={dashboardHref}
+                aria-label={accountLabel}
+                title={accountLabel}
+              >
+                {userInitials(user)}
+              </Link>
+            ) : (
+              <Link
+                className="ev-mobile-auth-icon"
+                href="/sign-in"
+                aria-label={tCommon('signIn')}
+                title={tCommon('signIn')}
+              >
+                <UserRound size={16} />
+              </Link>
             )}
+
             <Link className="btn btn-primary ev-vote-cta" href="/#finalists">
-              <span>
-                {tNav('voteShort')}
-                <span className="ev-cta-extra">{tNav('voteExtra')}</span>
-              </span>{' '}
+              <span>{tNav('voteShort')}</span>
               <ArrowRight size={14} />
             </Link>
+
             <button
               className="ev-menu-btn"
               type="button"
               aria-label={tNav('toggleCompetitionMenu')}
+              aria-expanded={open}
               onClick={() => setOpen((value) => !value)}
             >
               {open ? <X size={18} /> : <Menu size={18} />}
@@ -145,31 +221,58 @@ export function EventTakeoverLayout({
         </div>
 
         {open && (
-          <nav className="ev-mobile-nav">
-            <div style={{ paddingBottom: 8 }}>
-              <LanguageSwitcher variant="event" />
-            </div>
-            {navLinks.map(([label, href]) => (
-              <Link key={href} href={href} onClick={() => setOpen(false)}>
-                {label}
+          <>
+            <div
+              className="ev-mobile-backdrop"
+              aria-hidden="true"
+              onClick={() => setOpen(false)}
+            />
+            <nav className="ev-mobile-nav" aria-label={tNav('competitionNavAria')}>
+              <div className="ev-mobile-nav-group">
+                {navLinks.map(([label, href]) => (
+                  <Link key={href} href={href} onClick={() => setOpen(false)}>
+                    {label}
+                  </Link>
+                ))}
+              </div>
+
+              <div className="ev-mobile-divider" />
+
+              <div className="ev-mobile-nav-group">
+                {user && dashboardHref ? (
+                  <>
+                    <Link href={dashboardHref} onClick={() => setOpen(false)}>
+                      {accountLabel}
+                    </Link>
+                    <SignOutButton
+                      className="ev-mobile-signout"
+                      showIcon={false}
+                      onDone={() => setOpen(false)}
+                    />
+                  </>
+                ) : (
+                  <Link href="/sign-in" onClick={() => setOpen(false)}>
+                    {tCommon('signIn')}
+                  </Link>
+                )}
+              </div>
+
+              <div className="ev-mobile-divider" />
+
+              <div className="ev-mobile-lang">
+                <span>{tNav('language')}</span>
+                <LanguageSwitcher variant="event" mode="segmented" />
+              </div>
+
+              <Link
+                className="btn btn-primary ev-mobile-cta"
+                href="/#finalists"
+                onClick={() => setOpen(false)}
+              >
+                {tCommon('voteNow')} <ArrowRight size={16} />
               </Link>
-            ))}
-            {user && dashboardHref ? (
-              <>
-                <Link href={dashboardHref} onClick={() => setOpen(false)}>
-                  {user.role === 'voter' ? tCommon('account') : tCommon('dashboard')}
-                </Link>
-                <SignOutButton showIcon={false} onDone={() => setOpen(false)} />
-              </>
-            ) : (
-              <Link href="/sign-in" onClick={() => setOpen(false)}>
-                {tCommon('signIn')}
-              </Link>
-            )}
-            <Link className="btn btn-primary" href="/#finalists" onClick={() => setOpen(false)}>
-              {tCommon('voteNow')} <ArrowRight size={16} />
-            </Link>
-          </nav>
+            </nav>
+          </>
         )}
       </header>
 
@@ -236,7 +339,7 @@ export function EventTakeoverLayout({
               })}
             </span>
             <span className="ev-powered">
-              <LanguageSwitcher variant="event" />
+              <LanguageSwitcher variant="event" mode="dropdown" align="right" />
               <Link href="/about">{tNav('poweredBy')}</Link>
               <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
             </span>

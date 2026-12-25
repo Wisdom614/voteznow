@@ -74,6 +74,7 @@ export function LeaderboardBoard({
   const isFiltered = query.trim().length > 0 || category !== allKey;
   const showPodium = event.resultsVisible && contestants.length >= 2 && !isFiltered;
   const podium = showPodium ? contestants.slice(0, 3) : [];
+  const listContestants = showPodium ? filtered.slice(3) : filtered;
   const totalLabel =
     event.contestants === 1 ? term.toLowerCase() : termPlural.toLowerCase();
 
@@ -284,9 +285,16 @@ export function LeaderboardBoard({
               {tPub('clearFilter')}
             </button>
           </div>
-        ) : (
-          <section className={styles.list} aria-label={tPub('theLeaderboard')}>
-            {filtered.map((item) => {
+        ) : listContestants.length > 0 ? (
+          <section className={styles.listSection} aria-label={tPub('theLeaderboard')}>
+            {showPodium && (
+              <div className={styles.listHeader}>
+                <span>{tPub('remainingStandings')}</span>
+                <small>{listContestants.length}</small>
+              </div>
+            )}
+            <div className={styles.list}>
+              {listContestants.map((item) => {
               const votes = item.votes ?? 0;
               const rank = item.rank;
               const isTopThree = event.resultsVisible && rank !== null && rank <= 3;
@@ -385,9 +393,10 @@ export function LeaderboardBoard({
                   </div>
                 </article>
               );
-            })}
+              })}
+            </div>
           </section>
-        )}
+        ) : null}
       </main>
     </div>
   );
