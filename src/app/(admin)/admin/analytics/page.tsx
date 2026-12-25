@@ -16,6 +16,7 @@ export default async function AdminAnalyticsPage() {
     getTranslations('common'),
   ]);
   const contestants = active.event ? await listEventContestants(active.event.id) : [];
+  const maxContestantVotes = Math.max(1, contestants[0]?.votes ?? 1);
 
   return (
     <main className={styles.page}>
@@ -29,7 +30,7 @@ export default async function AdminAnalyticsPage() {
         </div>
       </header>
 
-      <section className={styles.stats}>
+      <section className={styles.stats} style={{ maxWidth: 'none' }}>
         <article>
           <b>{formatNumber(summary.votesLast7Days, locale)}</b>
           <span>{t('votesLast7d')}</span>
@@ -44,120 +45,116 @@ export default async function AdminAnalyticsPage() {
         </article>
       </section>
 
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2>{t('volume7d')}</h2>
-          <span className={styles.filter}>
-            {t('allTimeVotes', { count: formatNumber(summary.totalVotes, locale) })}
-          </span>
-        </div>
-        <div
-          style={{
-            height: 180,
-            marginTop: 14,
-            paddingBottom: 20,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
-            gap: 12,
-            alignItems: 'end',
-            borderBottom: '1px solid #e5eaee',
-          }}
-        >
-          {summary.dailyBuckets.map((bucket) => (
-            <div
-              key={bucket.label}
-              style={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                gap: 6,
-                position: 'relative',
-              }}
-            >
-              <i
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  maxWidth: 32,
-                  height: `${bucket.heightPct}%`,
-                  background: bucket.label === 'Today' ? '#1bb99b' : '#93e2d3',
-                  borderRadius: '4px 4px 0 0',
-                }}
-              />
-              <small
-                style={{
-                  position: 'absolute',
-                  bottom: -20,
-                  fontSize: 9,
-                  color: '#85919e',
-                }}
-              >
-                {bucket.label}
-              </small>
-            </div>
-          ))}
-        </div>
-      </section>
+      <section className={styles.analyticsGrid}>
+        <article className={styles.chartCard}>
+          <div className={styles.chartHead}>
+            <h2>{t('volume7d')}</h2>
+            <span className={styles.chartPill}>
+              {t('allTimeVotes', { count: formatNumber(summary.totalVotes, locale) })}
+            </span>
+          </div>
+          <div className={styles.chartBars}>
+            {summary.dailyBuckets.map((bucket) => {
+              const isToday = bucket.label === 'Today';
+              return (
+                <div className={styles.chartCol} key={bucket.label}>
+                  {bucket.votes > 0 && (
+                    <span className={styles.chartValue}>
+                      {formatNumber(bucket.votes, locale)}
+                    </span>
+                  )}
+                  <i
+                    className={`${styles.chartBar} ${isToday ? styles.chartBarToday : ''}`}
+                    style={{ height: `${Math.max(4, bucket.heightPct)}%` }}
+                  />
+                  <span className={styles.chartLabel}>{bucket.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </article>
 
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2>{t('momoBreakdown')}</h2>
-          <span className={styles.filter}>
-            {t('avgOrder', { amount: formatNumber(summary.avgOrderFcfa, locale) })}
-          </span>
-        </div>
-        <div className={styles.row}>
-          <div>
-            <b>{tCommon('mtnFull')}</b>
-            <small>
-              {formatNumber(summary.mtnVotes, locale)} {tCommon('votes')}
-            </small>
+        <article className={styles.card} style={{ marginTop: 0 }}>
+          <div className={styles.cardHeader}>
+            <h2>{t('momoBreakdown')}</h2>
+            <span className={styles.filter}>
+              {t('avgOrder', { amount: formatNumber(summary.avgOrderFcfa, locale) })}
+            </span>
           </div>
-          <small>{t('ofVolume', { pct: summary.mtnShare })}</small>
-          <span>{summary.mtnShare}%</span>
-        </div>
-        <div className={styles.row}>
-          <div>
-            <b>{tCommon('orangeMoney')}</b>
-            <small>
-              {formatNumber(summary.orangeVotes, locale)} {tCommon('votes')}
-            </small>
+          <div className={styles.splitWrap}>
+            <div className={styles.splitTrack} aria-label={t('momoBreakdown')}>
+              <div className={styles.splitMtn} style={{ width: `${summary.mtnShare}%` }} />
+              <div className={styles.splitOrange} style={{ width: `${summary.orangeShare}%` }} />
+            </div>
+            <div className={styles.splitLegend}>
+              <div className={styles.splitRow}>
+                <div className={styles.splitName}>
+                  <i className={styles.dotMtn} />
+                  <div>
+                    <b>{tCommon('mtnFull')}</b>
+                    <small>
+                      {formatNumber(summary.mtnVotes, locale)} {tCommon('votes')}
+                    </small>
+                  </div>
+                </div>
+                <span className={styles.splitPct}>{summary.mtnShare}%</span>
+              </div>
+              <div className={styles.splitRow}>
+                <div className={styles.splitName}>
+                  <i className={styles.dotOrange} />
+                  <div>
+                    <b>{tCommon('orangeMoney')}</b>
+                    <small>
+                      {formatNumber(summary.orangeVotes, locale)} {tCommon('votes')}
+                    </small>
+                  </div>
+                </div>
+                <span className={styles.splitPct}>{summary.orangeShare}%</span>
+              </div>
+            </div>
           </div>
-          <small>{t('ofVolume', { pct: summary.orangeShare })}</small>
-          <span>{summary.orangeShare}%</span>
-        </div>
+        </article>
       </section>
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <h2>
-            {active.event ? `${tOrg('topContestants')} — ${active.event.title}` : tOrg('topContestants')}
+            {active.event
+              ? `${tOrg('topContestants')} — ${active.event.title}`
+              : tOrg('topContestants')}
           </h2>
           <span className={styles.filter}>
             {summary.totalEvents} {t('totalEvents').toLowerCase()}
           </span>
         </div>
         {!active.event || contestants.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>
+          <p style={{ fontSize: 13.5, color: '#64748b', margin: '10px 0' }}>
             {tOrg('noContestantsYet')}
           </p>
         ) : (
-          contestants.slice(0, 6).map((contestant, index) => (
-            <div className={styles.row} key={contestant.id}>
-              <div>
-                <b>
-                  {contestant.name} · #{contestant.number}
-                </b>
-                <small>{contestant.category}</small>
-              </div>
-              <small>
-                {formatNumber(contestant.votes ?? 0, locale)} {tCommon('votes')}
-              </small>
-              <span>{tOrg('rankLabel', { rank: index + 1 })}</span>
-            </div>
-          ))
+          <div>
+            {contestants.slice(0, 6).map((contestant, index) => {
+              const votes = contestant.votes ?? 0;
+              const widthPct = Math.max(4, Math.round((votes / maxContestantVotes) * 100));
+              return (
+                <div className={styles.leaderRow} key={contestant.id}>
+                  <span className={styles.leaderRank}>#{index + 1}</span>
+                  <div className={styles.leaderMain}>
+                    <b>
+                      {contestant.name} · #{contestant.number}
+                    </b>
+                    <small>{contestant.category}</small>
+                    <div className={styles.leaderBar}>
+                      <div className={styles.leaderFill} style={{ width: `${widthPct}%` }} />
+                    </div>
+                  </div>
+                  <span className={styles.leaderVotes}>
+                    {formatNumber(votes, locale)} {tCommon('votes')}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </section>
     </main>

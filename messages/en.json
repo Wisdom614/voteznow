@@ -840,7 +840,10 @@
     "dailyDigestDesc": "Receive a morning summary of votes, paid orders, and momentum trends.",
     "payoutAlertsTitle": "Payout & webhook alerts",
     "payoutAlertsDesc": "Get notified when settlements are submitted, approved, or placed on hold.",
-    "settingsSaved": "Workspace settings saved to Firestore."
+    "settingsSaved": "Workspace settings saved to Firestore.",
+    "tabBranding": "Details & branding",
+    "tabTheme": "Theme studio",
+    "tabRoster": "Finalists ({count})"
   },
   "contestant": {
     "badge": "CONTESTANT",

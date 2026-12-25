@@ -840,7 +840,10 @@
     "dailyDigestDesc": "Recevoir un bilan matinal des votes, commandes et tendances.",
     "payoutAlertsTitle": "Alertes retraits & paiements",
     "payoutAlertsDesc": "Être notifié lorsqu'un retrait est soumis, approuvé ou mis en attente.",
-    "settingsSaved": "Paramètres enregistrés dans Firestore."
+    "settingsSaved": "Paramètres enregistrés dans Firestore.",
+    "tabBranding": "Détails & identité",
+    "tabTheme": "Thème visuel",
+    "tabRoster": "Finalistes ({count})"
   },
   "contestant": {
     "badge": "CANDIDAT",

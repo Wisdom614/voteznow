@@ -94,6 +94,7 @@ export function OrganizerEventsStudio({
   );
   const [contestantsByEvent, setContestantsByEvent] = useState(initialContestantsByEvent);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft' | 'completed'>('all');
+  const [activeStudioTab, setActiveStudioTab] = useState<'branding' | 'theme' | 'roster'>('branding');
   const [showDraftForm, setShowDraftForm] = useState(initialEvents.length === 0);
   const [showContestantForm, setShowContestantForm] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -829,6 +830,41 @@ export function OrganizerEventsStudio({
 
       {selectedEvent && (
         <>
+          <div
+            className={styles.studioTabs}
+            role="tablist"
+            aria-label={t('studioOverline')}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStudioTab === 'branding'}
+              className={`${styles.studioTab} ${activeStudioTab === 'branding' ? styles.studioTabActive : ''}`}
+              onClick={() => setActiveStudioTab('branding')}
+            >
+              {t('tabBranding')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStudioTab === 'theme'}
+              className={`${styles.studioTab} ${activeStudioTab === 'theme' ? styles.studioTabActive : ''}`}
+              onClick={() => setActiveStudioTab('theme')}
+            >
+              {t('tabTheme')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStudioTab === 'roster'}
+              className={`${styles.studioTab} ${activeStudioTab === 'roster' ? styles.studioTabActive : ''}`}
+              onClick={() => setActiveStudioTab('roster')}
+            >
+              {t('tabRoster', { count: selectedContestants.length })}
+            </button>
+          </div>
+
+          {activeStudioTab === 'branding' && (
           <section className={styles.card}>
             <div className={styles.cardHeader}>
               <div>
@@ -1017,7 +1053,9 @@ export function OrganizerEventsStudio({
               </div>
             </form>
           </section>
+          )}
 
+          {activeStudioTab === 'theme' && (
           <TemplatePreviewStudio
             event={selectedEvent}
             sampleContestant={selectedContestants[0] ?? null}
@@ -1029,7 +1067,9 @@ export function OrganizerEventsStudio({
               )
             }
           />
+          )}
 
+          {activeStudioTab === 'roster' && (
           <section className={styles.card}>
             <div className={styles.cardHeader}>
               <h2>{t('finalistsRoster')}</h2>
@@ -1315,6 +1355,7 @@ export function OrganizerEventsStudio({
               ))
             )}
           </section>
+          )}
         </>
       )}
     </main>

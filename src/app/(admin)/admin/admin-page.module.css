@@ -372,3 +372,266 @@
     padding: 24px;
   }
 }
+
+/* ---------- Obsidian & Gold Analytics Panel Styles ---------- */
+
+.analyticsGrid {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.chartCard {
+  background: #0b111c;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+  padding: 20px;
+  color: #f8fafc;
+}
+
+.chartHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.chartHead h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  color: #f8fafc;
+}
+
+.chartPill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f3d796;
+  background: rgba(212, 163, 85, 0.14);
+  border: 1px solid rgba(212, 163, 85, 0.32);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chartBars {
+  height: 210px;
+  padding-bottom: 26px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.chartCol {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+}
+
+.chartBar {
+  display: block;
+  width: 100%;
+  max-width: 34px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #20c9a6 0%, #0f766e 100%);
+  min-height: 4px;
+}
+
+.chartBarToday {
+  background: linear-gradient(180deg, #f3d796 0%, #cfa24f 100%);
+}
+
+.chartLabel {
+  position: absolute;
+  bottom: -24px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.chartValue {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.splitWrap {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.splitTrack {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.splitMtn {
+  background: #eab308;
+}
+
+.splitOrange {
+  background: #f97316;
+}
+
+.splitLegend {
+  display: grid;
+  gap: 10px;
+}
+
+.splitRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.splitName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.splitName b {
+  display: block;
+  font-size: 13px;
+  color: #0e1624;
+}
+
+.splitName small {
+  display: block;
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.dotMtn {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #eab308;
+  flex: none;
+}
+
+.dotOrange {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f97316;
+  flex: none;
+}
+
+.splitPct {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0e1624;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderRow {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.leaderRow:last-child {
+  margin-bottom: 0;
+}
+
+.leaderRank {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  background: #0b111c;
+  color: #f3d796;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderMain {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.leaderMain b {
+  font-size: 13.5px;
+  color: #0e1624;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderMain small {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.leaderBar {
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.leaderFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #cfa24f, #f3d796);
+}
+
+.leaderVotes {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0e1624;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (min-width: 860px) {
+  .analyticsGrid {
+    grid-template-columns: 1.25fr 0.75fr;
+    align-items: start;
+  }
+
+  .chartCard {
+    padding: 24px;
+  }
+
+  .chartBars {
+    height: 230px;
+    gap: 14px;
+  }
+}

@@ -121,49 +121,56 @@ export function OrganizerShell({
           </div>
         </header>
         {menuOpen && (
-          <div className="organizer-drawer">
-            <div className="drawer-top">
-              <Link className="organizer-logo" href="/">
-                <span>V</span>VotezNow <small>{t('studio')}</small>
-              </Link>
-              <button aria-label={t('closeMenu')} type="button" onClick={() => setMenuOpen(false)}>
-                <X />
-              </button>
-            </div>
-            <div style={{ padding: '4px 0 12px' }}>
-              <LanguageSwitcher variant="dark" />
-            </div>
-            <nav>
-              {navigation.map(({ href, label, icon: Icon }) => (
+          <>
+            <div
+              className="organizer-backdrop"
+              onClick={() => setMenuOpen(false)}
+              aria-hidden="true"
+            />
+            <div className="organizer-drawer" role="dialog" aria-label={t('studio')}>
+              <div className="drawer-top">
+                <Link className="organizer-logo" href="/" onClick={() => setMenuOpen(false)}>
+                  <span>V</span>VotezNow <small>{t('studio')}</small>
+                </Link>
+                <button aria-label={t('closeMenu')} type="button" onClick={() => setMenuOpen(false)}>
+                  <X />
+                </button>
+              </div>
+              <div style={{ padding: '14px 0 6px' }}>
+                <LanguageSwitcher variant="dark" />
+              </div>
+              <nav>
+                {navigation.map(({ href, label, icon: Icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={isActive(href) ? 'active' : ''}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <Icon /> {label}
+                  </Link>
+                ))}
                 <Link
-                  key={href}
-                  href={href}
-                  className={isActive(href) ? 'active' : ''}
+                  href="/organizer/settings"
+                  className={isActive('/organizer/settings') ? 'active' : ''}
                   onClick={() => setMenuOpen(false)}
                 >
-                  <Icon /> {label}
+                  <Settings /> {t('workspaceSettings')}
                 </Link>
-              ))}
+                <Link href="/contact" onClick={() => setMenuOpen(false)}>
+                  <CircleHelp /> {t('helpCentre')}
+                </Link>
+              </nav>
               <Link
-                href="/organizer/settings"
-                className={isActive('/organizer/settings') ? 'active' : ''}
+                className="drawer-create"
+                href="/organizer/events"
                 onClick={() => setMenuOpen(false)}
               >
-                <Settings /> {t('workspaceSettings')}
+                <Plus size={17} /> {t('createEvent')}
               </Link>
-              <Link href="/contact" onClick={() => setMenuOpen(false)}>
-                <CircleHelp /> {t('helpCentre')}
-              </Link>
-            </nav>
-            <Link
-              className="drawer-create"
-              href="/organizer/events"
-              onClick={() => setMenuOpen(false)}
-            >
-              <Plus size={17} /> {t('createEvent')}
-            </Link>
-            <SignOutButton className="portal-signout" onDone={() => setMenuOpen(false)} />
-          </div>
+              <SignOutButton className="portal-signout" onDone={() => setMenuOpen(false)} />
+            </div>
+          </>
         )}
         {children}
         <nav className="organizer-mobile-nav">
