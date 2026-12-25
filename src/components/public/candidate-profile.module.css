@@ -109,6 +109,25 @@
   color: var(--tpl-page-ink);
 }
 
+.urgencyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  margin: 0 0 14px;
+  border-radius: 999px;
+  background: var(--tpl-soft);
+  border: 1px solid var(--tpl-border);
+  color: var(--tpl-link);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.urgencyPill svg {
+  flex: none;
+}
+
 .tagline {
   font-size: 17px;
   line-height: 1.5;

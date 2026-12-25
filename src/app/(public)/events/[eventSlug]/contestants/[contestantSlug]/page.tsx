@@ -49,13 +49,11 @@ export async function generateMetadata({
       title,
       description,
       type: 'profile',
-      images: contestant.photoUrl ? [{ url: contestant.photoUrl, alt: contestant.name }] : undefined,
     },
     twitter: {
-      card: contestant.photoUrl ? 'summary_large_image' : 'summary',
+      card: 'summary_large_image',
       title,
       description,
-      images: contestant.photoUrl ? [contestant.photoUrl] : undefined,
     },
   };
 }
@@ -178,6 +176,17 @@ export default async function ContestantPage({
               </div>
 
               <h1 className={styles.name}>{contestant.name}</h1>
+
+              {event.resultsVisible && leaderVotes > 0 && contestant.rank !== null && (
+                <div className={styles.urgencyPill}>
+                  <Trophy size={13} />
+                  <span>
+                    {contestant.rank === 1
+                      ? tCand('currentlyLeading')
+                      : tCand('behindLeader', { count: votesBehind })}
+                  </span>
+                </div>
+              )}
 
               {contestant.tagline && <p className={styles.tagline}>“{contestant.tagline}”</p>}
 
