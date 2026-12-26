@@ -154,7 +154,10 @@ export async function EventTakeoverHome({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={event.logoUrl} alt="" />
               ) : (
-                <b>{monogram}</b>
+                <svg viewBox="0 0 28 36" width="22" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <line x1="14" y1="3" x2="14" y2="33" />
+                  <line x1="5" y1="12" x2="23" y2="12" />
+                </svg>
               )}
             </div>
 
@@ -229,6 +232,14 @@ export async function EventTakeoverHome({
           </div>
         ) : visualMode === 'minimal' ? (
           <div className="site-wrap ev-hero-centered">
+            {event.template === 'church' && (
+              <span className="church-minimal-cross" aria-hidden="true">
+                <svg viewBox="0 0 24 32" width="18" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <line x1="12" y1="2" x2="12" y2="30" />
+                  <line x1="4" y1="10" x2="20" y2="10" />
+                </svg>
+              </span>
+            )}
             <p className="tpl-kicker">{kicker}</p>
             <h1>{event.title}</h1>
             <p className="tpl-hero-desc">{event.description}</p>

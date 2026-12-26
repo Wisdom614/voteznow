@@ -34,15 +34,11 @@ const TRAD_EMBERS = [
   { x: 840, y: 575, r: 2.5, d: '-3.3s', dur: '7.4s' },
   { x: 1030, y: 605, r: 2.2, d: '-5.0s', dur: '8.6s' },
 ];
-const CHURCH_PETALS = Array.from({ length: 12 }, (_, i) => i * 30);
-const CHURCH_GLASS_COLORS = ['#2563eb', '#d97706', '#e11d48', '#059669', '#7c3aed'];
-const CHURCH_MOTES = [
-  { x: 220, y: 520, r: 2.8, d: '0s', dur: '8.5s' },
-  { x: 390, y: 460, r: 2.2, d: '-2.8s', dur: '9.6s' },
-  { x: 520, y: 540, r: 3.0, d: '-1.2s', dur: '7.8s' },
-  { x: 680, y: 490, r: 2.2, d: '-4.4s', dur: '10.2s' },
-  { x: 830, y: 530, r: 2.6, d: '-3.1s', dur: '8.9s' },
-  { x: 1010, y: 480, r: 2.2, d: '-5.6s', dur: '9.4s' },
+const CHURCH_ARCH_MOTES = [
+  { x: 118, y: 490, r: 2.2, d: '0s', dur: '9.2s' },
+  { x: 205, y: 530, r: 1.8, d: '-2.6s', dur: '10.4s' },
+  { x: 1005, y: 510, r: 2.0, d: '-1.4s', dur: '8.8s' },
+  { x: 1092, y: 470, r: 2.3, d: '-4.2s', dur: '9.6s' },
 ];
 
 export function ThemeHeroArt({
@@ -562,100 +558,70 @@ export function ThemeHeroArt({
       <div className={cls} aria-hidden="true">
         <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
           <defs>
-            <radialGradient id="churchHalo" cx="50%" cy="38%" r="54%">
-              <stop offset="0%" stopColor="#fef3c7" stopOpacity="0.72" />
-              <stop offset="44%" stopColor="#dbeafe" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#fdfaf2" stopOpacity="0" />
+            <radialGradient id="churchHalo" cx="50%" cy="10%" r="58%">
+              <stop offset="0%" stopColor="#fff9ec" stopOpacity="0.95" />
+              <stop offset="48%" stopColor="#f2e6ca" stopOpacity="0.34" />
+              <stop offset="100%" stopColor="#f6f2ea" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="churchRay" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#e8b848" stopOpacity="0.28" />
-              <stop offset="60%" stopColor="#fef3c7" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#fdfaf2" stopOpacity="0" />
+              <stop offset="0%" stopColor="#c9a554" stopOpacity="0.2" />
+              <stop offset="62%" stopColor="#e8d7ae" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#f6f2ea" stopOpacity="0" />
             </linearGradient>
             <linearGradient id="churchGold" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#8c6212" stopOpacity="0.78" />
-              <stop offset="50%" stopColor="#c89a2c" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="#8c6212" stopOpacity="0.78" />
+              <stop offset="0%" stopColor="#9c7a32" stopOpacity="0.62" />
+              <stop offset="50%" stopColor="#c5a358" stopOpacity="0.72" />
+              <stop offset="100%" stopColor="#9c7a32" stopOpacity="0.62" />
             </linearGradient>
           </defs>
 
           <rect width="1200" height="640" fill="url(#churchHalo)" />
 
-          {/* Warm descending morning sunlight beams across sunlit nave */}
+          {/* Calm upper morning light shafts framing outer edges — leaves center 100% clean */}
           <g className="art-church-ray-a">
-            <polygon points="520,-20 680,-20 960,660 240,660" fill="url(#churchRay)" />
+            <polygon points="105,-20 265,-20 420,660 155,660" fill="url(#churchRay)" />
           </g>
           <g className="art-church-ray-b">
-            <polygon points="360,-20 460,-20 260,660 60,660" fill="url(#churchRay)" opacity="0.6" />
-            <polygon points="740,-20 840,-20 1140,660 940,660" fill="url(#churchRay)" opacity="0.6" />
+            <polygon points="935,-20 1095,-20 1045,660 780,660" fill="url(#churchRay)" />
           </g>
 
-          {/* Centered tall pointed Gothic cathedral arch framing the entire nave */}
+          {/* Architectural monochrome champagne-gold cathedral nave arches (outer frame only) */}
           <g fill="none" stroke="url(#churchGold)">
-            <path d="M 332 640 L 332 280 Q 332 82 600 18 Q 868 82 868 280 L 868 640" strokeWidth="1.8" strokeOpacity="0.46" />
-            <path d="M 358 640 L 358 286 Q 358 106 600 46 Q 842 106 842 286 L 842 640" strokeWidth="1" strokeOpacity="0.3" />
-            {/* Side aisle lancet arches */}
-            <path d="M 60 640 L 60 245 Q 60 130 165 86 Q 270 130 270 245 L 270 640" strokeWidth="0.9" strokeOpacity="0.22" />
-            <path d="M 930 640 L 930 245 Q 930 130 1035 86 Q 1140 130 1140 245 L 1140 640" strokeWidth="0.9" strokeOpacity="0.22" />
+            {/* Tall outer vault arch */}
+            <path d="M 180 640 L 180 300 Q 180 74 600 18 Q 1020 74 1020 300 L 1020 640" strokeWidth="1.5" strokeOpacity="0.44" />
+            <path d="M 206 640 L 206 306 Q 206 96 600 42 Q 994 96 994 306 L 994 640" strokeWidth="0.9" strokeOpacity="0.28" />
+
+            {/* Left aisle lancet arcade */}
+            <path d="M 24 640 L 24 275 Q 24 148 102 108 Q 180 148 180 275 L 180 640" strokeWidth="1.1" strokeOpacity="0.34" />
+            <path d="M 46 640 L 46 282 Q 46 174 102 138 Q 158 174 158 282 L 158 640" strokeWidth="0.7" strokeOpacity="0.22" />
+
+            {/* Right aisle lancet arcade */}
+            <path d="M 1020 640 L 1020 275 Q 1020 148 1098 108 Q 1176 148 1176 275 L 1176 640" strokeWidth="1.1" strokeOpacity="0.34" />
+            <path d="M 1042 640 L 1042 282 Q 1042 174 1098 138 Q 1154 174 1154 282 L 1154 640" strokeWidth="0.7" strokeOpacity="0.22" />
           </g>
 
-          {/* Monumental Centered 12-petal Stained-Glass Cathedral Rose Window */}
-          <g transform="translate(600, 248)">
+          {/* Subtle champagne-gold architectural filigree quatrefoil tucked HIGH at the arch crown */}
+          <g transform="translate(600, 68)" opacity="0.52" fill="none" stroke="url(#churchGold)" strokeWidth="0.95">
             <g className="art-church-rose">
-              <circle cx="0" cy="0" r="218" fill="none" stroke="url(#churchGold)" strokeWidth="2.4" strokeOpacity="0.62" />
-              <circle cx="0" cy="0" r="196" fill="none" stroke="#c89a2c" strokeWidth="1.1" strokeOpacity="0.42" />
-              <circle cx="0" cy="0" r="134" fill="none" stroke="url(#churchGold)" strokeWidth="1.4" strokeOpacity="0.52" />
-              <circle cx="0" cy="0" r="70" fill="none" stroke="#c89a2c" strokeWidth="1.1" strokeOpacity="0.46" />
-
-              {CHURCH_PETALS.map((deg, idx) => {
-                const outerColor = CHURCH_GLASS_COLORS[idx % CHURCH_GLASS_COLORS.length];
-                const innerColor = CHURCH_GLASS_COLORS[(idx + 2) % CHURCH_GLASS_COLORS.length];
-                return (
-                  <g key={deg} transform={`rotate(${deg})`}>
-                    <path
-                      className="art-church-shimmer"
-                      style={{ animationDelay: `${-(idx * 0.45)}s` }}
-                      d="M -21 -136 C -25 -168, -14 -190, 0 -196 C 14 -190, 25 -168, 21 -136 Z"
-                      fill={outerColor}
-                      fillOpacity="0.2"
-                      stroke="#b88822"
-                      strokeOpacity="0.52"
-                      strokeWidth="1.1"
-                    />
-                    <path
-                      className="art-church-shimmer"
-                      style={{ animationDelay: `${-(idx * 0.45 + 1.1)}s` }}
-                      d="M -13 -72 C -17 -100, -9 -122, 0 -130 C 9 -122, 17 -100, 13 -72 Z"
-                      fill={innerColor}
-                      fillOpacity="0.16"
-                      stroke="#c89a2c"
-                      strokeOpacity="0.44"
-                      strokeWidth="0.95"
-                    />
-                    <line x1="0" y1="-218" x2="0" y2="-40" stroke="#b88822" strokeOpacity="0.34" strokeWidth="0.95" />
-                    <circle cx="0" cy="-185" r="5" fill="#d97706" fillOpacity="0.32" />
-                  </g>
-                );
-              })}
+              <circle cx="0" cy="0" r="30" />
+              <circle cx="0" cy="0" r="22" strokeDasharray="3 5" />
+              <path d="M 0 -22 C 6 -10, 10 -6, 22 0 C 10 6, 6 10, 0 22 C -6 10, -10 6, -22 0 C -10 -6, -6 -10, 0 -22 Z" />
             </g>
-
-            {/* Serene radiant cross-star at the heart of the rose window */}
-            <circle cx="0" cy="0" r="42" fill="#fdfaf2" fillOpacity="0.88" stroke="url(#churchGold)" strokeWidth="2" />
-            <g stroke="#0e224e" strokeLinecap="round" strokeOpacity="0.82">
-              <line x1="0" y1="-23" x2="0" y2="23" strokeWidth="2.4" />
-              <line x1="-15" y1="-5" x2="15" y2="-5" strokeWidth="2.4" />
-            </g>
+            <circle cx="0" cy="0" r="3.5" fill="#b89242" fillOpacity="0.75" stroke="none" />
           </g>
 
-          {/* Subtle golden sanctuary light motes */}
-          {CHURCH_MOTES.map((m, idx) => (
+          {/* Delicate horizontal architectural stone datum hairline */}
+          <line x1="24" y1="620" x2="1176" y2="620" stroke="#b89242" strokeOpacity="0.26" strokeWidth="1" />
+
+          {/* Tiny golden sanctuary light motes strictly along the outer colonnades */}
+          {CHURCH_ARCH_MOTES.map((m, idx) => (
             <circle
               key={idx}
               className="art-church-mote"
               cx={m.x}
               cy={m.y}
               r={m.r}
-              fill={idx % 2 === 0 ? '#d97706' : '#2563eb'}
+              fill="#b89242"
               style={{ animationDelay: m.d, animationDuration: m.dur }}
             />
           ))}

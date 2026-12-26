@@ -57,12 +57,12 @@ const THEME_PALETTES: Record<
     ring: 'rgba(244,185,66,0.85)',
   },
   church: {
-    bg: 'linear-gradient(135deg, #fdfaf2 0%, #f1f4fb 58%, #e4ecf8 100%)',
-    ink: '#0e224e',
-    accent: '#0e224e',
-    accentInk: '#f7e1a0',
-    muted: '#42567a',
-    ring: '#c89b32',
+    bg: 'linear-gradient(135deg, #f6f2ea 0%, #f1ebdd 58%, #e7dec8 100%)',
+    ink: '#231d17',
+    accent: '#231d17',
+    accentInk: '#f3e4bc',
+    muted: '#586051',
+    ring: '#b89242',
   },
 };
 
@@ -231,7 +231,7 @@ export default async function ContestantOpenGraphImage({
               <div
                 style={{
                   fontSize: 20,
-                  color: palette.ink ? 'rgba(14,34,78,0.68)' : 'rgba(255,255,255,0.75)',
+                  color: palette.ink ? 'rgba(35,29,23,0.68)' : 'rgba(255,255,255,0.75)',
                   fontWeight: 700,
                   display: 'flex',
                 }}

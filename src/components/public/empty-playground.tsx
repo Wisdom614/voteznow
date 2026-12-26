@@ -99,7 +99,7 @@ const SAMPLE_EVENTS: Record<
     initials: 'ZV',
     number: '06',
     votes: 2040,
-    gradient: 'linear-gradient(145deg, #0b1d3a, #244b8f)',
+    gradient: 'linear-gradient(145deg, #231d17, #586051)',
   },
 };
 

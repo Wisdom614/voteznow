@@ -109,16 +109,16 @@ export const EVENT_TEMPLATE_REGISTRY: Record<EventTemplateKey, EventTemplateSpec
     id: 'church',
     name: 'Church',
     use: 'Gospel, choirs & ministry',
-    styleTag: 'Cathedral Light',
+    styleTag: 'Sanctuary Editorial',
     description:
-      'Midnight sapphire & warm sanctuary ivory with a luminous stained-glass rose window, descending golden rays, Gothic arch portraits, and reverent serif typography.',
-    swatch: 'linear-gradient(135deg, #091630 0%, #17366d 58%, #e0b44c 100%)',
-    emblem: '✦',
+      'Warm sanctuary linen, aged bronze & champagne gold with cathedral lancet arches, soft sunlit rays, minimal sacred cross, and olive-charcoal standings.',
+    swatch: 'linear-gradient(135deg, #231d17 0%, #586051 54%, #c5a358 100%)',
+    emblem: '✝',
     defaultKicker: 'SANCTUARY CELEBRATION',
     defaultCta: 'Support a ministry',
     contestantTerm: 'Participant',
     heroScrim:
-      'linear-gradient(95deg, rgba(9,22,48,0.95) 0%, rgba(23,50,104,0.82) 55%, rgba(9,22,48,0.55) 100%)',
+      'linear-gradient(95deg, rgba(35,29,23,0.92) 0%, rgba(88,96,81,0.78) 55%, rgba(35,29,23,0.52) 100%)',
   },
 };
 
