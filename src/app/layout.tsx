@@ -13,7 +13,17 @@ import '@/features/event-templates/event-templates.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta');
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || 'https://voteznow.vercel.app'
+  ).replace(/\/+$/, '');
+  let metadataBase: URL;
+  try {
+    metadataBase = new URL(appUrl);
+  } catch {
+    metadataBase = new URL('https://voteznow.vercel.app');
+  }
   return {
+    metadataBase,
     title: t('title'),
     description: t('description'),
     other: {

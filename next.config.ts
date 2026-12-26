@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['firebase-admin', '@google-cloud/firestore'],
   outputFileTracingIncludes: {
     '/api/promo/**': ['./src/assets/fonts/**/*'],
+    '/events/**': ['./src/assets/fonts/**/*'],
+    '/vote/**': ['./src/assets/fonts/**/*'],
   },
   images: {
     remotePatterns: [

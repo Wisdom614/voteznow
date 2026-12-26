@@ -40,15 +40,12 @@ export async function generateMetadata({
       openGraph: {
         title,
         description,
-        images: contestant.photoUrl
-          ? [{ url: contestant.photoUrl, alt: contestant.name }]
-          : undefined,
+        type: 'website',
       },
       twitter: {
-        card: contestant.photoUrl ? 'summary_large_image' : 'summary',
+        card: 'summary_large_image',
         title,
         description,
-        images: contestant.photoUrl ? [contestant.photoUrl] : undefined,
       },
     };
   }

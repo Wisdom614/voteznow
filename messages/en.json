@@ -3,6 +3,8 @@
     "title": "VotezNow — Competition Voting in Cameroon",
     "description": "Online competition voting with custom event branding, live leaderboards, and MTN MoMo & Orange Money.",
     "officialVoting": "{title} — Official Voting",
+    "eventDesc": "Vote live in {title} ({count} finalists · {price} FCFA / vote). Secure MTN MoMo & Orange Money voting on VotezNow.",
+    "eventWinnersDesc": "Official verified winners for {title} are now live on VotezNow.",
     "leaderboardTitle": "Leaderboard — {title}",
     "leaderboardEmpty": "Leaderboard — VotezNow",
     "eventsEmpty": "Events — VotezNow",

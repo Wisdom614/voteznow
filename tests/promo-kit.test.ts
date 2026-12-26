@@ -6,6 +6,12 @@ import {
   buildOrganizerSendKitWhatsappMessage,
   sanitizeVoterDisplayName,
 } from '@/lib/promo/captions';
+import {
+  OG_SIZE,
+  renderContestantOgCard,
+  renderEventOgCard,
+  renderFallbackOgCard,
+} from '@/lib/promo/og-card-template';
 import { IVOTED_SIGNATURE_THEME } from '@/lib/promo/i-voted-themes';
 import { loadPosterFonts } from '@/lib/promo/poster-fonts';
 import {
@@ -225,5 +231,59 @@ describe('promo kit QR and caption helpers', () => {
     });
     expect(fr.launch).toContain('12 finalistes officiels');
     expect(fr.final).toContain('31 déc. 2026');
+  });
+
+  it('builds 1200x630 OpenGraph card elements for contestant, live event, winners, and fallback', () => {
+    expect(OG_SIZE).toEqual({ width: 1200, height: 630 });
+
+    const contestantEl = renderContestantOgCard({
+      template: 'royal',
+      locale: 'en',
+      eventTitle: 'Miss & Master Fonakeukeu',
+      contestantName: 'Amara Ngono',
+      contestantNumber: '05',
+      category: 'Miss Finalist',
+      city: 'Douala',
+      pricePerVoteFcfa: 100,
+      resultsVisible: true,
+      votes: 1420,
+      rank: 1,
+      leaderVotes: 1420,
+      phase: 'open',
+      isOfficialWinner: false,
+      mode: 'vote',
+    });
+    expect(contestantEl).toBeTruthy();
+
+    const liveEventEl = renderEventOgCard({
+      template: 'traditional',
+      locale: 'fr',
+      eventTitle: 'Miss & Master Fonakeukeu',
+      organizerName: 'Comité Fonakeukeu',
+      logoLetters: 'MM',
+      pricePerVoteFcfa: 100,
+      totalContestants: 12,
+      phase: 'open',
+      displayMode: 'podium',
+      contestants: [{ name: 'Amara Ngono', number: '05' }],
+    });
+    expect(liveEventEl).toBeTruthy();
+
+    const winnersEventEl = renderEventOgCard({
+      template: 'church',
+      locale: 'en',
+      eventTitle: 'Grace Choir Awards',
+      pricePerVoteFcfa: 100,
+      totalContestants: 8,
+      phase: 'announced',
+      displayMode: 'podium',
+      totalVotes: 1180,
+      contestants: [],
+      champions: [{ name: 'Nadine Eko', number: '03', votes: 540 }],
+      runnersUp: [{ name: 'David Tchoupo', number: '08', rank: 2, votes: 380 }],
+    });
+    expect(winnersEventEl).toBeTruthy();
+
+    expect(renderFallbackOgCard()).toBeTruthy();
   });
 });

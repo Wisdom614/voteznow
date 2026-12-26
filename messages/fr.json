@@ -3,6 +3,8 @@
     "title": "VotezNow — Votes de compétitions au Cameroun",
     "description": "Plateforme de vote en ligne avec site dédié par événement, classement en direct et paiement MTN MoMo & Orange Money.",
     "officialVoting": "{title} — Vote officiel",
+    "eventDesc": "Votez en direct pour {title} ({count} finalistes · {price} FCFA / vote). Paiement sécurisé MTN MoMo & Orange Money sur VotezNow.",
+    "eventWinnersDesc": "Les résultats officiels vérifiés de {title} sont disponibles sur VotezNow.",
     "leaderboardTitle": "Classement — {title}",
     "leaderboardEmpty": "Classement — VotezNow",
     "eventsEmpty": "Événements — VotezNow",
