@@ -334,7 +334,7 @@ export function EventTakeoverLayout({
           <div className="ev-footer-bottom">
             <span>
               {tNav('allRightsReserved', {
-                year: new Date().getFullYear(),
+                year: new Date().getUTCFullYear(),
                 organizer: event.organizer,
               })}
             </span>
