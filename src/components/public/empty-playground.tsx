@@ -18,6 +18,71 @@ import styles from './empty-state.module.css';
 const SAMPLE_RATE = 100;
 const SIM_PRESETS = [5, 15, 50, 100];
 
+const SAMPLE_EVENTS: Record<
+  EventTemplateKey,
+  {
+    slug: string;
+    title: string;
+    crest: string;
+    nominee: string;
+    initials: string;
+    number: string;
+    votes: number;
+    gradient: string;
+  }
+> = {
+  royal: {
+    slug: 'miss-douala',
+    title: 'Miss & Master Douala',
+    crest: 'MD',
+    nominee: 'Amara Ngono',
+    initials: 'AN',
+    number: '04',
+    votes: 1420,
+    gradient: 'linear-gradient(145deg, #2d3e50, #7a4b47)',
+  },
+  spotlight: {
+    slug: 'camer-beats',
+    title: 'Camer Beats Awards',
+    crest: 'CB',
+    nominee: 'Kemi Sound',
+    initials: 'KS',
+    number: '09',
+    votes: 2180,
+    gradient: 'linear-gradient(145deg, #1b1630, #5b2d6e)',
+  },
+  champion: {
+    slug: 'elite-cup',
+    title: 'Elite Cup MVP',
+    crest: 'EC',
+    nominee: 'Brice Tchoupo',
+    initials: 'BT',
+    number: '07',
+    votes: 1865,
+    gradient: 'linear-gradient(145deg, #0d2b22, #1f5c43)',
+  },
+  campus: {
+    slug: 'campus-face',
+    title: 'Campus Face 2026',
+    crest: 'CF',
+    nominee: 'Nadia Eyenga',
+    initials: 'NE',
+    number: '02',
+    votes: 940,
+    gradient: 'linear-gradient(145deg, #1d3a8a, #b45309)',
+  },
+  prestige: {
+    slug: 'gala-excellence',
+    title: 'Gala Excellence',
+    crest: 'GE',
+    nominee: 'Alain Mbarga',
+    initials: 'AM',
+    number: '05',
+    votes: 1630,
+    gradient: 'linear-gradient(145deg, #1c1917, #6b5328)',
+  },
+};
+
 const SAMPLE_STANDINGS = [
   { rank: 1, name: 'Amara Ngono', number: '04', votes: 1420, pct: 100 },
   { rank: 2, name: 'Brice Tchoupo', number: '07', votes: 1185, pct: 83 },
@@ -39,6 +104,7 @@ export function HeroThemeShowcase() {
   const tTplAll = useTranslations('templates');
   const [active, setActive] = useState<EventTemplateKey>('royal');
   const term = tTplAll(`${active}.contestantTerm`);
+  const sample = SAMPLE_EVENTS[active];
 
   return (
     <div className={styles.showcaseWrap}>
@@ -49,11 +115,19 @@ export function HeroThemeShowcase() {
             <span />
             <span />
           </div>
-          <span className={styles.browserUrl}>voteznow.cm</span>
+          <span className={styles.browserUrl}>voteznow.cm/{sample.slug}</span>
           <span className={styles.browserStyleTag}>{tTplAll(`${active}.styleTag`)}</span>
         </div>
 
         <TemplateScope template={active} className={styles.showcaseScope}>
+          <div className={styles.miniNavBar} aria-hidden="true">
+            <div className={styles.miniNavBrand}>
+              <span className={styles.miniNavCrest}>{sample.crest}</span>
+              <span className={styles.miniNavTitle}>{sample.title}</span>
+            </div>
+            <span className={styles.miniNavCta}>{tCommon('vote')}</span>
+          </div>
+
           <div className="tpl-hero" style={{ minHeight: 0 }}>
             <ThemeHeroArt template={active} compact />
             <div className={styles.miniHeroInner}>
@@ -61,7 +135,7 @@ export function HeroThemeShowcase() {
                 <p className="tpl-kicker" style={{ marginBottom: 8 }}>
                   {tTplAll(`${active}.defaultKicker`)}
                 </p>
-                <h3 className={styles.miniHeroTitle}>Miss &amp; Master Douala</h3>
+                <h3 className={styles.miniHeroTitle}>{sample.title}</h3>
                 <p className={styles.miniHeroSub}>
                   {tEmpty('sampleSubtitle', { term, price: formatNumber(SAMPLE_RATE, locale) })}
                 </p>
@@ -72,23 +146,22 @@ export function HeroThemeShowcase() {
 
               <div className={`contestant-card ${styles.miniNomineeCard}`}>
                 <div
-                  className="contestant-photo"
-                  style={{
-                    height: 112,
-                    background: 'linear-gradient(145deg, #2d3e50, #7a4b47)',
-                  }}
+                  className={`contestant-photo ${styles.miniNomineePhoto}`}
+                  style={{ background: sample.gradient }}
                 >
-                  <span>#04</span>
-                  <div style={{ fontSize: 30, letterSpacing: -2 }}>AN</div>
+                  <span>#{sample.number}</span>
+                  <div style={{ fontSize: 30, letterSpacing: -2 }}>{sample.initials}</div>
                   <small>
                     <Trophy size={10} /> #1
                   </small>
                 </div>
                 <div className="contestant-info" style={{ padding: 11 }}>
-                  <p style={{ marginBottom: 2 }}>{term.toUpperCase()} 04</p>
-                  <h3 style={{ fontSize: 15 }}>Amara Ngono</h3>
+                  <p style={{ marginBottom: 2 }}>
+                    {term.toUpperCase()} {sample.number}
+                  </p>
+                  <h3 style={{ fontSize: 15 }}>{sample.nominee}</h3>
                   <span style={{ margin: '3px 0 8px', fontSize: 11 }}>
-                    {tCommon('votesCount', { count: 1420 })}
+                    {tCommon('votesCount', { count: sample.votes })}
                   </span>
                   <div className={styles.miniVotePill}>
                     {tCommon('vote')} <ArrowRight size={11} />
@@ -196,9 +269,10 @@ export function BentoVoteSimulator() {
             </span>
           </div>
           <div className={styles.simPhoneGroup}>
-            <span className={styles.simPrefix}>237</span>
+            <span className={styles.simPrefix}>+237</span>
             <input
               type="tel"
+              size={1}
               inputMode="numeric"
               value={formatLocal(phone)}
               onChange={(e) => setPhone(normalizeCameroonLocalPhone(e.target.value))}
