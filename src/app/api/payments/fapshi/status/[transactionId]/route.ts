@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/security/rate-limit';
 import { syncVoteTransactionStatus } from '@/lib/services/voting';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +18,16 @@ export async function GET(
   }
 
   const force = request.nextUrl.searchParams.get('force') === '1';
+  if (force) {
+    const ip = getClientIp(request.headers);
+    const limit = checkRateLimit(`tx-poll-force:${ip}`, 20, 60_000);
+    if (!limit.allowed) {
+      return rateLimitResponse(
+        limit.retryAfterSeconds,
+        'Too many status checks. Please wait a few seconds.',
+      );
+    }
+  }
 
   try {
     const view = await syncVoteTransactionStatus(transactionId, force);

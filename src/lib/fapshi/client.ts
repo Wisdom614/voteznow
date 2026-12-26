@@ -92,6 +92,7 @@ export async function getFapshiPayoutBalance(): Promise<{
     method: 'GET',
     headers: getFapshiPayoutHeaders(),
     cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
   });
 
   const payload = (await response.json().catch(() => ({}))) as {
@@ -123,6 +124,7 @@ export async function initiateFapshiPayout(input: {
   const response = await fetch(`${getFapshiPayoutBaseUrl()}/payout`, {
     method: 'POST',
     headers: getFapshiPayoutHeaders(),
+    signal: AbortSignal.timeout(25_000),
     body: JSON.stringify({
       amount: input.amountFcfa,
       phone: input.phoneNumber,
@@ -168,6 +170,7 @@ export async function getFapshiPayoutStatus(transId: string): Promise<{
       method: 'GET',
       headers: getFapshiPayoutHeaders(),
       cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
     },
   );
 
@@ -217,6 +220,7 @@ export async function initiateFapshiDirectPay(input: {
   const response = await fetch(`${getFapshiBaseUrl()}/direct-pay`, {
     method: 'POST',
     headers: getFapshiHeaders(),
+    signal: AbortSignal.timeout(15_000),
     body: JSON.stringify({
       amount: input.amountFcfa,
       phone: input.phoneNumber,
@@ -254,6 +258,7 @@ export async function initiateFapshiHostedCheckout(input: {
   const response = await fetch(`${getFapshiBaseUrl()}/initiate-pay`, {
     method: 'POST',
     headers: getFapshiHeaders(),
+    signal: AbortSignal.timeout(15_000),
     body: JSON.stringify({
       amount: input.amountFcfa,
       email: input.email,
@@ -296,6 +301,7 @@ export async function getFapshiPaymentStatus(transId: string): Promise<{
       method: 'GET',
       headers: getFapshiHeaders(),
       cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
     },
   );
 

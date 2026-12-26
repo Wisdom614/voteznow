@@ -4,6 +4,11 @@ import { getFirebaseAdminAuth } from '@/lib/firebase/admin';
 import { ensureUserProfile } from '@/lib/firebase/firestore';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
 import { getServerSession, SESSION_COOKIE_NAME } from '@/lib/auth/session';
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/security/rate-limit';
 
 const bodySchema = z.object({ idToken: z.string().min(1) });
 const sessionDurationMs = 1000 * 60 * 60 * 24 * 5;
@@ -14,6 +19,15 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(`auth-session:${ip}`, 20, 15 * 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(
+      limit.retryAfterSeconds,
+      'Too many sign-in attempts. Please wait a few minutes and try again.',
+    );
+  }
+
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'A Firebase ID token is required.' }, { status: 400 });

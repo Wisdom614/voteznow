@@ -152,7 +152,8 @@ export async function createDraftEvent(
     votingMode: input.votingMode,
     pricePerVoteFcfa: input.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA,
     resultVisibility: input.resultVisibility,
-    commercialModel: input.commercialModel,
+    commercialModel:
+      actor.role === 'super_admin' ? input.commercialModel : 'revenue_share',
     status: 'draft',
     published: false,
     coverImageUrl: input.coverImageUrl ?? null,
@@ -219,8 +220,12 @@ export async function updateEventDetails(
     };
     const changedKeys: string[] = [];
 
+    const ADMIN_ONLY_EVENT_FIELDS = new Set(['commercialModel', 'published', 'status']);
     for (const [key, value] of Object.entries(input)) {
       if (value !== undefined) {
+        if (actor.role !== 'super_admin' && ADMIN_ONLY_EVENT_FIELDS.has(key)) {
+          continue;
+        }
         updates[key] = value;
         changedKeys.push(key);
       }

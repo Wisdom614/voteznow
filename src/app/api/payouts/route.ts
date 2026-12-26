@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireApiRole } from '@/lib/auth/session';
 import { getFirebaseAdminAuth } from '@/lib/firebase/admin';
+import { checkRateLimit, rateLimitResponse } from '@/lib/security/rate-limit';
 import {
   PayoutError,
   createPayoutRequest,
@@ -30,6 +31,14 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const auth = await requireApiRole(['organizer', 'super_admin']);
   if (auth.error) return auth.error;
+
+  const limit = checkRateLimit(`payout-create:${auth.session.uid}`, 5, 15 * 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(
+      limit.retryAfterSeconds,
+      'Too many payout requests submitted recently. Please wait a few minutes.',
+    );
+  }
 
   const parsed = createPayoutRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

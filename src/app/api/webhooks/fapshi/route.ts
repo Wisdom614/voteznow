@@ -94,7 +94,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (normalizedStatus === 'SUCCESSFUL') {
-      // Defense-in-depth: re-verify live payment status with Fapshi before crediting votes.
+      // Defense-in-depth: re-verify live payment status and amount with Fapshi before crediting votes.
+      let verifiedPaidAmount: number | null = null;
       if (isFapshiConfigured() && payload.transId) {
         try {
           const remote = await getFapshiPaymentStatus(payload.transId);
@@ -104,6 +105,7 @@ export async function POST(request: NextRequest) {
               { status: 202 },
             );
           }
+          verifiedPaidAmount = remote.amount;
         } catch (verifyErr) {
           console.warn('Fapshi webhook remote status check failed:', verifyErr);
           return NextResponse.json(
@@ -116,6 +118,7 @@ export async function POST(request: NextRequest) {
       const result = await fulfillVoteTransaction(
         transactionId,
         payload.financialTransId ?? payload.transId ?? null,
+        verifiedPaidAmount,
       );
       return NextResponse.json({
         ok: true,
@@ -136,6 +139,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true, ignored: true, status: normalizedStatus });
   } catch (error) {
+    if (error instanceof Error && error.message === 'PAYMENT_AMOUNT_MISMATCH') {
+      console.warn('SECURITY: Fapshi webhook paid amount mismatch for tx:', transactionId);
+      return NextResponse.json({ error: 'Payment amount mismatch.' }, { status: 400 });
+    }
     if (error instanceof Error && error.message === 'TRANSACTION_NOT_FOUND') {
       return NextResponse.json({ error: 'Transaction not found.' }, { status: 404 });
     }

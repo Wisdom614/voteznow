@@ -480,6 +480,7 @@ export async function syncVoteTransactionStatus(
 export async function fulfillVoteTransaction(
   transactionId: string,
   externalRef?: string | null,
+  verifiedPaidAmountFcfa?: number | null,
 ): Promise<{
   alreadyFulfilled: boolean;
   transaction: PaymentTransactionDoc;
@@ -536,6 +537,13 @@ export async function fulfillVoteTransaction(
     }
 
     const amountFcfa = Number(txData.amountFcfa ?? 0);
+    if (
+      verifiedPaidAmountFcfa !== undefined &&
+      verifiedPaidAmountFcfa !== null &&
+      verifiedPaidAmountFcfa < amountFcfa
+    ) {
+      throw new Error('PAYMENT_AMOUNT_MISMATCH');
+    }
     const votes = Number(txData.votes ?? 0);
     const commercialModel: OrganizerCommercialModel =
       txData.commercialModel === 'fixed_subscription'

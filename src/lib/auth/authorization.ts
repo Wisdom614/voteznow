@@ -28,8 +28,22 @@ export function getDefaultRouteForRole(role: UserRole): string {
   }
 }
 
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+
 export function sanitizeNextPath(next: string | null | undefined): string | null {
   if (!next) return null;
-  if (!next.startsWith('/') || next.startsWith('//')) return null;
-  return next;
+  const trimmed = next.trim();
+  if (!trimmed) return null;
+  if (CONTROL_CHAR_RE.test(trimmed) || trimmed.includes('\\')) return null;
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null;
+
+  try {
+    const parsed = new URL(trimmed, 'https://voteznow.local');
+    if (parsed.origin !== 'https://voteznow.local' || !parsed.pathname.startsWith('/')) {
+      return null;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
 }

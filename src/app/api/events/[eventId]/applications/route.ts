@@ -5,6 +5,11 @@ import {
   submitContestantApplication,
 } from '@/lib/services/applications';
 import { getEventById } from '@/lib/services/competitions';
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/security/rate-limit';
 import { formatZodValidationError } from '@/validations/format';
 import { createApplicationSchema } from '@/validations/schemas';
 
@@ -36,6 +41,15 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ eventId: string }> },
 ) {
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(`apply:${ip}`, 10, 15 * 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(
+      limit.retryAfterSeconds,
+      'Too many application submissions. Please wait a few minutes and try again.',
+    );
+  }
+
   const { eventId } = await context.params;
   const parsed = createApplicationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

@@ -37,20 +37,25 @@ service cloud.firestore {
       allow read: if resource.data.published == true
         || isAdmin()
         || (signedIn() && resource.data.organizerId == request.auth.uid);
-      allow write: if isAdmin();
+      allow write: if false; // Server-side validated API routes only.
     }
 
     match /events/{eventId}/contestants/{contestantId} {
       allow read: if get(/databases/$(database)/documents/events/$(eventId)).data.published == true
         || isAdmin()
         || isEventOrganizer(eventId);
-      allow write: if isAdmin() || isEventOrganizer(eventId);
+      allow write: if false; // Server-side validated API routes only.
+    }
+
+    match /events/{eventId}/applications/{applicationId} {
+      allow read: if isAdmin() || isEventOrganizer(eventId);
+      allow write: if false; // Server-side validated API routes only.
     }
 
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       allow create: if false; // Created via server-side Auth session endpoint.
-      allow update: if isOwner(uid) && request.resource.data.role == resource.data.role;
+      allow update: if false; // Server-side validated profile/role endpoints only.
       allow delete: if false;
     }
 
@@ -72,6 +77,10 @@ service cloud.firestore {
     match /payoutRequests/{payoutId} {
       allow read: if isAdmin() || (signedIn() && resource.data.organizerId == request.auth.uid);
       allow write: if false; // Server-side validated payout requests only.
+    }
+
+    match /organizerPayoutLocks/{uid} {
+      allow read, write: if false; // Server-side transaction lock only.
     }
 
     match /organizerSettings/{uid} {

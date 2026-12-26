@@ -1,0 +1,134 @@
+import { createHash } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sanitizeNextPath } from '@/lib/auth/authorization';
+import { CLOUDINARY_ALLOWED_FORMATS, createSignedUploadParams } from '@/lib/cloudinary/client';
+import { csvCell } from '@/lib/security/csv';
+import { isTrustedSameOriginRequest } from '@/lib/security/origin';
+import { checkRateLimit } from '@/lib/security/rate-limit';
+
+describe('open redirect protection (sanitizeNextPath)', () => {
+  it('allows safe relative application paths', () => {
+    expect(sanitizeNextPath('/organizer/dashboard')).toBe('/organizer/dashboard');
+    expect(sanitizeNextPath('/events/fon?tab=winners#top')).toBe('/events/fon?tab=winners#top');
+  });
+
+  it('blocks external, protocol-relative, backslash, and control-char URLs', () => {
+    expect(sanitizeNextPath('//evil.com')).toBeNull();
+    expect(sanitizeNextPath('/\\evil.com')).toBeNull();
+    expect(sanitizeNextPath('/\tevil.com')).toBeNull();
+    expect(sanitizeNextPath('https://evil.com')).toBeNull();
+    expect(sanitizeNextPath('javascript:alert(1)')).toBeNull();
+    expect(sanitizeNextPath('')).toBeNull();
+    expect(sanitizeNextPath(null)).toBeNull();
+  });
+});
+
+describe('CSV formula injection protection (csvCell)', () => {
+  it('prefixes spreadsheet formula triggers with a single quote and quotes them', () => {
+    expect(csvCell('=SUM(A1:A10)')).toBe('"\'=SUM(A1:A10)"');
+    expect(csvCell('+cmd|"/C calc"!A0')).toBe('"\'+cmd|""/C calc""!A0"');
+    expect(csvCell('-1+1')).toBe('"\'-1+1"');
+    expect(csvCell('@SUM(1+1)')).toBe('"\'@SUM(1+1)"');
+    expect(csvCell('\t=1+1')).toBe('"\'\t=1+1"');
+  });
+
+  it('keeps normal text and numbers clean while escaping commas/newlines', () => {
+    expect(csvCell(1500)).toBe('1500');
+    expect(csvCell(-250)).toBe('-250');
+    expect(csvCell('MTN MoMo')).toBe('MTN MoMo');
+    expect(csvCell('Douala, Cameroon')).toBe('"Douala, Cameroon"');
+    expect(csvCell('line1\nline2')).toBe('"line1\nline2"');
+  });
+});
+
+describe('CSRF same-origin validation', () => {
+  it('allows safe methods unconditionally', () => {
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'GET',
+        url: 'https://voteznow.vercel.app/api/health',
+        headers: new Headers({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.test' }),
+      }),
+    ).toBe(true);
+  });
+
+  it('allows same-origin mutating requests and blocks cross-site ones', () => {
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'POST',
+        url: 'https://voteznow.vercel.app/api/payouts',
+        headers: new Headers({
+          origin: 'https://voteznow.vercel.app',
+          'sec-fetch-site': 'same-origin',
+        }),
+      }),
+    ).toBe(true);
+
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'POST',
+        url: 'https://voteznow.vercel.app/api/payouts',
+        headers: new Headers({ 'sec-fetch-site': 'cross-site' }),
+      }),
+    ).toBe(false);
+
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'PATCH',
+        url: 'https://voteznow.vercel.app/api/events/e1',
+        headers: new Headers({ origin: 'https://attacker.example' }),
+      }),
+    ).toBe(false);
+
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'DELETE',
+        url: 'https://voteznow.vercel.app/api/events/e1',
+        headers: new Headers({ referer: 'https://attacker.example/page' }),
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('rate limiter', () => {
+  it('enforces window limits and resets after window expiration', () => {
+    const key = `test-rl-${Date.now()}`;
+    const start = 1_000_000;
+    expect(checkRateLimit(key, 2, 10_000, start).allowed).toBe(true);
+    expect(checkRateLimit(key, 2, 10_000, start + 100).allowed).toBe(true);
+    const blocked = checkRateLimit(key, 2, 10_000, start + 200);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+    expect(checkRateLimit(key, 2, 10_000, start + 10_500).allowed).toBe(true);
+  });
+});
+
+describe('Cloudinary signed upload hardening', () => {
+  const prevCloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  const prevKey = process.env.CLOUDINARY_API_KEY;
+  const prevSecret = process.env.CLOUDINARY_API_SECRET;
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = 'demo-cloud';
+    process.env.CLOUDINARY_API_KEY = 'demo-key';
+    process.env.CLOUDINARY_API_SECRET = 'demo-secret';
+  });
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = prevCloud;
+    process.env.CLOUDINARY_API_KEY = prevKey;
+    process.env.CLOUDINARY_API_SECRET = prevSecret;
+  });
+
+  it('sanitizes publicIdPrefix and signs allowed_formats', () => {
+    const params = createSignedUploadParams('profiles', '../evil/user_1!');
+    expect(params.allowedFormats).toBe(CLOUDINARY_ALLOWED_FORMATS);
+    expect(params.publicId).toMatch(/^eviluser_1-\d+$/);
+
+    const expectedSerialized = `allowed_formats=${CLOUDINARY_ALLOWED_FORMATS}&folder=voteznow/profiles&public_id=${params.publicId}&timestamp=${params.timestamp}`;
+    const expectedSig = createHash('sha1')
+      .update(`${expectedSerialized}demo-secret`)
+      .digest('hex');
+    expect(params.signature).toBe(expectedSig);
+  });
+});

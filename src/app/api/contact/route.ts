@@ -1,9 +1,23 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/security/rate-limit';
 import { contactInquirySchema } from '@/validations/schemas';
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(`contact:${ip}`, 5, 15 * 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(
+      limit.retryAfterSeconds,
+      'Too many messages sent. Please wait a few minutes and try again.',
+    );
+  }
+
   const body = await request.json().catch(() => null);
   const parsed = contactInquirySchema.safeParse(body);
 

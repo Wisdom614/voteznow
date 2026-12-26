@@ -1,10 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from '@/lib/auth/session';
 import { FAPSHI_MIN_AMOUNT_FCFA } from '@/lib/fapshi/client';
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/security/rate-limit';
 import { initializeVoteTransaction } from '@/lib/services/voting';
 import { initializeVoteSchema } from '@/validations/schemas';
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const ipLimit = checkRateLimit(`vote-init:ip:${ip}`, 12, 60_000);
+  if (!ipLimit.allowed) {
+    return rateLimitResponse(
+      ipLimit.retryAfterSeconds,
+      'Too many vote requests. Please wait a minute and try again.',
+    );
+  }
+
   const parsed = initializeVoteSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     const firstIssue =
@@ -12,6 +26,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: firstIssue, issues: parsed.error.flatten() },
       { status: 400 },
+    );
+  }
+
+  const phoneDigits = parsed.data.phoneNumber.replace(/\D+/g, '').replace(/^237/, '');
+  const phoneLimit = checkRateLimit(`vote-init:phone:${phoneDigits}`, 5, 60_000);
+  if (!phoneLimit.allowed) {
+    return rateLimitResponse(
+      phoneLimit.retryAfterSeconds,
+      'Too many payment prompts sent to this number. Please wait a minute.',
     );
   }
 

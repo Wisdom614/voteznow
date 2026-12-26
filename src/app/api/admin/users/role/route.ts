@@ -15,6 +15,13 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
+  if (parsed.data.uid === auth.session.uid && parsed.data.role !== 'super_admin') {
+    return NextResponse.json(
+      { error: 'You cannot remove your own Super Admin role.' },
+      { status: 400 },
+    );
+  }
+
   try {
     const user = await setUserRole(parsed.data.uid, parsed.data.role, auth.session.uid);
     return NextResponse.json({ user });

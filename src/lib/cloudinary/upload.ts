@@ -36,6 +36,7 @@ export async function uploadImageToCloudinary(
     timestamp?: number;
     folder?: string;
     publicId?: string;
+    allowedFormats?: string;
     signature?: string;
   };
 
@@ -49,6 +50,9 @@ export async function uploadImageToCloudinary(
   formData.append('timestamp', String(sigPayload.timestamp));
   formData.append('folder', sigPayload.folder ?? `voteznow/${folder}`);
   formData.append('signature', sigPayload.signature);
+  if (sigPayload.allowedFormats) {
+    formData.append('allowed_formats', sigPayload.allowedFormats);
+  }
   if (sigPayload.publicId) {
     formData.append('public_id', sigPayload.publicId);
   }

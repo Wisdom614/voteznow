@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 export type CloudinaryFolder = 'events' | 'contestants' | 'profiles' | 'applications';
+export const CLOUDINARY_ALLOWED_FORMATS = 'jpg,jpeg,png,webp';
 
 export interface SignedUploadParams {
   cloudName: string;
@@ -8,6 +9,7 @@ export interface SignedUploadParams {
   timestamp: number;
   folder: string;
   publicId?: string;
+  allowedFormats: string;
   signature: string;
 }
 
@@ -25,9 +27,14 @@ function readCloudinaryConfig() {
   return { cloudName, apiKey, apiSecret };
 }
 
+function sanitizePublicIdPrefix(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+}
+
 /**
  * Generates short-lived signed upload parameters on the server so clients
- * never see CLOUDINARY_API_SECRET and cannot upload unsigned files.
+ * never see CLOUDINARY_API_SECRET, cannot upload unsigned files, and can
+ * only upload approved image formats (jpg, jpeg, png, webp).
  */
 export function createSignedUploadParams(
   folder: CloudinaryFolder,
@@ -36,9 +43,11 @@ export function createSignedUploadParams(
   const { cloudName, apiKey, apiSecret } = readCloudinaryConfig();
   const timestamp = Math.floor(Date.now() / 1000);
   const fullFolder = `voteznow/${folder}`;
-  const publicId = publicIdPrefix ? `${publicIdPrefix}-${timestamp}` : undefined;
+  const cleanPrefix = publicIdPrefix ? sanitizePublicIdPrefix(publicIdPrefix) : '';
+  const publicId = cleanPrefix ? `${cleanPrefix}-${timestamp}` : undefined;
 
   const paramsToSign: Record<string, string | number> = {
+    allowed_formats: CLOUDINARY_ALLOWED_FORMATS,
     folder: fullFolder,
     timestamp,
   };
@@ -59,6 +68,7 @@ export function createSignedUploadParams(
     timestamp,
     folder: fullFolder,
     publicId,
+    allowedFormats: CLOUDINARY_ALLOWED_FORMATS,
     signature,
   };
 }
