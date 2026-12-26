@@ -18,6 +18,7 @@ const PRESET_TRANSFORMS: Record<CloudinaryImagePreset, string> = {
 const UPLOAD_MARKER = '/image/upload/';
 const VERSION_SEGMENT_RE = /^v\d+$/;
 const TRANSFORM_PREFIX_RE = /^(f|q|w|h|c|g|ar|dpr)_/;
+const CLOUDINARY_PATH_RE = /^\/([a-zA-Z0-9_-]+)\/image\/upload\/(.+)$/;
 
 function isAlreadyTransformed(firstSegment: string): boolean {
   if (!firstSegment || VERSION_SEGMENT_RE.test(firstSegment)) {
@@ -27,8 +28,55 @@ function isAlreadyTransformed(firstSegment: string): boolean {
 }
 
 /**
+ * Strictly validates that an image URL is a safe HTTPS Cloudinary upload URL
+ * belonging to the configured VotezNow cloud (blocks SSRF, non-HTTPS, userinfo tricks,
+ * path traversal, and SVG uploads).
+ */
+export function isAllowedCloudinaryImageUrl(
+  url: string | null | undefined,
+  expectedCloudName?: string,
+): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.includes('@')) return false;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.hostname.toLowerCase() !== 'res.cloudinary.com') return false;
+  if (parsed.username || parsed.password || parsed.port) return false;
+
+  const match = CLOUDINARY_PATH_RE.exec(parsed.pathname);
+  if (!match) return false;
+
+  const cloudName = match[1];
+  const remainder = match[2];
+  if (!remainder || remainder.includes('..') || parsed.pathname.includes('\\')) {
+    return false;
+  }
+
+  if (parsed.pathname.toLowerCase().endsWith('.svg')) {
+    return false;
+  }
+
+  const configuredCloud =
+    expectedCloudName?.trim() || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim();
+  if (configuredCloud && cloudName !== configuredCloud) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * Injects Cloudinary automatic format, quality, and responsive sizing
- * transformations into standard res.cloudinary.com image upload URLs.
+ * transformations into standard HTTPS res.cloudinary.com image upload URLs.
+ * Returns empty string for unsafe non-HTTPS schemes (e.g., javascript:, http://, data:).
  */
 export function optimizeCloudinaryUrl(
   url: string | null | undefined,
@@ -38,18 +86,31 @@ export function optimizeCloudinaryUrl(
   const trimmed = url.trim();
   if (!trimmed) return '';
 
-  // Skip non-Cloudinary assets and vector SVGs.
-  if (!trimmed.includes('res.cloudinary.com') || !trimmed.includes(UPLOAD_MARKER)) {
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return '';
+  }
+
+  if (parsed.protocol !== 'https:') {
+    return '';
+  }
+
+  // Skip non-Cloudinary HTTPS assets and vector SVGs.
+  if (
+    parsed.hostname.toLowerCase() !== 'res.cloudinary.com' ||
+    !parsed.pathname.includes(UPLOAD_MARKER)
+  ) {
     return trimmed;
   }
-  const pathWithoutQuery = trimmed.split(/[?#]/)[0] ?? trimmed;
-  if (pathWithoutQuery.toLowerCase().endsWith('.svg')) {
+  if (parsed.pathname.toLowerCase().endsWith('.svg')) {
     return trimmed;
   }
 
-  const markerIndex = trimmed.indexOf(UPLOAD_MARKER);
+  const markerIndex = parsed.pathname.indexOf(UPLOAD_MARKER);
   const insertAt = markerIndex + UPLOAD_MARKER.length;
-  const remainder = trimmed.slice(insertAt);
+  const remainder = parsed.pathname.slice(insertAt);
   const slashIndex = remainder.indexOf('/');
   const firstSegment = slashIndex === -1 ? '' : remainder.slice(0, slashIndex);
 
@@ -58,5 +119,6 @@ export function optimizeCloudinaryUrl(
   }
 
   const transform = PRESET_TRANSFORMS[preset];
-  return `${trimmed.slice(0, insertAt)}${transform}/${remainder}`;
+  parsed.pathname = `${parsed.pathname.slice(0, insertAt)}${transform}/${remainder}`;
+  return parsed.toString();
 }

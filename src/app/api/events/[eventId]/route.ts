@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession, requireApiRole } from '@/lib/auth/session';
 import {
+  sanitizePublicContestants,
+  sanitizePublicEvent,
+} from '@/lib/security/public-projection';
+import {
   getEventById,
   getEventBySlug,
   listEventContestants,
@@ -20,15 +24,22 @@ export async function GET(
       return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
     }
 
-    if (!event.published) {
-      const session = await getServerSession();
-      if (!session || (session.role !== 'super_admin' && event.organizerId !== session.uid)) {
-        return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
-      }
+    const session = await getServerSession();
+    const isPrivileged = Boolean(
+      session && (session.role === 'super_admin' || event.organizerId === session.uid),
+    );
+    if (!event.published && !isPrivileged) {
+      return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
     }
 
     const contestants = await listEventContestants(eventId);
-    return NextResponse.json({ event, contestants });
+    if (isPrivileged) {
+      return NextResponse.json({ event, contestants });
+    }
+    return NextResponse.json({
+      event: sanitizePublicEvent(event),
+      contestants: sanitizePublicContestants(event, contestants),
+    });
   } catch (error) {
     console.error('Failed to load event', error);
     return NextResponse.json({ error: 'Unable to load event.' }, { status: 500 });

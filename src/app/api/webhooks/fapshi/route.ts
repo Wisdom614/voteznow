@@ -14,6 +14,7 @@ import {
 } from '@/lib/services/payouts';
 import {
   failVoteTransaction,
+  findTransactionById,
   findTransactionIdByProviderRef,
   fulfillVoteTransaction,
 } from '@/lib/services/voting';
@@ -42,7 +43,6 @@ export async function POST(request: NextRequest) {
 
   const normalizedStatus = String(payload.status ?? '').toUpperCase();
 
-  // Check if this webhook belongs to a vote collection transaction first.
   let transactionId = payload.transId
     ? await findTransactionIdByProviderRef(payload.transId)
     : null;
@@ -62,13 +62,21 @@ export async function POST(request: NextRequest) {
   try {
     // Handle payout disbursement webhook
     if (payoutId) {
+      const storedPayout = await findPayoutById(payoutId);
+      const providerRef = payload.transId || storedPayout?.providerTransId || null;
       let verifiedStatus = normalizedStatus;
-      let financialRef = payload.financialTransId ?? payload.transId ?? null;
+      let financialRef = payload.financialTransId ?? providerRef ?? null;
       let reason = payload.reason ?? null;
 
-      if (isFapshiPayoutConfigured() && payload.transId) {
+      if (isFapshiPayoutConfigured()) {
+        if (!providerRef) {
+          return NextResponse.json(
+            { error: 'Missing provider transaction reference.' },
+            { status: 400 },
+          );
+        }
         try {
-          const remote = await getFapshiPayoutStatus(payload.transId);
+          const remote = await getFapshiPayoutStatus(providerRef);
           verifiedStatus = remote.status;
           financialRef = remote.financialTransId ?? financialRef;
           reason = remote.reason ?? reason;
@@ -93,19 +101,36 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true });
     }
 
-    if (normalizedStatus === 'SUCCESSFUL') {
-      // Defense-in-depth: re-verify live payment status and amount with Fapshi before crediting votes.
+    if (
+      normalizedStatus === 'SUCCESSFUL' ||
+      normalizedStatus === 'FAILED' ||
+      normalizedStatus === 'EXPIRED'
+    ) {
+      const txRecord = await findTransactionById(transactionId);
+      if (!txRecord) {
+        return NextResponse.json({ error: 'Transaction not found.' }, { status: 404 });
+      }
+      const providerRef = payload.transId || txRecord.providerRef || null;
+
+      // Defense-in-depth: unconditionally verify status and paid amount with Fapshi.
+      let verifiedStatus = normalizedStatus;
       let verifiedPaidAmount: number | null = null;
-      if (isFapshiConfigured() && payload.transId) {
+      let verifiedRef = payload.financialTransId ?? providerRef ?? null;
+      let verifiedReason = payload.reason ?? normalizedStatus;
+
+      if (isFapshiConfigured()) {
+        if (!providerRef) {
+          return NextResponse.json(
+            { error: 'Missing provider transaction reference.' },
+            { status: 400 },
+          );
+        }
         try {
-          const remote = await getFapshiPaymentStatus(payload.transId);
-          if (remote.status !== 'SUCCESSFUL') {
-            return NextResponse.json(
-              { ok: true, ignored: true, remoteStatus: remote.status },
-              { status: 202 },
-            );
-          }
+          const remote = await getFapshiPaymentStatus(providerRef);
+          verifiedStatus = remote.status;
           verifiedPaidAmount = remote.amount;
+          verifiedRef = remote.financialTransId ?? remote.transId ?? verifiedRef;
+          verifiedReason = remote.reason ?? verifiedReason;
         } catch (verifyErr) {
           console.warn('Fapshi webhook remote status check failed:', verifyErr);
           return NextResponse.json(
@@ -115,21 +140,45 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const result = await fulfillVoteTransaction(
-        transactionId,
-        payload.financialTransId ?? payload.transId ?? null,
-        verifiedPaidAmount,
-      );
-      return NextResponse.json({
-        ok: true,
-        transactionId: result.transaction.id,
-        status: 'fulfilled',
-        alreadyFulfilled: result.alreadyFulfilled,
-      });
-    }
+      if (normalizedStatus === 'SUCCESSFUL') {
+        if (verifiedStatus !== 'SUCCESSFUL') {
+          return NextResponse.json(
+            { ok: true, ignored: true, remoteStatus: verifiedStatus },
+            { status: 202 },
+          );
+        }
+        if (
+          isFapshiConfigured() &&
+          (typeof verifiedPaidAmount !== 'number' || !Number.isFinite(verifiedPaidAmount))
+        ) {
+          return NextResponse.json(
+            { error: 'Unable to verify paid amount from Fapshi.' },
+            { status: 502 },
+          );
+        }
 
-    if (normalizedStatus === 'FAILED' || normalizedStatus === 'EXPIRED') {
-      await failVoteTransaction(transactionId, payload.reason ?? normalizedStatus);
+        const result = await fulfillVoteTransaction(
+          transactionId,
+          verifiedRef,
+          verifiedPaidAmount,
+        );
+        return NextResponse.json({
+          ok: true,
+          transactionId: result.transaction.id,
+          status: 'fulfilled',
+          alreadyFulfilled: result.alreadyFulfilled,
+        });
+      }
+
+      // FAILED / EXPIRED transitions must also match remote status when Fapshi is configured.
+      if (verifiedStatus !== 'FAILED' && verifiedStatus !== 'EXPIRED') {
+        return NextResponse.json(
+          { ok: true, ignored: true, remoteStatus: verifiedStatus },
+          { status: 202 },
+        );
+      }
+
+      await failVoteTransaction(transactionId, verifiedReason);
       return NextResponse.json({
         ok: true,
         transactionId,

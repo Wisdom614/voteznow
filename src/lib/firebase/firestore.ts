@@ -128,6 +128,9 @@ export async function setUserRole(
     return updated;
   });
 
+  // Immediately invalidate existing session cookies and ID tokens with the old role claim.
+  await auth.revokeRefreshTokens(uid);
+
   return profile;
 }
 

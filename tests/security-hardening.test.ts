@@ -5,7 +5,11 @@ import { sanitizeNextPath } from '@/lib/auth/authorization';
 import { CLOUDINARY_ALLOWED_FORMATS, createSignedUploadParams } from '@/lib/cloudinary/client';
 import { csvCell } from '@/lib/security/csv';
 import { isTrustedSameOriginRequest } from '@/lib/security/origin';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
+import {
+  createPayoutRequestSchema,
+  initializeVoteSchema,
+} from '@/validations/schemas';
 
 describe('open redirect protection (sanitizeNextPath)', () => {
   it('allows safe relative application paths', () => {
@@ -121,7 +125,7 @@ describe('Cloudinary signed upload hardening', () => {
     process.env.CLOUDINARY_API_SECRET = prevSecret;
   });
 
-  it('sanitizes publicIdPrefix and signs allowed_formats', () => {
+  it('sanitizes publicIdPrefix, signs allowed_formats, and always generates unique public_id', () => {
     const params = createSignedUploadParams('profiles', '../evil/user_1!');
     expect(params.allowedFormats).toBe(CLOUDINARY_ALLOWED_FORMATS);
     expect(params.publicId).toMatch(/^eviluser_1-\d+$/);
@@ -131,32 +135,70 @@ describe('Cloudinary signed upload hardening', () => {
       .update(`${expectedSerialized}demo-secret`)
       .digest('hex');
     expect(params.signature).toBe(expectedSig);
+
+    const withoutPrefix = createSignedUploadParams('events');
+    expect(withoutPrefix.publicId).toMatch(/^events-\d+-[a-f0-9]{8}$/);
+  });
+});
+
+describe('getClientIp anti-spoofing', () => {
+  it('prefers trusted single-IP headers and falls back to rightmost X-Forwarded-For entry', () => {
+    expect(
+      getClientIp(
+        new Headers({
+          'x-forwarded-for': '1.1.1.1, 203.0.113.9',
+        }),
+      ),
+    ).toBe('203.0.113.9');
+
+    expect(
+      getClientIp(
+        new Headers({
+          'x-vercel-forwarded-for': '198.51.100.4',
+          'x-forwarded-for': '1.1.1.1, 2.2.2.2',
+        }),
+      ),
+    ).toBe('198.51.100.4');
+  });
+});
+
+describe('schema hardening (idempotencyKey & payout carrier match)', () => {
+  it('rejects path-injection slashes in idempotencyKey', () => {
+    const bad = initializeVoteSchema.safeParse({
+      eventId: 'evt-1',
+      contestantId: 'c-1',
+      voteCount: 2,
+      phoneNumber: '670123456',
+      idempotencyKey: 'abc/def/ghi123',
+    });
+    expect(bad.success).toBe(false);
+  });
+
+  it('rejects payout requests where channel does not match Cameroon carrier prefix', () => {
+    const mismatch = createPayoutRequestSchema.safeParse({
+      eventId: 'evt-1',
+      amountFcfa: 5000,
+      channel: 'orange',
+      phoneNumber: '670123456', // MTN prefix
+      idempotencyKey: 'payout-key-12345678',
+      reauthIdToken: 'x'.repeat(30),
+    });
+    expect(mismatch.success).toBe(false);
   });
 });
 
 describe('readiness health check (/api/health)', () => {
-  it('returns no-store 200 with strictly boolean configuration checks', async () => {
+  it('returns no-store 200 without exposing configuration checks publicly', async () => {
     const res = await getHealth();
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('no-store');
     const body = (await res.json()) as {
       status: string;
       timestamp: string;
-      checks: Record<string, unknown>;
+      checks?: Record<string, unknown>;
     };
     expect(body.status).toBe('ok');
     expect(typeof body.timestamp).toBe('string');
-    expect(Object.keys(body.checks)).toEqual([
-      'firebaseClient',
-      'firebaseAdmin',
-      'appCheck',
-      'cloudinary',
-      'fapshiPayments',
-      'fapshiPayouts',
-      'fapshiWebhookSecret',
-    ]);
-    for (const val of Object.values(body.checks)) {
-      expect(typeof val).toBe('boolean');
-    }
+    expect(body.checks).toBeUndefined();
   });
 });

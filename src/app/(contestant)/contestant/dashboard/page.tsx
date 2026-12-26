@@ -49,23 +49,32 @@ export default async function ContestantDashboardPage() {
     listEventVotes(linked.event.id, { contestantId: linked.contestant.id }),
   ]);
 
-  const sorted = sortContestantsByVotes(allContestants);
-  const rankMap = buildCompetitionRankMap(sorted);
-  const rank = rankMap[linked.contestant.id] ?? null;
-  const leaderVotes = sorted[0]?.votes ?? 0;
-  const totalEventVotes = sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0);
+  const resultsVisible =
+    linked.event.resultVisibility === 'live' ||
+    Boolean(linked.event.winnersAnnouncedAt) ||
+    session?.role === 'super_admin';
+
+  const sorted = resultsVisible ? sortContestantsByVotes(allContestants) : [];
+  const rankMap = resultsVisible ? buildCompetitionRankMap(sorted) : {};
+  const rank = resultsVisible ? (rankMap[linked.contestant.id] ?? null) : null;
+  const leaderVotes = resultsVisible ? (sorted[0]?.votes ?? 0) : 0;
+  const totalEventVotes = resultsVisible
+    ? sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0)
+    : 0;
 
   let rivalName: string | null = null;
   let rivalDelta = 0;
-  if (rank === 1 && sorted.length > 1) {
-    const nextRival = sorted.find((c) => c.id !== linked!.contestant.id);
-    if (nextRival) {
-      rivalName = nextRival.name;
-      rivalDelta = Math.max(0, (linked.contestant.votes ?? 0) - (nextRival.votes ?? 0));
+  if (resultsVisible) {
+    if (rank === 1 && sorted.length > 1) {
+      const nextRival = sorted.find((c) => c.id !== linked!.contestant.id);
+      if (nextRival) {
+        rivalName = nextRival.name;
+        rivalDelta = Math.max(0, (linked.contestant.votes ?? 0) - (nextRival.votes ?? 0));
+      }
+    } else if (rank && rank > 1 && sorted[0]) {
+      rivalName = sorted[0].name;
+      rivalDelta = Math.max(0, (sorted[0].votes ?? 0) - (linked.contestant.votes ?? 0));
     }
-  } else if (rank && rank > 1 && sorted[0]) {
-    rivalName = sorted[0].name;
-    rivalDelta = Math.max(0, (sorted[0].votes ?? 0) - (linked.contestant.votes ?? 0));
   }
 
   const todayKey = new Date().toISOString().slice(0, 10);

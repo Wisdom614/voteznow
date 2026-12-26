@@ -34,16 +34,14 @@ service cloud.firestore {
     }
 
     match /events/{eventId} {
-      allow read: if resource.data.published == true
-        || isAdmin()
+      // Public reads go exclusively through sanitized server APIs/RSCs so hidden votes/revenue never leak.
+      allow read: if isAdmin()
         || (signedIn() && resource.data.organizerId == request.auth.uid);
       allow write: if false; // Server-side validated API routes only.
     }
 
     match /events/{eventId}/contestants/{contestantId} {
-      allow read: if get(/databases/$(database)/documents/events/$(eventId)).data.published == true
-        || isAdmin()
-        || isEventOrganizer(eventId);
+      allow read: if isAdmin() || isEventOrganizer(eventId);
       allow write: if false; // Server-side validated API routes only.
     }
 

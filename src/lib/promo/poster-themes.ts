@@ -1,4 +1,5 @@
 import type { EventTemplateKey } from '@/types/domain';
+import { isAllowedCloudinaryImageUrl } from '@/lib/cloudinary/url';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 
 export type PosterFormat = 'story' | 'square';
@@ -227,6 +228,8 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
   },
 };
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/;
+
 export function toPosterPhotoUrl(
   url: string | null | undefined,
   width: number,
@@ -235,19 +238,38 @@ export function toPosterPhotoUrl(
   if (!url) return null;
   const trimmed = url.trim();
   if (!trimmed) return null;
-  if (trimmed.includes('res.cloudinary.com') && trimmed.includes('/upload/')) {
-    const marker = '/upload/';
-    const idx = trimmed.indexOf(marker);
-    const remainder = trimmed.slice(idx + marker.length);
-    const firstSeg = remainder.split('/')[0] ?? '';
-    const alreadyTransformed =
-      Boolean(firstSeg) &&
-      !/^v\d+$/.test(firstSeg) &&
-      (firstSeg.includes(',') || /^(f|q|w|h|c|g|ar|dpr)_/.test(firstSeg));
-    if (alreadyTransformed) return trimmed;
-    return `${trimmed.slice(0, idx + marker.length)}f_jpg,w_${width},h_${height},c_fill,g_face,q_88/${remainder}`;
+
+  // Permit strictly base64 raster data URIs used in offline previews (zero network fetch).
+  if (SAFE_DATA_IMAGE_RE.test(trimmed)) {
+    return trimmed;
   }
-  return trimmed;
+
+  // Strictly block non-Cloudinary hosts, http://, internal IPs, and SVGs (SSRF guard for Satori).
+  if (!isAllowedCloudinaryImageUrl(trimmed)) {
+    return null;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  const marker = '/image/upload/';
+  const idx = parsed.pathname.indexOf(marker);
+  if (idx === -1) return null;
+
+  const remainder = parsed.pathname.slice(idx + marker.length);
+  const firstSeg = remainder.split('/')[0] ?? '';
+  const alreadyTransformed =
+    Boolean(firstSeg) &&
+    !/^v\d+$/.test(firstSeg) &&
+    (firstSeg.includes(',') || /^(f|q|w|h|c|g|ar|dpr)_/.test(firstSeg));
+  if (alreadyTransformed) return parsed.toString();
+
+  parsed.pathname = `${parsed.pathname.slice(0, idx + marker.length)}f_jpg,w_${width},h_${height},c_fill,g_face,q_88/${remainder}`;
+  return parsed.toString();
 }
 
 export function safeDownloadFilename(

@@ -17,9 +17,17 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid transaction ID.' }, { status: 400 });
   }
 
+  const ip = getClientIp(request.headers);
+  const baseLimit = checkRateLimit(`tx-poll:${ip}`, 60, 60_000);
+  if (!baseLimit.allowed) {
+    return rateLimitResponse(
+      baseLimit.retryAfterSeconds,
+      'Too many status checks. Please wait a few seconds.',
+    );
+  }
+
   const force = request.nextUrl.searchParams.get('force') === '1';
   if (force) {
-    const ip = getClientIp(request.headers);
     const limit = checkRateLimit(`tx-poll-force:${ip}`, 20, 60_000);
     if (!limit.allowed) {
       return rateLimitResponse(

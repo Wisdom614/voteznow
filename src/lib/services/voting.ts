@@ -385,6 +385,28 @@ export async function findTransactionIdByProviderRef(
   return snapshot.docs[0].id;
 }
 
+export async function findTransactionById(transactionId: string): Promise<{
+  id: string;
+  providerRef: string | null;
+  status: string;
+  mode: PaymentMode;
+  amountFcfa: number;
+} | null> {
+  const snap = await getFirebaseAdminFirestore()
+    .collection('paymentTransactions')
+    .doc(transactionId)
+    .get();
+  if (!snap.exists) return null;
+  const data = snap.data() as Record<string, unknown>;
+  return {
+    id: snap.id,
+    providerRef: typeof data.providerRef === 'string' ? data.providerRef : null,
+    status: String(data.status ?? 'pending'),
+    mode: data.mode === 'fapshi' ? 'fapshi' : 'sandbox',
+    amountFcfa: Number(data.amountFcfa ?? 0),
+  };
+}
+
 function toStatusView(
   id: string,
   data: Record<string, unknown>,
@@ -399,18 +421,21 @@ function toStatusView(
         ? 'sandbox'
         : 'direct_pay';
 
+  const resolvedStatus: TransactionStatus =
+    overrideStatus ??
+    (data.status === 'fulfilled'
+      ? 'fulfilled'
+      : data.status === 'failed'
+        ? 'failed'
+        : 'pending');
+
   return {
     transactionId: id,
-    status:
-      overrideStatus ??
-      (data.status === 'fulfilled'
-        ? 'fulfilled'
-        : data.status === 'failed'
-          ? 'failed'
-          : 'pending'),
+    status: resolvedStatus,
     mode,
     paymentFlow,
-    checkoutUrl: (data.checkoutUrl as string | null) ?? null,
+    checkoutUrl:
+      resolvedStatus === 'pending' ? ((data.checkoutUrl as string | null) ?? null) : null,
     votes: Number(data.votes ?? 0),
     amountFcfa: Number(data.amountFcfa ?? 0),
     paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
@@ -457,9 +482,14 @@ export async function syncVoteTransactionStatus(
 
         if (
           remote.status === 'SUCCESSFUL' &&
-          (remote.amount === null || remote.amount >= expectedAmount)
+          typeof remote.amount === 'number' &&
+          remote.amount >= expectedAmount
         ) {
-          await fulfillVoteTransaction(snap.id, remote.financialTransId ?? remote.transId);
+          await fulfillVoteTransaction(
+            snap.id,
+            remote.financialTransId ?? remote.transId,
+            remote.amount,
+          );
           return toStatusView(snap.id, data, 'fulfilled', null);
         }
 

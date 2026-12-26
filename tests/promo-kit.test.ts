@@ -183,7 +183,15 @@ describe('promo kit QR and caption helpers', () => {
 
     const alreadyTransformed =
       'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_640/v1/sample.jpg';
-    expect(toPosterPhotoUrl(alreadyTransformed, 520, 600)).toBe(alreadyTransformed);
+    const prevCloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = 'demo';
+    try {
+      expect(toPosterPhotoUrl(alreadyTransformed, 520, 600)).toBe(alreadyTransformed);
+      expect(toPosterPhotoUrl('http://169.254.169.254/latest/meta-data/', 520, 600)).toBeNull();
+      expect(toPosterPhotoUrl('https://evil.example/image.jpg', 520, 600)).toBeNull();
+    } finally {
+      process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = prevCloud;
+    }
   });
 
   it('defines the single signature champagne-emerald celebration theme', () => {

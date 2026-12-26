@@ -1,10 +1,27 @@
+import { getServerSession } from '@/lib/auth/session';
+
 export const dynamic = 'force-dynamic';
 
 /**
- * Lightweight deployment readiness check exposing only boolean configuration flags.
- * Never returns secret values or credentials.
+ * Lightweight deployment readiness check.
+ * Public callers receive only { status: 'ok', timestamp };
+ * detailed boolean configuration checks are restricted to super_admin.
  */
 export async function GET() {
+  const timestamp = new Date().toISOString();
+  const session = await getServerSession().catch(() => null);
+
+  if (session?.role !== 'super_admin') {
+    return Response.json(
+      { status: 'ok', timestamp },
+      {
+        headers: {
+          'Cache-Control': 'no-store',
+        },
+      },
+    );
+  }
+
   const firebaseClient = Boolean(
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
       process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
@@ -34,7 +51,7 @@ export async function GET() {
   return Response.json(
     {
       status: 'ok',
-      timestamp: new Date().toISOString(),
+      timestamp,
       checks: {
         firebaseClient,
         firebaseAdmin,

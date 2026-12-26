@@ -292,14 +292,18 @@ export async function GET(
         };
       });
 
-      const sorted = sortContestantsByVotes(rawList);
-      const ranks = computeCompetitionRanks(sorted);
+      const sorted = resultsVisible
+        ? sortContestantsByVotes(rawList)
+        : [...rawList].sort((a, b) =>
+            a.number.localeCompare(b.number, undefined, { numeric: true }),
+          );
+      const ranks = resultsVisible ? computeCompetitionRanks(sorted) : [];
       const leaders: RushPosterLeader[] = sorted.slice(0, 3).map((item, idx) => ({
         name: item.name,
         number: item.number,
         category: item.category,
         votes: resultsVisible ? item.votes : 0,
-        rank: ranks[idx] ?? idx + 1,
+        rank: resultsVisible ? (ranks[idx] ?? idx + 1) : 0,
         photoUrl: toPosterPhotoUrl(item.photoUrl, 220, 220),
       }));
 

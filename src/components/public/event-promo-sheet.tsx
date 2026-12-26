@@ -203,16 +203,49 @@ export function EventPromoSheet({
   };
 
   const handlePrintA4 = () => {
-    const win = window.open('', '_blank', 'noopener,noreferrer');
-    if (!win) {
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const cleanup = () => {
+      window.setTimeout(() => {
+        iframe.remove();
+      }, 1500);
+    };
+
+    const doc = iframe.contentDocument;
+    const win = iframe.contentWindow;
+    if (!doc || !win) {
+      iframe.remove();
       window.open(previewUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    const safeTitle = eventTitle.replace(/[<>&"]/g, '');
-    win.document.write(
-      `<!doctype html><html><head><title>${safeTitle} - A4 QR</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff;display:flex;justify-content:center;align-items:center}img{width:210mm;height:297mm;object-fit:contain;display:block}</style></head><body><img src="${previewUrl}" alt="${safeTitle}" onload="window.print()" /></body></html>`,
-    );
-    win.document.close();
+
+    const style = doc.createElement('style');
+    style.textContent =
+      '@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff;display:flex;justify-content:center;align-items:center}img{width:210mm;height:297mm;object-fit:contain;display:block}';
+    doc.head.appendChild(style);
+    doc.title = `${eventTitle} - A4 QR`;
+
+    const img = doc.createElement('img');
+    img.alt = eventTitle;
+    img.addEventListener('load', () => {
+      win.focus();
+      win.print();
+      cleanup();
+    });
+    img.addEventListener('error', () => {
+      iframe.remove();
+      window.open(previewUrl, '_blank', 'noopener,noreferrer');
+    });
+    img.src = previewUrl;
+    doc.body.appendChild(img);
   };
 
   const handleSharePoster = async () => {

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireApiRole } from '@/lib/auth/session';
-import { addEventContestant, listEventContestants } from '@/lib/services/competitions';
+import { getServerSession, requireApiRole } from '@/lib/auth/session';
+import { sanitizePublicContestants } from '@/lib/security/public-projection';
+import {
+  addEventContestant,
+  getEventById,
+  listEventContestants,
+} from '@/lib/services/competitions';
 import { formatZodValidationError } from '@/validations/format';
 import { createContestantSchema } from '@/validations/schemas';
 
@@ -10,8 +15,26 @@ export async function GET(
 ) {
   const { eventId } = await context.params;
   try {
+    const event = await getEventById(eventId);
+    if (!event) {
+      return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
+    }
+
+    const session = await getServerSession();
+    const isPrivileged = Boolean(
+      session && (session.role === 'super_admin' || event.organizerId === session.uid),
+    );
+    if (!event.published && !isPrivileged) {
+      return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
+    }
+
     const contestants = await listEventContestants(eventId);
-    return NextResponse.json({ contestants });
+    if (isPrivileged) {
+      return NextResponse.json({ contestants });
+    }
+    return NextResponse.json({
+      contestants: sanitizePublicContestants(event, contestants),
+    });
   } catch (error) {
     console.error('Failed to load contestants', error);
     return NextResponse.json({ error: 'Unable to load contestants.' }, { status: 500 });

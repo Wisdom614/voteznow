@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { optimizeCloudinaryUrl } from '../src/lib/cloudinary/url';
+import {
+  isAllowedCloudinaryImageUrl,
+  optimizeCloudinaryUrl,
+} from '../src/lib/cloudinary/url';
 
 describe('optimizeCloudinaryUrl', () => {
   it('injects transforms into standard versioned Cloudinary URLs', () => {
@@ -42,9 +45,55 @@ describe('optimizeCloudinaryUrl', () => {
     expect(optimizeCloudinaryUrl(other, 'hero')).toBe(other);
   });
 
-  it('returns empty string for null, undefined, or empty inputs', () => {
+  it('returns empty string for null, undefined, empty, or unsafe non-HTTPS inputs', () => {
     expect(optimizeCloudinaryUrl(null, 'logo')).toBe('');
     expect(optimizeCloudinaryUrl(undefined, 'logo')).toBe('');
     expect(optimizeCloudinaryUrl('', 'logo')).toBe('');
+    expect(optimizeCloudinaryUrl('javascript:alert(1)', 'logo')).toBe('');
+    expect(optimizeCloudinaryUrl('http://127.0.0.1/internal.png', 'hero')).toBe('');
+  });
+});
+
+describe('isAllowedCloudinaryImageUrl', () => {
+  it('allows valid HTTPS Cloudinary raster image uploads matching the cloud name', () => {
+    expect(
+      isAllowedCloudinaryImageUrl(
+        'https://res.cloudinary.com/du59slykl/image/upload/v1798224000/voteznow/events/sample.jpg',
+        'du59slykl',
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects wrong cloud names, non-HTTPS, SSRF targets, userinfo tricks, and SVGs', () => {
+    expect(
+      isAllowedCloudinaryImageUrl(
+        'https://res.cloudinary.com/other-cloud/image/upload/v1/sample.jpg',
+        'du59slykl',
+      ),
+    ).toBe(false);
+    expect(
+      isAllowedCloudinaryImageUrl(
+        'http://res.cloudinary.com/du59slykl/image/upload/v1/sample.jpg',
+        'du59slykl',
+      ),
+    ).toBe(false);
+    expect(
+      isAllowedCloudinaryImageUrl('http://169.254.169.254/latest/meta-data/', 'du59slykl'),
+    ).toBe(false);
+    expect(
+      isAllowedCloudinaryImageUrl('https://127.0.0.1/secret.png', 'du59slykl'),
+    ).toBe(false);
+    expect(
+      isAllowedCloudinaryImageUrl(
+        'https://res.cloudinary.com/du59slykl/image/upload/v1/logo.svg',
+        'du59slykl',
+      ),
+    ).toBe(false);
+    expect(
+      isAllowedCloudinaryImageUrl(
+        'https://user@res.cloudinary.com/du59slykl/image/upload/v1/sample.jpg',
+        'du59slykl',
+      ),
+    ).toBe(false);
   });
 });

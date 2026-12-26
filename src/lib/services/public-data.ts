@@ -80,10 +80,15 @@ function mapLiveEventAndContestants(
 ): { event: PublicEvent; contestants: PublicContestant[] } {
   const resultsVisible =
     eventDoc.resultVisibility === 'live' || Boolean(eventDoc.winnersAnnouncedAt);
-  const sorted = sortContestantsByVotes(contestantDocs);
-  const ranks = computeCompetitionRanks(sorted);
-  const totalVotes =
-    eventDoc.totalVotes || sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0);
+  const sorted = resultsVisible
+    ? sortContestantsByVotes(contestantDocs)
+    : [...contestantDocs].sort((a, b) =>
+        a.number.localeCompare(b.number, undefined, { numeric: true }),
+      );
+  const ranks = resultsVisible ? computeCompetitionRanks(sorted) : [];
+  const totalVotes = resultsVisible
+    ? eventDoc.totalVotes || sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0)
+    : 0;
 
   return {
     event: {
@@ -260,9 +265,12 @@ export const getApplyEventBySlug = cache(
       if (!liveEvent) {
         return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
       }
+      const isOpen = isEventAcceptingApplications(liveEvent);
+      if (!liveEvent.published && !isOpen) {
+        return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
+      }
       const contestants = await listEventContestants(liveEvent.id);
       const { event } = mapLiveEventAndContestants(liveEvent, contestants);
-      const isOpen = isEventAcceptingApplications(liveEvent);
 
       const categories = Array.from(
         new Set(contestants.map((c) => c.category?.trim()).filter(Boolean) as string[]),

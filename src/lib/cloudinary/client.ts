@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 export type CloudinaryFolder = 'events' | 'contestants' | 'profiles' | 'applications';
 export const CLOUDINARY_ALLOWED_FORMATS = 'jpg,jpeg,png,webp';
@@ -44,16 +44,16 @@ export function createSignedUploadParams(
   const timestamp = Math.floor(Date.now() / 1000);
   const fullFolder = `voteznow/${folder}`;
   const cleanPrefix = publicIdPrefix ? sanitizePublicIdPrefix(publicIdPrefix) : '';
-  const publicId = cleanPrefix ? `${cleanPrefix}-${timestamp}` : undefined;
+  const publicId = cleanPrefix
+    ? `${cleanPrefix}-${timestamp}`
+    : `${folder}-${timestamp}-${randomBytes(4).toString('hex')}`;
 
   const paramsToSign: Record<string, string | number> = {
     allowed_formats: CLOUDINARY_ALLOWED_FORMATS,
     folder: fullFolder,
+    public_id: publicId,
     timestamp,
   };
-  if (publicId) {
-    paramsToSign.public_id = publicId;
-  }
 
   const serialized = Object.keys(paramsToSign)
     .sort()

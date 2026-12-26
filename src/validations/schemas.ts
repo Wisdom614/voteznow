@@ -1,8 +1,25 @@
 import { z } from 'zod';
+import { isAllowedCloudinaryImageUrl } from '@/lib/cloudinary/url';
 import {
   detectCameroonCarrier,
   normalizeCameroonLocalPhone,
 } from '@/lib/constants/cameroon-carriers';
+
+function cloudinaryImageUrlSchema(message: string) {
+  return z
+    .string()
+    .trim()
+    .url(message)
+    .refine((val) => isAllowedCloudinaryImageUrl(val), {
+      message: 'Image must be an uploaded VotezNow Cloudinary HTTPS URL.',
+    });
+}
+
+const safeKeySchema = (message: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9_-]{8,128}$/, message);
 
 export const eventTemplateSchema = z.enum([
   'royal',
@@ -56,14 +73,14 @@ export const createEventSchema = z.object({
   resultVisibility: resultVisibilitySchema.default('live'),
   commercialModel: commercialModelSchema.default('revenue_share'),
   closesAt: z.string().datetime('Enter a valid closing date and time.').optional().nullable(),
-  coverImageUrl: z
-    .string()
-    .url('Cover poster must be a valid image URL.')
+  coverImageUrl: cloudinaryImageUrlSchema('Cover poster must be a valid image URL.')
     .optional()
     .nullable(),
   heroVisualMode: eventHeroVisualModeSchema.default('stage'),
   logoMode: eventLogoModeSchema.default('letter'),
-  logoUrl: z.string().url('Logo must be a valid image URL.').optional().nullable(),
+  logoUrl: cloudinaryImageUrlSchema('Logo must be a valid image URL.')
+    .optional()
+    .nullable(),
   logoLetters: z
     .string()
     .trim()
@@ -145,7 +162,9 @@ export const createContestantSchema = z.object({
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex code.')
     .default('#b76e59'),
-  photoUrl: z.string().url('Photo must be a valid image URL.').optional().nullable(),
+  photoUrl: cloudinaryImageUrlSchema('Photo must be a valid image URL.')
+    .optional()
+    .nullable(),
   photoPublicId: z.string().trim().max(240).optional().nullable(),
   userId: z.string().trim().max(128).optional().nullable(),
 });
@@ -179,7 +198,9 @@ export const createApplicationSchema = z.object({
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex code.')
     .default('#b76e59'),
-  photoUrl: z.string().url('Photo must be a valid image URL.').optional().nullable(),
+  photoUrl: cloudinaryImageUrlSchema('Photo must be a valid image URL.')
+    .optional()
+    .nullable(),
   photoPublicId: z.string().trim().max(240).optional().nullable(),
   applicantPhone: z
     .string()
@@ -214,7 +235,9 @@ export const contestantSelfUpdateSchema = z.object({
   city: z.string().trim().max(80).optional().nullable(),
   tagline: z.string().trim().max(160).optional().nullable(),
   bio: z.string().trim().min(10).max(1000).optional(),
-  photoUrl: z.string().url().optional().nullable(),
+  photoUrl: cloudinaryImageUrlSchema('Photo must be a valid image URL.')
+    .optional()
+    .nullable(),
   photoPublicId: z.string().trim().max(240).optional().nullable(),
 });
 
@@ -254,11 +277,11 @@ export const initializeVoteSchema = z.object({
         'Enter an MTN MoMo (67X, 650–654, 680–683) or Orange Money (69X, 655–659, 686–689) number.',
     }),
   voterName: z.string().trim().max(80).optional().nullable(),
-  idempotencyKey: z.string().trim().min(8).max(128),
+  idempotencyKey: safeKeySchema('Invalid request key.'),
 });
 
 export const confirmSandboxVoteSchema = z.object({
-  transactionId: z.string().trim().min(8).max(128),
+  transactionId: safeKeySchema('A valid transactionId is required.'),
 });
 
 export const payoutStatusSchema = z.enum([
@@ -271,36 +294,46 @@ export const payoutStatusSchema = z.enum([
   'on_hold',
 ]);
 
-export const createPayoutRequestSchema = z.object({
-  eventId: z.string().min(1, 'Select an event.'),
-  amountFcfa: z
-    .number()
-    .int('Withdrawal amount must be a whole FCFA figure.')
-    .min(1000, 'Minimum payout request is 1,000 FCFA.')
-    .max(500000, 'Maximum 500,000 FCFA per withdrawal request.'),
-  channel: paymentMethodSchema,
-  phoneNumber: z
-    .string()
-    .transform((val) => normalizeCameroonLocalPhone(val))
-    .refine((val) => /^6[0-9]{8}$/.test(val), {
-      message: 'Enter a valid 9-digit Cameroon mobile number starting with 6 (without 237).',
-    })
-    .refine((val) => detectCameroonCarrier(val) !== null, {
-      message:
-        'Enter an MTN MoMo (67X, 650–654, 680–683) or Orange Money (69X, 655–659, 686–689) number.',
-    }),
-  accountName: z.string().trim().max(120).optional().nullable(),
-  note: z.string().trim().max(200).optional().nullable(),
-  idempotencyKey: z
-    .string()
-    .trim()
-    .min(8, 'Missing withdrawal request key.')
-    .max(128),
-  reauthIdToken: z
-    .string()
-    .trim()
-    .min(20, 'Please confirm your password to authorise this withdrawal.'),
-});
+export const createPayoutRequestSchema = z
+  .object({
+    eventId: z.string().min(1, 'Select an event.'),
+    amountFcfa: z
+      .number()
+      .int('Withdrawal amount must be a whole FCFA figure.')
+      .min(1000, 'Minimum payout request is 1,000 FCFA.')
+      .max(500000, 'Maximum 500,000 FCFA per withdrawal request.'),
+    channel: paymentMethodSchema,
+    phoneNumber: z
+      .string()
+      .transform((val) => normalizeCameroonLocalPhone(val))
+      .refine((val) => /^6[0-9]{8}$/.test(val), {
+        message: 'Enter a valid 9-digit Cameroon mobile number starting with 6 (without 237).',
+      })
+      .refine((val) => detectCameroonCarrier(val) !== null, {
+        message:
+          'Enter an MTN MoMo (67X, 650–654, 680–683) or Orange Money (69X, 655–659, 686–689) number.',
+      }),
+    accountName: z.string().trim().max(120).optional().nullable(),
+    note: z.string().trim().max(200).optional().nullable(),
+    idempotencyKey: safeKeySchema('Missing or invalid withdrawal request key.'),
+    reauthIdToken: z
+      .string()
+      .trim()
+      .min(20, 'Please confirm your password to authorise this withdrawal.'),
+  })
+  .superRefine((val, ctx) => {
+    const carrier = detectCameroonCarrier(val.phoneNumber);
+    if (carrier && carrier !== val.channel) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['phoneNumber'],
+        message:
+          val.channel === 'mtn'
+            ? 'This phone number belongs to Orange Money, not MTN MoMo.'
+            : 'This phone number belongs to MTN MoMo, not Orange Money.',
+      });
+    }
+  });
 
 export const adminPayoutActionSchema = z
   .object({

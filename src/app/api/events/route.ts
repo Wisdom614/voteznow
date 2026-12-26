@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession, requireApiRole } from '@/lib/auth/session';
+import { sanitizePublicEvent } from '@/lib/security/public-projection';
 import {
   createDraftEvent,
   getActiveCompetition,
@@ -11,16 +12,27 @@ import { createEventSchema } from '@/validations/schemas';
 
 export async function GET(request: NextRequest) {
   try {
+    const session = await getServerSession();
     const scope = request.nextUrl.searchParams.get('scope');
     if (scope === 'active') {
       const active = await getActiveCompetition();
-      return NextResponse.json(active);
+      const isPrivileged = Boolean(
+        active.event &&
+          session &&
+          (session.role === 'super_admin' || active.event.organizerId === session.uid),
+      );
+      return NextResponse.json({
+        ...active,
+        event:
+          active.event && !isPrivileged ? sanitizePublicEvent(active.event) : active.event,
+      });
     }
 
-    const session = await getServerSession();
     if (!session) {
       const active = await getActiveCompetition();
-      return NextResponse.json({ events: active.event ? [active.event] : [] });
+      return NextResponse.json({
+        events: active.event ? [sanitizePublicEvent(active.event)] : [],
+      });
     }
 
     if (session.role === 'super_admin') {
@@ -34,7 +46,9 @@ export async function GET(request: NextRequest) {
     }
 
     const active = await getActiveCompetition();
-    return NextResponse.json({ events: active.event ? [active.event] : [] });
+    return NextResponse.json({
+      events: active.event ? [sanitizePublicEvent(active.event)] : [],
+    });
   } catch (error) {
     console.error('Failed to list events', error);
     return NextResponse.json({ error: 'Unable to load events.' }, { status: 500 });

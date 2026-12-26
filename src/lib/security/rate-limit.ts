@@ -57,12 +57,28 @@ export function checkRateLimit(
 }
 
 export function getClientIp(headers: Headers): string {
+  // Prefer single-value proxy headers set by Vercel / Cloudflare / reverse proxies.
+  const trusted =
+    headers.get('x-vercel-forwarded-for') ||
+    headers.get('cf-connecting-ip') ||
+    headers.get('x-real-ip');
+  if (trusted) {
+    const ip = trusted.split(',')[0]?.trim();
+    if (ip) return ip;
+  }
+
+  // Fallback to the rightmost proxy-appended entry in X-Forwarded-For to resist leftmost spoofing.
   const forwarded = headers.get('x-forwarded-for');
   if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
+    const parts = forwarded
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const rightmost = parts[parts.length - 1];
+    if (rightmost) return rightmost;
   }
-  return headers.get('x-real-ip')?.trim() || 'unknown';
+
+  return 'unknown';
 }
 
 export function rateLimitResponse(

@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isSandboxVotingAllowed } from '@/lib/fapshi/client';
-import { fulfillVoteTransaction } from '@/lib/services/voting';
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/security/rate-limit';
+import {
+  findTransactionById,
+  fulfillVoteTransaction,
+} from '@/lib/services/voting';
 import { confirmSandboxVoteSchema } from '@/validations/schemas';
 
 export async function POST(request: NextRequest) {
@@ -11,12 +19,32 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(`sandbox-confirm:${ip}`, 20, 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(
+      limit.retryAfterSeconds,
+      'Too many sandbox confirmations. Please wait a moment.',
+    );
+  }
+
   const parsed = confirmSandboxVoteSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'A valid transactionId is required.' }, { status: 400 });
   }
 
   try {
+    const tx = await findTransactionById(parsed.data.transactionId);
+    if (!tx) {
+      return NextResponse.json({ error: 'Transaction not found.' }, { status: 404 });
+    }
+    if (tx.mode !== 'sandbox') {
+      return NextResponse.json(
+        { error: 'Only sandbox transactions can be confirmed here.' },
+        { status: 403 },
+      );
+    }
+
     const result = await fulfillVoteTransaction(parsed.data.transactionId, 'sandbox-confirmed');
     return NextResponse.json({
       ok: true,

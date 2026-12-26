@@ -109,9 +109,9 @@ export async function POST(request: NextRequest) {
         );
       }
       if (error.message.startsWith('PAYMENT_PROVIDER_ERROR:')) {
-        const providerErr = error.message.slice('PAYMENT_PROVIDER_ERROR:'.length).trim();
+        console.error('Fapshi payment initialize error:', error.message);
         return NextResponse.json(
-          { error: providerErr || 'Payment provider could not initialize this transaction.' },
+          { error: 'Payment provider could not initialize this transaction. Please try again.' },
           { status: 502 },
         );
       }
