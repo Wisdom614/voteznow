@@ -1171,7 +1171,7 @@ export function renderVenueA4PosterElement(input: EventPosterInput): ReactElemen
             paddingTop: '34px',
           }}
         >
-          {steps.map((step) => (
+          {steps.map((step, idx) => (
             <div
               key={step.num}
               style={{
@@ -1183,10 +1183,31 @@ export function renderVenueA4PosterElement(input: EventPosterInput): ReactElemen
                 gap: '10px',
               }}
             >
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke={emerald} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                {idx === 0 && (
+                  <>
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                    <circle cx="12" cy="13" r="3" />
+                  </>
+                )}
+                {idx === 1 && (
+                  <>
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <polyline points="16 11 18 13 22 9" />
+                  </>
+                )}
+                {idx === 2 && (
+                  <>
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <polyline points="9 12 11 14 15 10" />
+                  </>
+                )}
+              </svg>
               <div
                 style={{
                   display: 'flex',
-                  fontSize: '22px',
+                  fontSize: '20px',
                   fontWeight: 700,
                   letterSpacing: '0.16em',
                   color: gold,

@@ -99,7 +99,14 @@ describe('promo kit QR and caption helpers', () => {
       expect(theme.glow).toContain('radial-gradient');
       expect(theme.frameOuterBorder.length).toBeGreaterThan(0);
       expect(theme.scrimBottom.length).toBeGreaterThan(0);
+      expect(
+        ['split-ballot', 'ribbon-bracket', 'pop-starburst', 'wave-medallion'].includes(
+          theme.layoutStyle,
+        ),
+      ).toBe(true);
     }
+    const distinctLayouts = new Set(keys.map((k) => POSTER_THEMES[k].layoutStyle));
+    expect(distinctLayouts.size).toBe(4);
 
     const fonts = await loadPosterFonts();
     expect(fonts).toHaveLength(4);
