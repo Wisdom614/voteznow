@@ -2,7 +2,14 @@ export type UserRole = 'voter' | 'contestant' | 'organizer' | 'super_admin';
 export type VotingMode = 'paid';
 export type ResultVisibility = 'live' | 'hidden';
 export type OrganizerCommercialModel = 'fixed_subscription' | 'revenue_share';
-export type EventTemplateKey = 'royal' | 'spotlight' | 'champion' | 'campus' | 'prestige';
+export type EventTemplateKey =
+  | 'royal'
+  | 'spotlight'
+  | 'champion'
+  | 'campus'
+  | 'prestige'
+  | 'traditional'
+  | 'church';
 export type EventHeroVisualMode = 'stage' | 'minimal' | 'poster';
 export type EventLogoMode = 'letter' | 'image';
 export type EventDefaultLanguage = 'auto' | 'en' | 'fr';

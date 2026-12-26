@@ -49,6 +49,20 @@ const THEME_PALETTES: Record<
     muted: '#e5e7eb',
     ring: 'rgba(201,162,82,0.75)',
   },
+  traditional: {
+    bg: 'linear-gradient(135deg, #160b06 0%, #4e150c 58%, #8f1f14 100%)',
+    accent: '#f4b942',
+    accentInk: '#1b0c06',
+    muted: '#f7e5cc',
+    ring: 'rgba(244,185,66,0.85)',
+  },
+  church: {
+    bg: 'linear-gradient(135deg, #08142c 0%, #112754 58%, #1d3f7d 100%)',
+    accent: '#e0b44c',
+    accentInk: '#091630',
+    muted: '#e5ecf8',
+    ring: 'rgba(224,180,76,0.78)',
+  },
 };
 
 function toOgFriendlyImageUrl(url?: string | null): string | null {
@@ -231,7 +245,10 @@ export default async function ContestantOpenGraphImage({
             style={{
               width: 390,
               height: 490,
-              borderRadius: event.template === 'royal' ? '195px 195px 20px 20px' : '22px',
+              borderRadius:
+                event.template === 'royal' || event.template === 'church'
+                  ? '195px 195px 20px 20px'
+                  : '22px',
               border: `4px solid ${palette.ring}`,
               background: contestant.color || '#1f2937',
               overflow: 'hidden',

@@ -90,6 +90,36 @@ export const EVENT_TEMPLATE_REGISTRY: Record<EventTemplateKey, EventTemplateSpec
     heroScrim:
       'linear-gradient(95deg, rgba(11,13,18,0.96) 0%, rgba(30,27,22,0.84) 55%, rgba(11,13,18,0.58) 100%)',
   },
+  traditional: {
+    id: 'traditional',
+    name: 'Traditional',
+    use: 'Cultural & heritage festivals',
+    styleTag: 'Toghu Royal Tapestry',
+    description:
+      'Ebony velvet & Toghu embroidery with Ndop resist-dyed geometry, crimson & gold woven borders, rotating ancestral sun medallion, and ceremonial Cinzel type.',
+    swatch: 'linear-gradient(135deg, #1b0c06 0%, #8f1f14 55%, #f4b942 100%)',
+    emblem: '◈',
+    defaultKicker: 'CULTURAL HERITAGE FESTIVAL',
+    defaultCta: 'Celebrate the nominees',
+    contestantTerm: 'Nominee',
+    heroScrim:
+      'linear-gradient(95deg, rgba(22,10,6,0.95) 0%, rgba(110,28,16,0.8) 55%, rgba(22,10,6,0.58) 100%)',
+  },
+  church: {
+    id: 'church',
+    name: 'Church',
+    use: 'Gospel, choirs & ministry',
+    styleTag: 'Cathedral Light',
+    description:
+      'Midnight sapphire & warm sanctuary ivory with a luminous stained-glass rose window, descending golden rays, Gothic arch portraits, and reverent serif typography.',
+    swatch: 'linear-gradient(135deg, #091630 0%, #17366d 58%, #e0b44c 100%)',
+    emblem: '✦',
+    defaultKicker: 'SANCTUARY CELEBRATION',
+    defaultCta: 'Support a ministry',
+    contestantTerm: 'Participant',
+    heroScrim:
+      'linear-gradient(95deg, rgba(9,22,48,0.95) 0%, rgba(23,50,104,0.82) 55%, rgba(9,22,48,0.55) 100%)',
+  },
 };
 
 export const EVENT_TEMPLATE_LIST: EventTemplateSpec[] = [
@@ -98,6 +128,8 @@ export const EVENT_TEMPLATE_LIST: EventTemplateSpec[] = [
   EVENT_TEMPLATE_REGISTRY.champion,
   EVENT_TEMPLATE_REGISTRY.campus,
   EVENT_TEMPLATE_REGISTRY.prestige,
+  EVENT_TEMPLATE_REGISTRY.traditional,
+  EVENT_TEMPLATE_REGISTRY.church,
 ];
 
 export function getEventTemplate(key?: EventTemplateKey | null): EventTemplateSpec {

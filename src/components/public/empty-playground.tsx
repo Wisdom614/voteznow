@@ -81,6 +81,26 @@ const SAMPLE_EVENTS: Record<
     votes: 1630,
     gradient: 'linear-gradient(145deg, #1c1917, #6b5328)',
   },
+  traditional: {
+    slug: 'fonakeukeu-heritage',
+    title: 'Fonakeukeu Heritage',
+    crest: 'FH',
+    nominee: 'Chief Ndi Paul',
+    initials: 'NP',
+    number: '03',
+    votes: 1790,
+    gradient: 'linear-gradient(145deg, #3a120b, #8f1f14)',
+  },
+  church: {
+    slug: 'grace-choir-awards',
+    title: 'Grace Choir Awards',
+    crest: 'GC',
+    nominee: 'Zion Voices',
+    initials: 'ZV',
+    number: '06',
+    votes: 2040,
+    gradient: 'linear-gradient(145deg, #0b1d3a, #244b8f)',
+  },
 };
 
 const SAMPLE_STANDINGS = [

@@ -1,4 +1,11 @@
-export type EventTemplate = 'royal' | 'spotlight' | 'champion' | 'campus' | 'prestige';
+export type EventTemplate =
+  | 'royal'
+  | 'spotlight'
+  | 'champion'
+  | 'campus'
+  | 'prestige'
+  | 'traditional'
+  | 'church';
 export type Contestant = { id: string; slug: string; name: string; number: string; bio: string; votes: number; rank: number; category: string; color: string };
 
 export const activeEvent = {
@@ -17,6 +24,6 @@ export const contestants: Contestant[] = [
 
 export const votingPackages = [{ id:'spark', name:'Spark', votes:10, price:500 },{ id:'shine', name:'Shine', votes:30, price:1200, popular:true },{ id:'star', name:'Star', votes:75, price:2500 },{ id:'legend', name:'Legend', votes:200, price:5000 }];
 export const eventTemplates = [
-  { id:'royal' as EventTemplate, name:'Royal', use:'Beauty & fashion', color:'#6d275d' }, { id:'spotlight' as EventTemplate, name:'Spotlight', use:'Music & entertainment', color:'#5f3dc4' }, { id:'champion' as EventTemplate, name:'Champion', use:'Sports competitions', color:'#177245' }, { id:'campus' as EventTemplate, name:'Campus', use:'Student competitions', color:'#0b6d8a' }, { id:'prestige' as EventTemplate, name:'Prestige', use:'Corporate awards', color:'#9a6a18' },
+  { id:'royal' as EventTemplate, name:'Royal', use:'Beauty & fashion', color:'#6d275d' }, { id:'spotlight' as EventTemplate, name:'Spotlight', use:'Music & entertainment', color:'#5f3dc4' }, { id:'champion' as EventTemplate, name:'Champion', use:'Sports competitions', color:'#177245' }, { id:'campus' as EventTemplate, name:'Campus', use:'Student competitions', color:'#0b6d8a' }, { id:'prestige' as EventTemplate, name:'Prestige', use:'Corporate awards', color:'#9a6a18' }, { id:'traditional' as EventTemplate, name:'Traditional', use:'Cultural & heritage festivals', color:'#8f1f14' }, { id:'church' as EventTemplate, name:'Church', use:'Gospel, choirs & ministry', color:'#17366d' },
 ];
 export const faqs = [{q:'Is voting on VotezNow secure?',a:'Yes. We use secure payment partners and safeguards that help keep every vote and voter interaction protected.'},{q:'Can I vote for more than one contestant?',a:'Yes. You can support as many contestants as you choose, following each competition’s voting rules.'},{q:'How do I pay for votes?',a:'Choose a vote package and confirm securely with MTN Mobile Money or Orange Money in FCFA.'},{q:'When will my vote appear?',a:'Votes appear shortly after confirmation. If results are hidden by the organiser, totals are only revealed at the right time.'}];

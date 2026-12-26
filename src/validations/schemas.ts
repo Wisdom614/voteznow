@@ -4,7 +4,15 @@ import {
   normalizeCameroonLocalPhone,
 } from '@/lib/constants/cameroon-carriers';
 
-export const eventTemplateSchema = z.enum(['royal', 'spotlight', 'champion', 'campus', 'prestige']);
+export const eventTemplateSchema = z.enum([
+  'royal',
+  'spotlight',
+  'champion',
+  'campus',
+  'prestige',
+  'traditional',
+  'church',
+]);
 export const eventHeroVisualModeSchema = z.enum(['stage', 'minimal', 'poster']);
 export const eventLogoModeSchema = z.enum(['letter', 'image']);
 export const eventDefaultLanguageSchema = z.enum(['auto', 'en', 'fr']);

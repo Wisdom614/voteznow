@@ -24,6 +24,26 @@ const EQ_BARS = [
 ];
 const PRESTIGE_TICKS = Array.from({ length: 60 }, (_, i) => i * 6);
 const VINYL_GROOVES = [54, 70, 86, 102, 118, 134, 150, 166];
+const TRAD_RAYS = Array.from({ length: 16 }, (_, i) => i * 22.5);
+const TRAD_BORDER_DIAMONDS = Array.from({ length: 20 }, (_, i) => i * 60 + 30);
+const TRAD_EMBERS = [
+  { x: 140, y: 580, r: 2.6, d: '0s', dur: '7s' },
+  { x: 310, y: 600, r: 2.1, d: '-2.2s', dur: '8.2s' },
+  { x: 490, y: 560, r: 2.8, d: '-4.1s', dur: '6.8s' },
+  { x: 670, y: 590, r: 2.0, d: '-1.5s', dur: '9s' },
+  { x: 840, y: 575, r: 2.5, d: '-3.3s', dur: '7.4s' },
+  { x: 1030, y: 605, r: 2.2, d: '-5.0s', dur: '8.6s' },
+];
+const CHURCH_PETALS = Array.from({ length: 12 }, (_, i) => i * 30);
+const CHURCH_GLASS_COLORS = ['#3b82f6', '#e0b44c', '#e11d48', '#10b981'];
+const CHURCH_MOTES = [
+  { x: 220, y: 520, r: 2.8, d: '0s', dur: '8.5s' },
+  { x: 410, y: 470, r: 2.2, d: '-2.8s', dur: '9.6s' },
+  { x: 560, y: 550, r: 3.0, d: '-1.2s', dur: '7.8s' },
+  { x: 740, y: 490, r: 2.0, d: '-4.4s', dur: '10.2s' },
+  { x: 910, y: 540, r: 2.5, d: '-3.1s', dur: '8.9s' },
+  { x: 1080, y: 480, r: 2.2, d: '-5.6s', dur: '9.4s' },
+];
 
 export function ThemeHeroArt({
   template,
@@ -369,6 +389,278 @@ export function ThemeHeroArt({
     );
   }
 
+  if (template === 'traditional') {
+    return (
+      <div className={cls} aria-hidden="true">
+        <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
+          <defs>
+            {/* Sacred Ndop indigo resist-dye diamond & spider-grid motif */}
+            <pattern id="ndopGrid" width="76" height="76" patternUnits="userSpaceOnUse">
+              <rect width="76" height="76" fill="none" />
+              <path
+                d="M 38 4 L 72 38 L 38 72 L 4 38 Z"
+                fill="none"
+                stroke="#f4b942"
+                strokeOpacity="0.11"
+                strokeWidth="1"
+              />
+              <path
+                d="M 38 18 L 58 38 L 38 58 L 18 38 Z"
+                fill="none"
+                stroke="#fbf3e4"
+                strokeOpacity="0.06"
+                strokeWidth="0.9"
+              />
+              <circle cx="38" cy="38" r="2.2" fill="#f4b942" fillOpacity="0.16" />
+              <circle cx="0" cy="0" r="2.2" fill="#d13b27" fillOpacity="0.22" />
+              <circle cx="76" cy="0" r="2.2" fill="#d13b27" fillOpacity="0.22" />
+              <circle cx="0" cy="76" r="2.2" fill="#d13b27" fillOpacity="0.22" />
+              <circle cx="76" cy="76" r="2.2" fill="#d13b27" fillOpacity="0.22" />
+            </pattern>
+            <radialGradient id="tradWarmGlow" cx="76%" cy="50%" r="48%">
+              <stop offset="0%" stopColor="#f4b942" stopOpacity="0.28" />
+              <stop offset="48%" stopColor="#b92c1c" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#160b06" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="tradGoldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fce09b" stopOpacity="0.92" />
+              <stop offset="50%" stopColor="#f4b942" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#d13b27" stopOpacity="0.88" />
+            </linearGradient>
+          </defs>
+
+          <rect width="1200" height="640" fill="url(#ndopGrid)" />
+          <rect width="1200" height="640" fill="url(#tradWarmGlow)" />
+
+          {/* Woven Toghu royal embroidered borders (top & bottom) */}
+          <g>
+            <rect x="0" y="0" width="1200" height="14" fill="#120704" />
+            <line x1="0" y1="15" x2="1200" y2="15" stroke="#f4b942" strokeOpacity="0.65" strokeWidth="1.5" />
+            <line x1="0" y1="31" x2="1200" y2="31" stroke="#d13b27" strokeOpacity="0.52" strokeWidth="1.2" />
+            <rect x="0" y="626" width="1200" height="14" fill="#120704" />
+            <line x1="0" y1="625" x2="1200" y2="625" stroke="#f4b942" strokeOpacity="0.65" strokeWidth="1.5" />
+            <line x1="0" y1="609" x2="1200" y2="609" stroke="#d13b27" strokeOpacity="0.52" strokeWidth="1.2" />
+            {TRAD_BORDER_DIAMONDS.map((cx) => (
+              <g key={`top-${cx}`}>
+                <polygon
+                  points={`${cx},17 ${cx + 12},23 ${cx},29 ${cx - 12},23`}
+                  fill="none"
+                  stroke="#f4b942"
+                  strokeOpacity="0.58"
+                  strokeWidth="1.1"
+                />
+                <polygon
+                  points={`${cx},20 ${cx + 5},23 ${cx},26 ${cx - 5},23`}
+                  fill={cx % 120 === 30 ? '#d13b27' : '#fbf3e4'}
+                  fillOpacity="0.55"
+                />
+                <polygon
+                  points={`${cx},611 ${cx + 12},617 ${cx},623 ${cx - 12},617`}
+                  fill="none"
+                  stroke="#f4b942"
+                  strokeOpacity="0.58"
+                  strokeWidth="1.1"
+                />
+                <polygon
+                  points={`${cx},614 ${cx + 5},617 ${cx},620 ${cx - 5},617`}
+                  fill={cx % 120 === 30 ? '#fbf3e4' : '#d13b27'}
+                  fillOpacity="0.55"
+                />
+              </g>
+            ))}
+          </g>
+
+          {/* Subtle stylized talking-drum (Ngom) heritage silhouette left edge */}
+          <g transform="translate(88, 430)" stroke="#f4b942" strokeOpacity="0.16" strokeWidth="1.3" fill="none">
+            <path d="M -34 -68 C -18 -20, -18 20, -34 68 L 34 68 C 18 20, 18 -20, 34 -68 Z" />
+            <ellipse cx="0" cy="-68" rx="34" ry="8" />
+            <ellipse cx="0" cy="68" rx="34" ry="8" />
+            <path d="M -32 -64 L -14 0 L 14 -64 L 30 0 L 12 64 L -14 0 L -30 64" stroke="#d13b27" strokeOpacity="0.22" />
+          </g>
+
+          {/* Rotating Ancestral Sun & Royal Cowrie Toghu Medallion */}
+          <g transform="translate(910, 320)">
+            <g className="art-trad-spin">
+              {/* Outer stepped embroidery ring */}
+              <circle cx="0" cy="0" r="244" fill="none" stroke="url(#tradGoldStroke)" strokeWidth="1.6" strokeOpacity="0.45" strokeDasharray="10 6" />
+              <circle cx="0" cy="0" r="224" fill="none" stroke="#d13b27" strokeWidth="1.2" strokeOpacity="0.38" />
+              <circle cx="0" cy="0" r="192" fill="none" stroke="#f4b942" strokeWidth="1.1" strokeOpacity="0.34" strokeDasharray="4 8" />
+
+              {/* 16 alternating ceremonial sun rays & cowrie petals */}
+              {TRAD_RAYS.map((deg, idx) => (
+                <g key={deg} transform={`rotate(${deg})`}>
+                  <polygon
+                    points={
+                      idx % 2 === 0
+                        ? '0,-220 11,-172 0,-150 -11,-172'
+                        : '0,-206 7,-168 0,-154 -7,-168'
+                    }
+                    fill={idx % 2 === 0 ? '#f4b942' : '#d13b27'}
+                    fillOpacity={idx % 2 === 0 ? '0.26' : '0.32'}
+                    stroke="#f4b942"
+                    strokeOpacity="0.45"
+                    strokeWidth="0.9"
+                  />
+                  {/* Tiny cowrie-shell diamond bead */}
+                  <ellipse cx="0" cy="-136" rx="4.5" ry="7.5" fill="#fbf3e4" fillOpacity="0.22" />
+                </g>
+              ))}
+
+              {/* Inner interlocking Toghu diamond star */}
+              <rect
+                x="-82"
+                y="-82"
+                width="164"
+                height="164"
+                fill="none"
+                stroke="#f4b942"
+                strokeWidth="1.4"
+                strokeOpacity="0.42"
+              />
+              <rect
+                x="-82"
+                y="-82"
+                width="164"
+                height="164"
+                fill="none"
+                stroke="#d13b27"
+                strokeWidth="1.4"
+                strokeOpacity="0.42"
+                transform="rotate(45)"
+              />
+            </g>
+
+            {/* Static royal center crest */}
+            <circle cx="0" cy="0" r="46" fill="#230b06" fillOpacity="0.55" stroke="#f4b942" strokeWidth="1.5" strokeOpacity="0.5" />
+            <polygon points="0,-24 24,0 0,24 -24,0" fill="none" stroke="#f4b942" strokeWidth="1.5" strokeOpacity="0.65" />
+            <circle cx="0" cy="0" r="5" fill="#f4b942" fillOpacity="0.72" />
+          </g>
+
+          {/* Warm rising golden hearth-ember motes */}
+          {TRAD_EMBERS.map((m, idx) => (
+            <circle
+              key={idx}
+              className="art-trad-ember"
+              cx={m.x}
+              cy={m.y}
+              r={m.r}
+              fill={idx % 2 === 0 ? '#f4b942' : '#fb923c'}
+              style={{ animationDelay: m.d, animationDuration: m.dur }}
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'church') {
+    return (
+      <div className={cls} aria-hidden="true">
+        <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" className="tpl-art-svg">
+          <defs>
+            <radialGradient id="churchHalo" cx="76%" cy="44%" r="52%">
+              <stop offset="0%" stopColor="#fde68a" stopOpacity="0.28" />
+              <stop offset="42%" stopColor="#60a5fa" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#08142c" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="churchRay" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#fef3c7" stopOpacity="0.34" />
+              <stop offset="65%" stopColor="#e0b44c" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#08142c" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="churchGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fef0c3" stopOpacity="0.82" />
+              <stop offset="50%" stopColor="#e0b44c" stopOpacity="0.58" />
+              <stop offset="100%" stopColor="#f5d57f" stopOpacity="0.82" />
+            </linearGradient>
+          </defs>
+
+          <rect width="1200" height="640" fill="url(#churchHalo)" />
+
+          {/* Descending golden cathedral sunlight beams (God rays) */}
+          <g className="art-church-ray-a">
+            <polygon points="840,-20 960,-20 580,660 360,660" fill="url(#churchRay)" />
+          </g>
+          <g className="art-church-ray-b">
+            <polygon points="620,-20 710,-20 340,660 190,660" fill="url(#churchRay)" />
+            <polygon points="980,-20 1075,-20 1160,660 880,660" fill="url(#churchRay)" opacity="0.65" />
+          </g>
+
+          {/* Graceful pointed Gothic cathedral lancet arches */}
+          <g fill="none" stroke="url(#churchGold)" strokeOpacity="0.28">
+            <path d="M 620 640 L 620 270 Q 620 82 905 26 Q 1190 82 1190 270 L 1190 640" strokeWidth="1.4" />
+            <path d="M 648 640 L 648 276 Q 648 112 905 58 Q 1162 112 1162 276 L 1162 640" strokeWidth="0.85" />
+            {/* Secondary side lancet frame */}
+            <path d="M 38 640 L 38 210 Q 38 122 108 86 Q 178 122 178 210 L 178 640" strokeWidth="0.7" strokeOpacity="0.16" />
+          </g>
+
+          {/* Monumental 12-petal Stained-Glass Rose Window */}
+          <g transform="translate(905, 305)">
+            <g className="art-church-rose">
+              {/* Outer lead-came rings */}
+              <circle cx="0" cy="0" r="228" fill="none" stroke="url(#churchGold)" strokeWidth="2" strokeOpacity="0.58" />
+              <circle cx="0" cy="0" r="208" fill="none" stroke="#e0b44c" strokeWidth="1" strokeOpacity="0.34" />
+              <circle cx="0" cy="0" r="142" fill="none" stroke="url(#churchGold)" strokeWidth="1.2" strokeOpacity="0.46" />
+              <circle cx="0" cy="0" r="74" fill="none" stroke="#e0b44c" strokeWidth="1" strokeOpacity="0.42" />
+
+              {/* 12 stained-glass lancet petals with jewel refraction */}
+              {CHURCH_PETALS.map((deg, idx) => {
+                const glassColor = CHURCH_GLASS_COLORS[idx % CHURCH_GLASS_COLORS.length];
+                return (
+                  <g key={deg} transform={`rotate(${deg})`}>
+                    <path
+                      className="art-church-shimmer"
+                      style={{ animationDelay: `${-(idx * 0.45)}s` }}
+                      d="M -22 -144 C -26 -178, -14 -202, 0 -208 C 14 -202, 26 -178, 22 -144 Z"
+                      fill={glassColor}
+                      fillOpacity="0.22"
+                      stroke="url(#churchGold)"
+                      strokeWidth="1.1"
+                    />
+                    <path
+                      className="art-church-shimmer"
+                      style={{ animationDelay: `${-(idx * 0.45 + 1.2)}s` }}
+                      d="M -14 -76 C -18 -106, -10 -128, 0 -138 C 10 -128, 18 -106, 14 -76 Z"
+                      fill={CHURCH_GLASS_COLORS[(idx + 1) % CHURCH_GLASS_COLORS.length]}
+                      fillOpacity="0.18"
+                      stroke="#f3dc9f"
+                      strokeOpacity="0.42"
+                      strokeWidth="0.9"
+                    />
+                    <line x1="0" y1="-228" x2="0" y2="-40" stroke="#e0b44c" strokeOpacity="0.34" strokeWidth="0.9" />
+                    <circle cx="0" cy="-196" r="5" fill="#fef0c3" fillOpacity="0.32" />
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* Serene stationary center medallion & radiant cross-star */}
+            <circle cx="0" cy="0" r="42" fill="#0c1d40" fillOpacity="0.72" stroke="url(#churchGold)" strokeWidth="1.8" />
+            <g stroke="#fef0c3" strokeLinecap="round" strokeOpacity="0.9">
+              <line x1="0" y1="-24" x2="0" y2="24" strokeWidth="2.2" />
+              <line x1="-15" y1="-5" x2="15" y2="-5" strokeWidth="2.2" />
+              <line x1="-9" y1="-13" x2="9" y2="5" strokeWidth="0.9" strokeOpacity="0.4" />
+              <line x1="9" y1="-13" x2="-9" y2="5" strokeWidth="0.9" strokeOpacity="0.4" />
+            </g>
+          </g>
+
+          {/* Subtle rising golden sanctuary light motes */}
+          {CHURCH_MOTES.map((m, idx) => (
+            <circle
+              key={idx}
+              className="art-church-mote"
+              cx={m.x}
+              cy={m.y}
+              r={m.r}
+              fill={idx % 2 === 0 ? '#fef0c3' : '#93c5fd'}
+              style={{ animationDelay: m.d, animationDuration: m.dur }}
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  }
+
   /* PRESTIGE — Architectural brushed-gold astrolabe & registration marks */
   return (
     <div className={cls} aria-hidden="true">
@@ -445,11 +737,23 @@ export function ThemeTicker({
   template: EventTemplateKey;
   items: string[];
 }) {
-  if (template !== 'spotlight' && template !== 'champion' && template !== 'campus') {
+  if (
+    template !== 'spotlight' &&
+    template !== 'champion' &&
+    template !== 'campus' &&
+    template !== 'traditional'
+  ) {
     return null;
   }
 
-  const separator = template === 'champion' ? '///' : template === 'campus' ? '✦' : '●';
+  const separator =
+    template === 'champion'
+      ? '///'
+      : template === 'campus'
+        ? '✦'
+        : template === 'traditional'
+          ? '◆'
+          : '●';
   const cleaned = items.map((s) => s.trim()).filter(Boolean);
   const track = [...cleaned, ...cleaned];
 
@@ -526,6 +830,44 @@ export function ThemeDivider({ template }: { template: EventTemplateKey }) {
             stroke="url(#spotWave)"
             strokeWidth="1.8"
           />
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'traditional') {
+    return (
+      <div className="tpl-divider tpl-divider-traditional" aria-hidden="true">
+        <svg viewBox="0 0 600 22" preserveAspectRatio="xMidYMid slice" className="tpl-divider-svg-wide">
+          <line x1="0" y1="2" x2="600" y2="2" stroke="#f4b942" strokeWidth="1.4" strokeOpacity="0.85" />
+          <line x1="0" y1="20" x2="600" y2="20" stroke="#f4b942" strokeWidth="1.4" strokeOpacity="0.85" />
+          {Array.from({ length: 15 }, (_, i) => i * 40 + 20).map((cx) => (
+            <g key={cx}>
+              <polygon
+                points={`${cx},5 ${cx + 12},11 ${cx},17 ${cx - 12},11`}
+                fill={((cx - 20) / 40) % 2 === 0 ? '#d13b27' : '#f4b942'}
+                stroke="#1b0c06"
+                strokeWidth="0.9"
+              />
+              <circle cx={cx} cy="11" r="2" fill="#fbf5eb" />
+            </g>
+          ))}
+        </svg>
+      </div>
+    );
+  }
+
+  if (template === 'church') {
+    return (
+      <div className="tpl-divider tpl-divider-church" aria-hidden="true">
+        <svg viewBox="0 0 420 34" className="tpl-divider-svg">
+          <line x1="0" y1="17" x2="178" y2="17" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1" />
+          <path d="M 192 26 Q 210 2 228 26" fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.1" />
+          <line x1="210" y1="6" x2="210" y2="28" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="202" y1="14" x2="218" y2="14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="186" cy="17" r="2" fill="currentColor" fillOpacity="0.65" />
+          <circle cx="234" cy="17" r="2" fill="currentColor" fillOpacity="0.65" />
+          <line x1="242" y1="17" x2="420" y2="17" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1" />
         </svg>
       </div>
     );

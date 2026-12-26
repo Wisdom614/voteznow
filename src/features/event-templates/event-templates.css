@@ -75,6 +75,30 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes tplEmberFloat {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  22% { opacity: 0.78; }
+  80% { opacity: 0.48; }
+  100% { transform: translateY(-220px) scale(1.15); opacity: 0; }
+}
+
+@keyframes tplRayBreath {
+  0%, 100% { opacity: 0.56; }
+  50% { opacity: 0.96; }
+}
+
+@keyframes tplGlassShimmer {
+  0%, 100% { fill-opacity: 0.16; }
+  50% { fill-opacity: 0.36; }
+}
+
+@keyframes tplMoteRise {
+  0% { transform: translateY(0) scale(0.85); opacity: 0; }
+  25% { opacity: 0.72; }
+  75% { opacity: 0.42; }
+  100% { transform: translateY(-190px) scale(1.1); opacity: 0; }
+}
+
 /* ---------- Base Tokens (Scoped Defaults) ---------- */
 
 .tpl-scope {
@@ -303,6 +327,80 @@
   --tpl-font-display: 'Bodoni Moda', Georgia, serif;
 }
 
+/* ---------- 6. TRADITIONAL — Toghu Royal Tapestry ---------- */
+.tpl-scope[data-template='traditional'] {
+  --tpl-hero-bg: linear-gradient(145deg, #160b06 0%, #3a120b 54%, #140b18 100%);
+  --tpl-hero-muted: #f2dfc8;
+  --tpl-accent: #f4b942;
+  --tpl-accent-hover: #fbd06b;
+  --tpl-accent-ink: #1b0c06;
+  --tpl-link: #9b2415;
+  --tpl-soft: #f6e7cf;
+  --tpl-border: #d9bf9c;
+  --tpl-card-bg: #fffaf2;
+  --tpl-card-ink: #241108;
+  --tpl-card-radius: 10px;
+  --tpl-btn-bg: #2a1009;
+  --tpl-btn-ink: #f9d47a;
+  --tpl-stat-bg: #f7ecdc;
+  --tpl-stat-ink: #241108;
+  --tpl-stat-muted: #704b33;
+  --tpl-emblem-bg: linear-gradient(145deg, #f7ca62, #b52c1b);
+  --tpl-emblem-ring: rgba(244, 185, 66, 0.62);
+  --tpl-poster-bg: linear-gradient(145deg, #6e180d, #160b06);
+  --tpl-badge-bg: #1b0c06;
+  --tpl-badge-ink: #f4b942;
+  --tpl-kicker-ink: #f7cb67;
+  --tpl-page-bg: #fbf5eb;
+  --tpl-page-ink: #241108;
+  --tpl-muted-ink: #664631;
+  --tpl-section-alt: #f3e6d3;
+  --tpl-nav-bg: rgba(22, 10, 6, 0.96);
+  --tpl-nav-border: rgba(244, 185, 66, 0.44);
+  --tpl-nav-muted: #ebd2b5;
+  --tpl-footer-bg: #150905;
+  --tpl-footer-border: rgba(244, 185, 66, 0.42);
+  --tpl-font-display: 'Cinzel', Georgia, serif;
+}
+
+/* ---------- 7. CHURCH — Cathedral Light ---------- */
+.tpl-scope[data-template='church'] {
+  --tpl-hero-bg:
+    radial-gradient(circle at 76% 18%, rgba(254, 243, 199, 0.2), transparent 44%),
+    linear-gradient(155deg, #08142c 0%, #112754 55%, #193770 100%);
+  --tpl-hero-muted: #e2e9f6;
+  --tpl-accent: #e0b44c;
+  --tpl-accent-hover: #ecc972;
+  --tpl-accent-ink: #091630;
+  --tpl-link: #173a7a;
+  --tpl-soft: #eef2fa;
+  --tpl-border: #d8d1bf;
+  --tpl-card-bg: #ffffff;
+  --tpl-card-ink: #101e3b;
+  --tpl-card-radius: 14px;
+  --tpl-btn-bg: #102552;
+  --tpl-btn-ink: #f5df9c;
+  --tpl-stat-bg: #f8f5ec;
+  --tpl-stat-ink: #101e3b;
+  --tpl-stat-muted: #5a647a;
+  --tpl-emblem-bg: radial-gradient(circle at 30% 25%, #fef0c3, #b88b26);
+  --tpl-emblem-ring: rgba(224, 180, 76, 0.56);
+  --tpl-poster-bg: linear-gradient(145deg, #1b3d80, #08142c);
+  --tpl-badge-bg: rgba(9, 22, 48, 0.9);
+  --tpl-badge-ink: #f5df9c;
+  --tpl-kicker-ink: #f3d789;
+  --tpl-page-bg: #fcfaf5;
+  --tpl-page-ink: #101e3b;
+  --tpl-muted-ink: #515d75;
+  --tpl-section-alt: #f3efe4;
+  --tpl-nav-bg: rgba(8, 20, 44, 0.94);
+  --tpl-nav-border: rgba(224, 180, 76, 0.36);
+  --tpl-nav-muted: #d7e0f2;
+  --tpl-footer-bg: #071226;
+  --tpl-footer-border: rgba(224, 180, 76, 0.32);
+  --tpl-font-display: 'Cormorant Garamond', Georgia, serif;
+}
+
 /* =====================================================================
    CODED ANIMATED SVG ARTWORK LAYER
    ===================================================================== */
@@ -421,6 +519,38 @@
   animation: tplSheenSweep 11s ease-in-out infinite;
 }
 
+.art-trad-spin {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: tplSpinSlow 78s linear infinite;
+}
+
+.art-trad-ember {
+  animation: tplEmberFloat 7.5s ease-in-out infinite;
+}
+
+.art-church-rose {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: tplSpinSlow 96s linear infinite;
+}
+
+.art-church-shimmer {
+  animation: tplGlassShimmer 6s ease-in-out infinite;
+}
+
+.art-church-ray-a {
+  animation: tplRayBreath 8.5s ease-in-out infinite;
+}
+
+.art-church-ray-b {
+  animation: tplRayBreath 11s ease-in-out infinite -3.2s;
+}
+
+.art-church-mote {
+  animation: tplMoteRise 9s ease-in-out infinite;
+}
+
 /* =====================================================================
    KINETIC MARQUEE TICKERS (Spotlight, Champion, Campus)
    ===================================================================== */
@@ -502,6 +632,22 @@
   animation-duration: 21s;
 }
 
+.tpl-ticker-traditional {
+  background: linear-gradient(90deg, #6e180d 0%, #9b2415 50%, #6e180d 100%);
+  color: #f9d47a;
+  padding: 11px 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  border-top: 2px solid #f4b942;
+  border-bottom: 2px solid #f4b942;
+}
+
+.tpl-ticker-traditional .tpl-ticker-track {
+  animation-duration: 26s;
+}
+
 /* =====================================================================
    ORNAMENTAL CODED DIVIDERS
    ===================================================================== */
@@ -574,6 +720,18 @@
   padding: 0;
 }
 
+.tpl-divider-traditional {
+  background: #1b0c06;
+  padding: 0;
+}
+
+.tpl-divider-church {
+  color: #c99d3b;
+  background: var(--tpl-page-bg);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
 /* =====================================================================
    TEMPLATE HERO (Sub-pages & Live Preview Studio)
    ===================================================================== */
@@ -625,6 +783,18 @@
   font-size: 10px;
 }
 
+.tpl-scope[data-template='traditional'] .tpl-kicker {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 2.4px;
+  font-size: 10.5px;
+}
+
+.tpl-scope[data-template='church'] .tpl-kicker {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 2.6px;
+  font-size: 10px;
+}
+
 .tpl-hero h1 {
   font-family: var(--tpl-font-display);
   font-size: clamp(42px, 9.5vw, 76px);
@@ -665,6 +835,20 @@
 .tpl-scope[data-template='campus'] .tpl-hero h1 {
   font-weight: 700;
   letter-spacing: -2px;
+  line-height: 0.96;
+}
+
+.tpl-scope[data-template='traditional'] .tpl-hero h1 {
+  font-weight: 700;
+  font-size: clamp(38px, 8.2vw, 66px);
+  letter-spacing: 0.02em;
+  line-height: 1.02;
+}
+
+.tpl-scope[data-template='church'] .tpl-hero h1 {
+  font-weight: 700;
+  font-size: clamp(46px, 9.6vw, 80px);
+  letter-spacing: -0.8px;
   line-height: 0.96;
 }
 
@@ -728,6 +912,23 @@
   transform: rotate(-3deg);
 }
 
+.tpl-scope[data-template='traditional'] .tpl-emblem {
+  border-radius: 18px;
+  border: 2px solid #f4b942;
+  box-shadow:
+    0 0 0 8px rgba(185, 44, 28, 0.25),
+    0 26px 60px rgba(0, 0, 0, 0.5);
+}
+
+.tpl-scope[data-template='church'] .tpl-emblem {
+  border-radius: 160px 160px 16px 16px;
+  height: 318px;
+  border: 2px solid #e0b44c;
+  box-shadow:
+    0 0 0 10px rgba(224, 180, 76, 0.14),
+    0 28px 64px rgba(0, 0, 0, 0.45);
+}
+
 .tpl-emblem span {
   font-size: 46px;
   line-height: 1;
@@ -784,6 +985,16 @@
   padding: 16px 0 4px;
 }
 
+.tpl-scope[data-template='traditional'] .tpl-stats-band {
+  background: #f7ecdc;
+  border-bottom: 2px solid #c99d3b;
+}
+
+.tpl-scope[data-template='church'] .tpl-stats-band {
+  background: #f8f5ec;
+  border-bottom: 1px solid rgba(224, 180, 76, 0.44);
+}
+
 .tpl-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -830,7 +1041,9 @@
 }
 
 .tpl-scope[data-template='royal'] .tpl-stats b,
-.tpl-scope[data-template='prestige'] .tpl-stats b {
+.tpl-scope[data-template='prestige'] .tpl-stats b,
+.tpl-scope[data-template='traditional'] .tpl-stats b,
+.tpl-scope[data-template='church'] .tpl-stats b {
   font-family: var(--tpl-font-display);
   font-size: 20px;
   line-height: 1.05;
@@ -966,6 +1179,25 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 12px;
+}
+
+.tpl-scope[data-template='traditional'] .btn {
+  border-radius: 8px;
+  letter-spacing: 0.04em;
+}
+
+.tpl-scope[data-template='traditional'] .btn-ghost {
+  border-color: rgba(244, 185, 66, 0.55);
+  color: #fce7b2;
+}
+
+.tpl-scope[data-template='church'] .btn {
+  border-radius: 999px;
+}
+
+.tpl-scope[data-template='church'] .btn-ghost {
+  border-color: rgba(224, 180, 76, 0.52);
+  color: #fef3c7;
 }
 
 .tpl-scope .text-action,
@@ -1229,6 +1461,18 @@
   background: rgba(15, 9, 34, 0.72);
 }
 
+.tpl-scope[data-template='traditional'] .contestant-share-btn {
+  background: #1b0c06;
+  color: #f4b942;
+  border-color: rgba(244, 185, 66, 0.65);
+}
+
+.tpl-scope[data-template='church'] .contestant-share-btn {
+  border-color: rgba(224, 180, 76, 0.6);
+  background: rgba(9, 22, 48, 0.8);
+  color: #f5df9c;
+}
+
 /* Royal Cards — Gallery Mat & Arched Portraits */
 .tpl-scope[data-template='royal'] .contestant-card {
   padding: 10px 10px 0;
@@ -1444,6 +1688,85 @@
 
 .tpl-scope[data-template='prestige'] .contestant-info a {
   border-radius: 2px;
+}
+
+/* Traditional Cards — Toghu Woven Border Plaque */
+.tpl-scope[data-template='traditional'] .contestant-card {
+  border: 1.5px solid #d4b07e;
+  border-top: 4px solid #b92c1c;
+  background: #fffaf2;
+  box-shadow: 0 10px 24px rgba(36, 17, 8, 0.08);
+}
+
+.tpl-scope[data-template='traditional'] .contestant-card:hover {
+  transform: translateY(-4px);
+  border-color: #f4b942;
+  border-top-color: #b92c1c;
+  box-shadow: 0 18px 34px rgba(78, 21, 12, 0.16);
+}
+
+.tpl-scope[data-template='traditional'] .contestant-photo > span {
+  background: #1b0c06;
+  color: #f4b942;
+  border: 1.5px solid #f4b942;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+}
+
+.tpl-scope[data-template='traditional'] .contestant-info h3 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.tpl-scope[data-template='traditional'] .contestant-info a {
+  border-color: #d4b07e;
+}
+
+.tpl-scope[data-template='traditional'] .contestant-info .card-vote {
+  background: #2a1009;
+  color: #f9d47a;
+  border-color: #2a1009;
+}
+
+/* Church Cards — Stained-Glass Gothic Arch Frame */
+.tpl-scope[data-template='church'] .contestant-card {
+  padding: 10px 10px 0;
+  border: 1px solid rgba(201, 157, 59, 0.42);
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(16, 30, 59, 0.07);
+}
+
+.tpl-scope[data-template='church'] .contestant-card:hover {
+  transform: translateY(-4px);
+  border-color: #e0b44c;
+  box-shadow: 0 18px 38px rgba(23, 54, 109, 0.14);
+}
+
+.tpl-scope[data-template='church'] .contestant-photo {
+  border-radius: 170px 170px 10px 10px;
+}
+
+.tpl-scope[data-template='church'] .contestant-photo > span {
+  background: rgba(9, 22, 48, 0.9);
+  color: #f5df9c;
+  border: 1px solid rgba(224, 180, 76, 0.55);
+}
+
+.tpl-scope[data-template='church'] .contestant-info h3 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.tpl-scope[data-template='church'] .contestant-info a {
+  border-radius: 999px;
+}
+
+.tpl-scope[data-template='church'] .contestant-info .card-vote {
+  background: #102552;
+  color: #f5df9c;
+  border-color: #102552;
 }
 
 .tpl-scope .contestant-photo small {
@@ -1843,6 +2166,25 @@
 
 .tpl-scope[data-template='prestige'] .ev-brand-mark {
   border-radius: 2px;
+}
+
+.tpl-scope[data-template='traditional'] .ev-header {
+  border-bottom: 3px solid transparent;
+  background-image:
+    linear-gradient(rgba(22, 10, 6, 0.96), rgba(22, 10, 6, 0.96)),
+    repeating-linear-gradient(90deg, #f4b942 0 14px, #b92c1c 14px 28px, #1b0c06 28px 36px);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.tpl-scope[data-template='traditional'] .ev-brand-mark {
+  border: 1.5px solid #f4b942;
+  border-radius: 6px;
+}
+
+.tpl-scope[data-template='church'] .ev-brand-mark {
+  border-radius: 50% 50% 6px 6px;
+  border: 1.5px solid rgba(224, 180, 76, 0.65);
 }
 
 .tpl-scope[data-template='campus'] .ev-brand-mark {
@@ -2778,6 +3120,49 @@
   border-radius: 2px;
 }
 
+.tpl-scope[data-template='traditional'] .ev-stage-card {
+  background: rgba(24, 11, 6, 0.88);
+  border: 2px solid #f4b942;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 6px rgba(185, 44, 28, 0.28),
+    0 28px 70px rgba(0, 0, 0, 0.52);
+}
+
+.tpl-scope[data-template='traditional'] .ev-cd-unit {
+  background: rgba(143, 31, 20, 0.34);
+  border: 1px solid rgba(244, 185, 66, 0.45);
+}
+
+.tpl-scope[data-template='traditional'] .ev-poster-optin {
+  border: 2.5px solid #f4b942;
+  border-radius: 12px;
+  box-shadow: 0 0 0 6px rgba(185, 44, 28, 0.28);
+}
+
+.tpl-scope[data-template='church'] .ev-stage-card {
+  background: rgba(9, 22, 48, 0.8);
+  border: 1.5px solid rgba(224, 180, 76, 0.58);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 8px rgba(224, 180, 76, 0.08),
+    0 28px 70px rgba(0, 0, 0, 0.46);
+}
+
+.tpl-scope[data-template='church'] .ev-cd-unit {
+  background: rgba(224, 180, 76, 0.1);
+  border: 1px solid rgba(224, 180, 76, 0.32);
+}
+
+.tpl-scope[data-template='church'] .ev-stage-crest {
+  border-radius: 50% 50% 6px 6px;
+}
+
+.tpl-scope[data-template='church'] .ev-poster-optin {
+  border-radius: 210px 210px 18px 18px;
+  border: 2px solid rgba(224, 180, 76, 0.65);
+}
+
 /* ---------- Organiser Studio: Hero Visual Mode Selector ---------- */
 
 .tpl-hero-mode-section {
@@ -3055,6 +3440,16 @@
   border-left: 3px solid #c9a252;
 }
 
+.tpl-scope[data-template='traditional'] .ev-standing-row {
+  border: 1px solid #d4b07e;
+  border-left: 4px solid #b92c1c;
+}
+
+.tpl-scope[data-template='church'] .ev-standing-row {
+  border: 1px solid rgba(201, 157, 59, 0.42);
+  border-left: 4px solid #102552;
+}
+
 .ev-standing-rank {
   font-size: 14px;
   font-weight: 800;
@@ -3139,6 +3534,19 @@
 .tpl-scope[data-template='prestige'] .ev-steps-card {
   border-radius: 2px;
   border-top: 2px solid #c9a252;
+}
+
+.tpl-scope[data-template='traditional'] .ev-rules-card,
+.tpl-scope[data-template='traditional'] .ev-steps-card {
+  background: #fffaf2;
+  border: 1.5px solid #d4b07e;
+  border-top: 4px solid #b92c1c;
+}
+
+.tpl-scope[data-template='church'] .ev-rules-card,
+.tpl-scope[data-template='church'] .ev-steps-card {
+  border: 1px solid rgba(201, 157, 59, 0.45);
+  border-top: 3px solid #e0b44c;
 }
 
 .ev-rules-card h2,
@@ -3240,6 +3648,19 @@
 
 .tpl-scope[data-template='campus'] .ev-footer {
   border-top: 3px solid #fbbf24;
+}
+
+.tpl-scope[data-template='traditional'] .ev-footer {
+  border-top: 4px solid transparent;
+  background-image:
+    linear-gradient(#150905, #150905),
+    repeating-linear-gradient(90deg, #f4b942 0 14px, #b92c1c 14px 28px, #1b0c06 28px 36px);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.tpl-scope[data-template='church'] .ev-footer {
+  border-top: 2px solid rgba(224, 180, 76, 0.5);
 }
 
 .ev-footer-inner {
@@ -3349,6 +3770,32 @@
   border-top: 2px solid #c9a252;
 }
 
+.tpl-scope[data-template='traditional'] .profile-portrait-frame {
+  border: 2.5px solid #f4b942;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 5px rgba(185, 44, 28, 0.25),
+    0 22px 48px rgba(36, 17, 8, 0.2);
+}
+
+.tpl-scope[data-template='traditional'] .profile-surface-card {
+  border: 1.5px solid #d4b07e;
+  border-top: 4px solid #b92c1c;
+}
+
+.tpl-scope[data-template='church'] .profile-portrait-frame {
+  border-radius: 220px 220px 16px 16px;
+  border: 2px solid rgba(224, 180, 76, 0.7);
+  box-shadow:
+    0 0 0 6px rgba(23, 54, 109, 0.08),
+    0 24px 52px rgba(16, 30, 59, 0.16);
+}
+
+.tpl-scope[data-template='church'] .profile-surface-card {
+  border: 1px solid rgba(201, 157, 59, 0.45);
+  border-top: 3px solid #e0b44c;
+}
+
 /* ---------- Theme-aware Breadcrumbs, Directory Tools & Empty States ---------- */
 
 .tpl-scope .breadcrumbs {
@@ -3433,6 +3880,13 @@
   .art-prestige-ring-a,
   .art-prestige-ring-b,
   .art-prestige-sheen,
+  .art-trad-spin,
+  .art-trad-ember,
+  .art-church-rose,
+  .art-church-shimmer,
+  .art-church-ray-a,
+  .art-church-ray-b,
+  .art-church-mote,
   .tpl-ticker-track,
   .ev-hero-copy,
   .ev-hero-visual,
@@ -3475,7 +3929,7 @@
   }
 
   .tpl-studio-grid {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 
   .tpl-studio-controls {
@@ -3505,7 +3959,8 @@
   }
 
   .tpl-scope[data-template='royal'] .ev-brand-text b,
-  .tpl-scope[data-template='prestige'] .ev-brand-text b {
+  .tpl-scope[data-template='prestige'] .ev-brand-text b,
+  .tpl-scope[data-template='church'] .ev-brand-text b {
     font-size: 19px;
   }
 
