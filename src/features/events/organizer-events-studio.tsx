@@ -1257,7 +1257,12 @@ export function OrganizerEventsStudio({
                 }}
                 placeholder="Edition 2026 · Official Vote"
               />
-              <small>{t('heroKickerHint')}</small>
+              <small>
+                {t('heroKickerHint', {
+                  value: tTplAll(`${template}.defaultKicker`),
+                  name: tTplAll(`${template}.name`),
+                })}
+              </small>
               {draftErrors.heroKicker && (
                 <span className={styles.fieldError}>{draftErrors.heroKicker}</span>
               )}
@@ -1279,7 +1284,12 @@ export function OrganizerEventsStudio({
                 }}
                 placeholder="Vote for your finalist"
               />
-              <small>{t('ctaLabelHint')}</small>
+              <small>
+                {t('ctaLabelHint', {
+                  value: tTplAll(`${template}.defaultCta`),
+                  name: tTplAll(`${template}.name`),
+                })}
+              </small>
               {draftErrors.ctaLabel && (
                 <span className={styles.fieldError}>{draftErrors.ctaLabel}</span>
               )}
@@ -1738,7 +1748,12 @@ export function OrganizerEventsStudio({
                     }}
                     placeholder="Edition 2026 · Official Vote"
                   />
-                  <small>{t('heroKickerHint')}</small>
+                  <small>
+                    {t('heroKickerHint', {
+                      value: tTplAll(`${selectedEvent.template}.defaultKicker`),
+                      name: tTplAll(`${selectedEvent.template}.name`),
+                    })}
+                  </small>
                   {editErrors.heroKicker && (
                     <span className={styles.fieldError}>{editErrors.heroKicker}</span>
                   )}
@@ -1760,7 +1775,12 @@ export function OrganizerEventsStudio({
                     }}
                     placeholder="Vote for your finalist"
                   />
-                  <small>{t('ctaLabelHint')}</small>
+                  <small>
+                    {t('ctaLabelHint', {
+                      value: tTplAll(`${selectedEvent.template}.defaultCta`),
+                      name: tTplAll(`${selectedEvent.template}.name`),
+                    })}
+                  </small>
                   {editErrors.ctaLabel && (
                     <span className={styles.fieldError}>{editErrors.ctaLabel}</span>
                   )}

@@ -1015,6 +1015,7 @@
     "statusFailed": "Échoué",
     "statusRejected": "Refusé",
     "payoutErrMin": "Entrez un montant minimum de 1 000 FCFA.",
+    "payoutBelowMinBanner": "Le retrait minimum est de 1 000 FCFA. Votre solde disponible est actuellement de {balance} FCFA.",
     "payoutErrMax": "Maximum 500 000 FCFA par demande de retrait.",
     "payoutErrExceeds": "Le montant demandé dépasse votre solde disponible.",
     "payoutErrPasswordRequired": "Entrez votre mot de passe pour confirmer ce retrait.",

@@ -14,9 +14,10 @@ import {
   Download,
   Lock,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EventDocument } from '@/types/domain';
 import {
   detectCameroonCarrierFromPrefix,
@@ -91,7 +92,11 @@ export function OrganizerBillingManager({
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [sheetFeedback, setSheetFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
+    null,
+  );
   const idemKeyRef = useRef<string>(makeIdempotencyKey());
+  const amountInputRef = useRef<HTMLInputElement | null>(null);
 
   const statusLabels: Record<PayoutStatus, string> = {
     pending: t('statusPending'),
@@ -111,10 +116,49 @@ export function OrganizerBillingManager({
   const payoutReady = Boolean(defaultPhone.trim() && defaultAccountName.trim());
   const detectedCarrier = detectCameroonCarrierFromPrefix(phoneNumber);
   const resolvedCarrier = detectedCarrier ?? channel;
+  const belowMinBalance = summary.availableBalanceFcfa < MIN_PAYOUT_FCFA;
   const maxRequestable = Math.min(summary.availableBalanceFcfa, MAX_PAYOUT_FCFA);
   const inCoolingOff = Boolean(
     payoutPhoneChangedAt && Date.now() - Date.parse(payoutPhoneChangedAt) < COOLING_OFF_MS,
   );
+
+  const openPayoutSheet = () => {
+    setSheetFeedback(null);
+    setFeedback(null);
+    setShowForm(true);
+  };
+
+  const closePayoutSheet = () => {
+    if (submitting) return;
+    setShowForm(false);
+    setSheetFeedback(null);
+  };
+
+  useEffect(() => {
+    if (!showForm) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) {
+        setShowForm(false);
+        setSheetFeedback(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    const focusTimer = window.setTimeout(() => {
+      if (!belowMinBalance) {
+        amountInputRef.current?.focus();
+      }
+    }, 60);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      window.clearTimeout(focusTimer);
+    };
+  }, [showForm, submitting, belowMinBalance]);
 
   const parsedAmount = Math.round(Number(amountFcfa) || 0);
 
@@ -154,31 +198,40 @@ export function OrganizerBillingManager({
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setFeedback(null);
+    setSheetFeedback(null);
 
+    if (belowMinBalance) {
+      setSheetFeedback({
+        kind: 'err',
+        text: t('payoutBelowMinBanner', {
+          balance: formatNumber(summary.availableBalanceFcfa, locale),
+        }),
+      });
+      return;
+    }
     if (!Number.isFinite(parsedAmount) || parsedAmount < MIN_PAYOUT_FCFA) {
-      setFeedback({
+      setSheetFeedback({
         kind: 'err',
         text: t('payoutErrMin'),
       });
       return;
     }
     if (parsedAmount > MAX_PAYOUT_FCFA) {
-      setFeedback({
+      setSheetFeedback({
         kind: 'err',
         text: t('payoutErrMax'),
       });
       return;
     }
     if (parsedAmount > summary.availableBalanceFcfa) {
-      setFeedback({
+      setSheetFeedback({
         kind: 'err',
         text: t('payoutErrExceeds'),
       });
       return;
     }
     if (!password) {
-      setFeedback({
+      setSheetFeedback({
         kind: 'err',
         text: t('payoutErrPasswordRequired'),
       });
@@ -191,7 +244,7 @@ export function OrganizerBillingManager({
       try {
         reauthIdToken = await obtainFreshIdToken(password);
       } catch {
-        setFeedback({
+        setSheetFeedback({
           kind: 'err',
           text: t('payoutErrPasswordWrong'),
         });
@@ -217,7 +270,10 @@ export function OrganizerBillingManager({
         payout?: PayoutRequestDoc;
       };
       if (!response.ok || !payload.payout) {
-        setFeedback({ kind: 'err', text: payload.error ?? 'Could not submit payout request.' });
+        setSheetFeedback({
+          kind: 'err',
+          text: payload.error ?? 'Could not submit payout request.',
+        });
         return;
       }
 
@@ -231,13 +287,14 @@ export function OrganizerBillingManager({
       setNote('');
       setPassword('');
       idemKeyRef.current = makeIdempotencyKey();
+      setSheetFeedback(null);
       setShowForm(false);
       setFeedback({
         kind: 'ok',
         text: `${t('submitPayoutTitle')}: ${formatNumber(payload.payout.amountFcfa, locale)} FCFA`,
       });
     } catch {
-      setFeedback({ kind: 'err', text: tCheckout('errInitNetwork') });
+      setSheetFeedback({ kind: 'err', text: tCheckout('errInitNetwork') });
     } finally {
       setSubmitting(false);
     }
@@ -253,20 +310,17 @@ export function OrganizerBillingManager({
           </h1>
           <p>{t('billingDesc')}</p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className={styles.headingActions}>
           <a className={styles.secondaryBtn} href="/api/organizer/finance/export">
             <Download size={14} /> {t('exportCsv')}
           </a>
           <button
             className={styles.primaryBtn}
             type="button"
-            onClick={() => {
-              setShowForm((v) => !v);
-              setFeedback(null);
-            }}
+            onClick={openPayoutSheet}
             disabled={events.length === 0}
           >
-            {showForm ? t('closeForm') : t('requestPayout')} <ArrowUpRight size={15} />
+            {t('requestPayout')} <ArrowUpRight size={15} />
           </button>
         </div>
       </header>
@@ -335,8 +389,8 @@ export function OrganizerBillingManager({
           <button
             className={styles.ghostBtn}
             type="button"
-            onClick={() => setShowForm(true)}
-            disabled={events.length === 0 || summary.availableBalanceFcfa < MIN_PAYOUT_FCFA}
+            onClick={openPayoutSheet}
+            disabled={events.length === 0}
           >
             {t('withdrawFunds')}
           </button>
@@ -381,150 +435,217 @@ export function OrganizerBillingManager({
       </div>
 
       {showForm && (
-        <section className={styles.card}>
-          <div className={styles.cardHeader}>
-            <h2>{t('submitPayoutTitle')}</h2>
-            <span className={styles.badge}>
-              <Lock size={11} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-              {t('stepUpProtected')}
-            </span>
-          </div>
-          <form className={styles.formGrid} onSubmit={handleSubmit}>
-            <label className={styles.field}>
-              {t('eventField')}
-              <select value={eventId} onChange={(e) => setEventId(e.target.value)} required>
-                {events.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className={styles.field}>
-              {t('amountFcfa')}
-              <input
-                type="number"
-                min={MIN_PAYOUT_FCFA}
-                max={MAX_PAYOUT_FCFA}
-                step={100}
-                value={amountFcfa}
-                onChange={(e) => setAmountFcfa(e.target.value)}
-                placeholder="25000"
-                required
-              />
-              <div className={styles.quickAmountRow}>
-                {[
-                  { label: '25%', ratio: 0.25 },
-                  { label: '50%', ratio: 0.5 },
-                  { label: t('quickMax'), ratio: 1 },
-                ].map((opt) => (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    className={styles.quickAmountChip}
-                    disabled={maxRequestable < MIN_PAYOUT_FCFA}
-                    onClick={() => applyQuickAmount(opt.ratio)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+        <div
+          className={styles.sheetBackdrop}
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closePayoutSheet();
+          }}
+        >
+          <div
+            className={styles.sheetPanel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payout-sheet-title"
+          >
+            <div className={styles.sheetHandle} aria-hidden="true" />
+            <div className={styles.sheetHeader}>
+              <div className={styles.sheetTitleGroup}>
+                <h2 id="payout-sheet-title">{t('requestPayout')}</h2>
+                <span className={styles.badge}>
+                  <Lock size={11} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                  {t('stepUpProtected')}
+                </span>
               </div>
-              <small>
-                {t('payoutLimitHint', {
-                  available: formatNumber(summary.availableBalanceFcfa, locale),
-                  max: formatNumber(MAX_PAYOUT_FCFA, locale),
-                })}
-              </small>
-            </label>
-
-            <label className={styles.field}>
-              {t('accountHolderName')}
-              <input
-                type="text"
-                value={accountName}
-                onChange={(e) => setAccountName(e.target.value)}
-                placeholder={t('accountHolderPlaceholder')}
-              />
-            </label>
-
-            <label className={styles.field}>
-              {t('defaultPayoutPhone')}
-              <div className={styles.phonePrefixWrap}>
-                <span className={styles.phonePrefix}>+237</span>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  value={phoneNumber}
-                  onChange={(e) => {
-                    const local = normalizeCameroonLocalPhone(e.target.value);
-                    setPhoneNumber(local);
-                    const c = detectCameroonCarrierFromPrefix(local);
-                    if (c) setChannel(c);
-                  }}
-                  placeholder="670 123 456"
-                  required
-                />
-              </div>
-              <small>
-                {resolvedCarrier === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')}
-                {defaultPhone &&
-                  normalizeCameroonLocalPhone(defaultPhone) !==
-                    normalizeCameroonLocalPhone(phoneNumber) && (
-                    <> · {t('diffDestFlagHint')}</>
-                  )}
-              </small>
-            </label>
-
-            <label className={styles.field}>
-              {t('noteOptional')}
-              <input
-                type="text"
-                maxLength={200}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={t('notePlaceholder')}
-              />
-            </label>
-
-            <label className={styles.field}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Lock size={13} /> {t('confirmPasswordLabel')} *
-              </span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('confirmPasswordPlaceholder')}
-                required
-              />
-              <small>{t('confirmPasswordHint')}</small>
-            </label>
-
-            {parsedAmount >= MIN_PAYOUT_FCFA && (
-              <div className={styles.payoutConfirmBox} style={{ gridColumn: '1 / -1' }}>
-                <div>
-                  <span>{t('payoutSummaryDest')}</span>
-                  <b>
-                    {resolvedCarrier === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')} ·{' '}
-                    {maskCameroonPhone(phoneNumber)}
-                  </b>
-                </div>
-                <div>
-                  <span>{t('payoutSummaryAmount')}</span>
-                  <b>{formatNumber(parsedAmount, locale)} FCFA</b>
-                </div>
-              </div>
-            )}
-
-            <div style={{ gridColumn: '1 / -1' }}>
-              <button className={styles.primaryBtn} type="submit" disabled={submitting}>
-                {submitting ? t('submitting') : t('sendPayoutRequest')}
+              <button
+                type="button"
+                className={styles.sheetCloseBtn}
+                onClick={closePayoutSheet}
+                disabled={submitting}
+                aria-label={t('closeForm')}
+              >
+                <X size={18} />
               </button>
             </div>
-          </form>
-        </section>
+
+            <div className={styles.sheetBody}>
+              {belowMinBalance && (
+                <div className={styles.sheetNotice} role="status">
+                  <CircleAlert size={16} />
+                  <span>
+                    {t('payoutBelowMinBanner', {
+                      balance: formatNumber(summary.availableBalanceFcfa, locale),
+                    })}
+                  </span>
+                </div>
+              )}
+
+              {sheetFeedback && (
+                <div
+                  role={sheetFeedback.kind === 'err' ? 'alert' : 'status'}
+                  className={sheetFeedback.kind === 'ok' ? styles.savedNote : styles.errorNote}
+                  style={{ marginTop: 0 }}
+                >
+                  {sheetFeedback.kind === 'ok' ? (
+                    <CheckCircle2 size={16} />
+                  ) : (
+                    <CircleAlert size={16} />
+                  )}
+                  <span>{sheetFeedback.text}</span>
+                </div>
+              )}
+
+              <form className={styles.formGrid} onSubmit={handleSubmit}>
+                <label className={styles.field}>
+                  {t('eventField')}
+                  <select value={eventId} onChange={(e) => setEventId(e.target.value)} required>
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className={styles.field}>
+                  {t('amountFcfa')}
+                  <input
+                    ref={amountInputRef}
+                    type="number"
+                    min={MIN_PAYOUT_FCFA}
+                    max={MAX_PAYOUT_FCFA}
+                    step={100}
+                    value={amountFcfa}
+                    onChange={(e) => setAmountFcfa(e.target.value)}
+                    placeholder="25000"
+                    disabled={belowMinBalance}
+                    required
+                  />
+                  <div className={styles.quickAmountRow}>
+                    {[
+                      { label: '25%', ratio: 0.25 },
+                      { label: '50%', ratio: 0.5 },
+                      { label: t('quickMax'), ratio: 1 },
+                    ].map((opt) => (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        className={styles.quickAmountChip}
+                        disabled={maxRequestable < MIN_PAYOUT_FCFA}
+                        onClick={() => applyQuickAmount(opt.ratio)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <small>
+                    {t('payoutLimitHint', {
+                      available: formatNumber(summary.availableBalanceFcfa, locale),
+                      max: formatNumber(MAX_PAYOUT_FCFA, locale),
+                    })}
+                  </small>
+                </label>
+
+                <label className={styles.field}>
+                  {t('accountHolderName')}
+                  <input
+                    type="text"
+                    value={accountName}
+                    onChange={(e) => setAccountName(e.target.value)}
+                    placeholder={t('accountHolderPlaceholder')}
+                    disabled={belowMinBalance}
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  {t('defaultPayoutPhone')}
+                  <div className={styles.phonePrefixWrap}>
+                    <span className={styles.phonePrefix}>+237</span>
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      value={phoneNumber}
+                      onChange={(e) => {
+                        const local = normalizeCameroonLocalPhone(e.target.value);
+                        setPhoneNumber(local);
+                        const c = detectCameroonCarrierFromPrefix(local);
+                        if (c) setChannel(c);
+                      }}
+                      placeholder="670 123 456"
+                      disabled={belowMinBalance}
+                      required
+                    />
+                  </div>
+                  <small>
+                    {resolvedCarrier === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')}
+                    {defaultPhone &&
+                      normalizeCameroonLocalPhone(defaultPhone) !==
+                        normalizeCameroonLocalPhone(phoneNumber) && (
+                        <> · {t('diffDestFlagHint')}</>
+                      )}
+                  </small>
+                </label>
+
+                <label className={styles.field}>
+                  {t('noteOptional')}
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder={t('notePlaceholder')}
+                    disabled={belowMinBalance}
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <Lock size={13} /> {t('confirmPasswordLabel')} *
+                  </span>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t('confirmPasswordPlaceholder')}
+                    disabled={belowMinBalance}
+                    required
+                  />
+                  <small>{t('confirmPasswordHint')}</small>
+                </label>
+
+                {parsedAmount >= MIN_PAYOUT_FCFA && !belowMinBalance && (
+                  <div className={styles.payoutConfirmBox} style={{ gridColumn: '1 / -1' }}>
+                    <div>
+                      <span>{t('payoutSummaryDest')}</span>
+                      <b>
+                        {resolvedCarrier === 'orange'
+                          ? tCommon('orangeMoney')
+                          : tCommon('mtnMomo')}{' '}
+                        · {maskCameroonPhone(phoneNumber)}
+                      </b>
+                    </div>
+                    <div>
+                      <span>{t('payoutSummaryAmount')}</span>
+                      <b>{formatNumber(parsedAmount, locale)} FCFA</b>
+                    </div>
+                  </div>
+                )}
+
+                <div className={styles.sheetSubmitRow}>
+                  <button
+                    className={styles.primaryBtn}
+                    type="submit"
+                    disabled={submitting || belowMinBalance}
+                    style={{ width: '100%' }}
+                  >
+                    {submitting ? t('submitting') : t('sendPayoutRequest')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
       )}
 
       <section className={styles.card}>

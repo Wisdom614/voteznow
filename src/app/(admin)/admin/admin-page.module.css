@@ -649,6 +649,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .walletMain {
@@ -695,6 +698,9 @@
   background: #f8fafc;
   display: grid;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .payoutQueueHead {
@@ -746,6 +752,9 @@
   border-radius: 9px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .destBox span {
@@ -760,6 +769,7 @@
   font-size: 13.5px;
   color: #0e1624;
   margin-top: 2px;
+  word-break: break-all;
 }
 
 .payoutBtnStack {
@@ -833,12 +843,21 @@
 .inlineActionBox input,
 .inlineRejectBox input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 40px;
   border: 1px solid #cbd5e1;
   border-radius: 7px;
   padding: 8px 11px;
   font-size: 14px;
   background: #fff;
+}
+
+@media (max-width: 479px) {
+  .disburseBtn {
+    width: 100%;
+  }
 }
 
 .chipBtn {

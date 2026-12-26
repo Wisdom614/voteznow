@@ -5,7 +5,7 @@
 .page {
   width: min(1160px, 100%);
   margin: 0 auto;
-  padding: 26px 16px 52px;
+  padding: 26px 16px 92px;
 }
 
 .heading {
@@ -14,6 +14,29 @@
   gap: 16px;
   align-items: flex-start;
   flex-wrap: wrap;
+}
+
+.headingActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.headingActions > a,
+.headingActions > button {
+  flex: 1 1 140px;
+}
+
+@media (min-width: 640px) {
+  .headingActions {
+    width: auto;
+  }
+
+  .headingActions > a,
+  .headingActions > button {
+    flex: initial;
+  }
 }
 
 .heading h1 {
@@ -1422,6 +1445,7 @@
   border-radius: 9px;
   overflow: hidden;
   background: #fff;
+  max-width: 100%;
 }
 
 .phonePrefixWrap span {
@@ -1433,12 +1457,15 @@
   font-size: 13px;
   font-weight: 800;
   color: #101827;
+  flex: none;
 }
 
 .phonePrefixWrap input {
   border: 0 !important;
   border-radius: 0 !important;
   width: 100%;
+  min-width: 0;
+  flex: 1;
   outline: 0;
   padding: 10px 12px !important;
   font-size: 16px;
@@ -1518,12 +1545,18 @@
 
 .payoutConfirmBox {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 12px;
   padding: 13px 15px;
   border-radius: 10px;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
+}
+
+@media (min-width: 420px) {
+  .payoutConfirmBox {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .payoutConfirmBox span {
@@ -1598,9 +1631,10 @@
 }
 
 .trackerStep span {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: #94a3b8;
+  word-break: break-word;
 }
 
 .trackerStepDone i {
@@ -1626,6 +1660,178 @@
   font-family: var(--font-space-mono), monospace;
   font-size: 11.5px;
   color: #334155;
+  word-break: break-all;
+}
+
+/* ---------- Payout Request Bottom Sheet (Mobile) / Modal (Desktop) ---------- */
+
+@keyframes sheetFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.58);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: sheetFadeIn 0.18s ease-out;
+}
+
+.sheetPanel {
+  width: 100%;
+  max-height: 92dvh;
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -18px 44px rgba(15, 23, 42, 0.24);
+  animation: sheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sheetHandle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d6cfc2;
+  margin: 10px auto 2px;
+  flex: none;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px 14px;
+  border-bottom: 1px solid #ede8de;
+  background: #fff;
+  flex: none;
+}
+
+.sheetTitleGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheetTitleGroup h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: #101827;
+}
+
+.sheetCloseBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e2ddd2;
+  background: #faf8f4;
+  color: #334155;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.sheetCloseBtn:hover:not(:disabled) {
+  background: #f0ebe2;
+  color: #101827;
+}
+
+.sheetCloseBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sheetBody {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 18px max(22px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+}
+
+.sheetNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 13px;
+  border-radius: 10px;
+  background: #fff9e6;
+  border: 1px solid #eed995;
+  color: #6b5314;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sheetNotice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.sheetSubmitRow {
+  grid-column: 1 / -1;
+  padding-top: 4px;
+}
+
+@media (min-width: 720px) {
+  .sheetBackdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sheetPanel {
+    max-width: 560px;
+    max-height: 88dvh;
+    border-radius: 18px;
+    box-shadow: 0 28px 64px rgba(15, 23, 42, 0.28);
+    animation: modalPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sheetHandle {
+    display: none;
+  }
+
+  .sheetHeader {
+    padding: 18px 22px 16px;
+  }
+
+  .sheetBody {
+    padding: 20px 22px 24px;
+  }
 }
 
 @media (min-width: 640px) {
