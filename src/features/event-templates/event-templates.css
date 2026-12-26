@@ -138,8 +138,8 @@
   --tpl-hero-line: rgba(255, 255, 255, 0.16);
   --tpl-footer-bg: #0f1726;
   --tpl-footer-border: rgba(255, 255, 255, 0.1);
-  --tpl-font-display: 'DM Sans', Arial, sans-serif;
-  --tpl-font-mono: 'Space Mono', monospace;
+  --tpl-font-display: var(--font-dm-sans), Arial, sans-serif;
+  --tpl-font-mono: var(--font-space-mono), monospace;
   overflow-x: clip;
   color: var(--tpl-page-ink);
 }
@@ -177,7 +177,7 @@
   --tpl-nav-muted: #edd5e2;
   --tpl-footer-bg: #1e0716;
   --tpl-footer-border: rgba(232, 190, 108, 0.25);
-  --tpl-font-display: 'Cormorant Garamond', Georgia, serif;
+  --tpl-font-display: var(--font-cormorant), Georgia, serif;
 }
 
 /* ---------- 2. SPOTLIGHT — Dark Kinetic Stage ---------- */
@@ -216,8 +216,8 @@
   --tpl-nav-muted: #d8ccff;
   --tpl-footer-bg: #05030b;
   --tpl-footer-border: rgba(192, 132, 252, 0.2);
-  --tpl-font-display: 'Syne', 'DM Sans', sans-serif;
-  --tpl-font-mono: 'Space Mono', monospace;
+  --tpl-font-display: var(--font-syne), var(--font-dm-sans), sans-serif;
+  --tpl-font-mono: var(--font-space-mono), monospace;
 }
 
 /* ---------- 3. CHAMPION — Broadcast Scoreboard ---------- */
@@ -253,8 +253,8 @@
   --tpl-nav-muted: #cbe7d7;
   --tpl-footer-bg: #030e09;
   --tpl-footer-border: rgba(250, 204, 21, 0.3);
-  --tpl-font-display: 'Barlow Condensed', sans-serif;
-  --tpl-font-mono: 'JetBrains Mono', monospace;
+  --tpl-font-display: var(--font-barlow), sans-serif;
+  --tpl-font-mono: var(--font-jetbrains-mono), monospace;
 }
 
 /* ---------- 4. CAMPUS — Neo-Brutalist Zine ---------- */
@@ -290,8 +290,8 @@
   --tpl-nav-muted: #fef3c7;
   --tpl-footer-bg: #111111;
   --tpl-footer-border: #fbbf24;
-  --tpl-font-display: 'Space Grotesk', sans-serif;
-  --tpl-font-mono: 'Space Mono', monospace;
+  --tpl-font-display: var(--font-space-grotesk), sans-serif;
+  --tpl-font-mono: var(--font-space-mono), monospace;
 }
 
 /* ---------- 5. PRESTIGE — Architectural Gala ---------- */
@@ -327,7 +327,7 @@
   --tpl-nav-muted: #ced2da;
   --tpl-footer-bg: #07090d;
   --tpl-footer-border: rgba(201, 162, 82, 0.28);
-  --tpl-font-display: 'Bodoni Moda', Georgia, serif;
+  --tpl-font-display: var(--font-bodoni), Georgia, serif;
 }
 
 /* ---------- 6. TRADITIONAL — Toghu Royal Tapestry ---------- */
@@ -363,7 +363,7 @@
   --tpl-nav-muted: #ebd2b5;
   --tpl-footer-bg: #150905;
   --tpl-footer-border: rgba(244, 185, 66, 0.42);
-  --tpl-font-display: 'Cinzel', Georgia, serif;
+  --tpl-font-display: var(--font-cinzel), Georgia, serif;
 }
 
 /* ---------- 7. CHURCH — Quiet-Luxury Sanctuary Editorial ---------- */
@@ -406,7 +406,7 @@
   --tpl-nav-muted: #586051;
   --tpl-footer-bg: #1b1611;
   --tpl-footer-border: rgba(184, 146, 66, 0.42);
-  --tpl-font-display: 'Cormorant Garamond', Georgia, serif;
+  --tpl-font-display: var(--font-cormorant), Georgia, serif;
 }
 
 /* =====================================================================
@@ -601,7 +601,7 @@
   border-bottom: 1px solid rgba(192, 132, 252, 0.35);
   color: #fdf4ff;
   padding: 11px 0;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
   font-size: 11px;
   letter-spacing: 1px;
 }
@@ -610,7 +610,7 @@
   background: #facc15;
   color: #04130c;
   padding: 10px 0;
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 19px;
   font-style: italic;
   font-weight: 800;
@@ -626,7 +626,7 @@
   background: #fbbf24;
   color: #111111;
   padding: 11px 0;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
   font-size: 12px;
   font-weight: 700;
   border-top: 2.5px solid #111111;
@@ -644,7 +644,7 @@
   background: linear-gradient(90deg, #6e180d 0%, #9b2415 50%, #6e180d 100%);
   color: #f9d47a;
   padding: 11px 0;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-cinzel), Georgia, serif;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -777,11 +777,11 @@
 
 .tpl-scope[data-template='spotlight'] .tpl-kicker,
 .tpl-scope[data-template='campus'] .tpl-kicker {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
 }
 
 .tpl-scope[data-template='champion'] .tpl-kicker {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   letter-spacing: 1.6px;
 }
 
@@ -792,13 +792,13 @@
 }
 
 .tpl-scope[data-template='traditional'] .tpl-kicker {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-cinzel), Georgia, serif;
   letter-spacing: 2.4px;
   font-size: 10.5px;
 }
 
 .tpl-scope[data-template='church'] .tpl-kicker {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-cinzel), Georgia, serif;
   letter-spacing: 2.6px;
   font-size: 10px;
 }
@@ -1062,7 +1062,7 @@
 }
 
 .tpl-scope[data-template='spotlight'] .tpl-stats b {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
   font-size: 14px;
   color: #f5f3ff;
 }
@@ -1072,7 +1072,7 @@
 }
 
 .tpl-scope[data-template='champion'] .tpl-stats b {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   font-size: 16px;
   color: #facc15;
 }
@@ -1109,7 +1109,7 @@
 }
 
 .tpl-scope[data-template='campus'] .tpl-stats b {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk), sans-serif;
   font-size: 16px;
   color: #111111;
 }
@@ -1160,7 +1160,7 @@
   border-radius: 4px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 16px;
   font-weight: 800;
 }
@@ -1548,7 +1548,7 @@
 }
 
 .tpl-scope[data-template='spotlight'] .contestant-info p {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
   color: #c4b5fd;
 }
 
@@ -1568,7 +1568,7 @@
   background: rgba(9, 6, 20, 0.88);
   color: #f0abfc;
   border: 1px solid rgba(192, 132, 252, 0.45);
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
 }
 
 .tpl-scope[data-template='spotlight'] .directory-tools label {
@@ -1602,7 +1602,7 @@
 .tpl-scope[data-template='champion'] .contestant-photo > span {
   background: #facc15;
   color: #04130c;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   font-weight: 800;
   font-size: 12px;
   border-radius: 2px;
@@ -1617,12 +1617,12 @@
 }
 
 .tpl-scope[data-template='champion'] .contestant-info > span {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   font-size: 11px;
 }
 
 .tpl-scope[data-template='champion'] .contestant-info .card-vote {
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-barlow), sans-serif;
   font-size: 15px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1643,13 +1643,13 @@
   background: #fbbf24;
   color: #111111;
   border: 2px solid #111111;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
   font-weight: 700;
   transform: rotate(-4deg);
 }
 
 .tpl-scope[data-template='campus'] .contestant-info p {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
 }
 
 .tpl-scope[data-template='campus'] .contestant-info h3 {
@@ -1733,7 +1733,7 @@
   background: #1b0c06;
   color: #f4b942;
   border: 1.5px solid #f4b942;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-cinzel), Georgia, serif;
   font-weight: 700;
 }
 
@@ -2776,7 +2776,7 @@
 }
 
 .trad-crest-diamond b {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-cinzel), Georgia, serif;
   font-size: 19px;
   font-weight: 800;
   color: #f9d47a;
@@ -2794,7 +2794,7 @@
 }
 
 .trad-hero-canopy h1 {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-cinzel), Georgia, serif;
   font-size: clamp(32px, 8.2vw, 66px);
   font-weight: 700;
   line-height: 1.05;
@@ -2892,7 +2892,7 @@
 }
 
 .church-crest-arch b {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-cormorant), Georgia, serif;
   font-size: 24px;
   font-weight: 700;
   color: #231d17;
@@ -2910,7 +2910,7 @@
 }
 
 .church-hero-nave h1 {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-cormorant), Georgia, serif;
   font-size: clamp(38px, 9.5vw, 82px);
   font-weight: 600;
   line-height: 0.96;
@@ -3954,7 +3954,7 @@
   width: 32px;
   height: 32px;
   border-radius: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
 }
 
 .tpl-scope[data-template='campus'] .ev-standing-row {
@@ -4683,5 +4683,19 @@
     min-height: 38px;
     height: 38px;
     font-size: 13px;
+  }
+}
+
+/* ---------- Mobile GPU Compositing Optimization ---------- */
+@media (max-width: 767px) {
+  .ev-header,
+  .ev-cd-inline,
+  .ev-stage-card,
+  .trad-courtyard-bar,
+  .tpl-scope .contestant-share-btn,
+  .tpl-scope[data-template='church'] .ev-standing-row,
+  .ev-mobile-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

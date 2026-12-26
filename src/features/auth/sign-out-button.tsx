@@ -6,6 +6,7 @@ import { LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { getFirebaseClientAuth } from '@/lib/firebase/client';
+import { clearClientSessionCache } from '@/lib/auth/client-session';
 
 export async function performSignOut(): Promise<void> {
   try {
@@ -15,6 +16,7 @@ export async function performSignOut(): Promise<void> {
   }
 
   await fetch('/api/auth/session', { method: 'DELETE' });
+  clearClientSessionCache();
 }
 
 export function SignOutButton({

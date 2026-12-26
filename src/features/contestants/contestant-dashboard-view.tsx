@@ -5,6 +5,7 @@ import { ArrowRight, Clock3, ExternalLink, TrendingUp, Trophy } from 'lucide-rea
 import { useLocale, useTranslations } from 'next-intl';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
 import { CandidateShareKit } from '@/components/public/candidate-share-kit';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatDateTime, formatNumber } from '@/lib/i18n/locale';
 import type { VoteRecordDoc } from '@/lib/services/voting';
 import styles from '@/app/(contestant)/contestant/contestant-page.module.css';
@@ -106,7 +107,12 @@ export function ContestantDashboardView({
             <div className={styles.heroAvatar} style={{ background: contestant.color }}>
               {contestant.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={contestant.photoUrl} alt={contestant.name} />
+                <img
+                  src={optimizeCloudinaryUrl(contestant.photoUrl, 'thumb')}
+                  alt={contestant.name}
+                  loading="lazy"
+                  decoding="async"
+                />
               ) : (
                 initialsOf(contestant.name)
               )}

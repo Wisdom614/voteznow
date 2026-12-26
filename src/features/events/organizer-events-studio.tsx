@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import {
   ArrowRight,
   Check,
@@ -965,7 +966,7 @@ export function OrganizerEventsStudio({
                         placeItems: 'center',
                         fontWeight: 800,
                         fontSize: 14,
-                        fontFamily: "'Playfair Display', Georgia, serif",
+                        fontFamily: 'var(--font-playfair), Georgia, serif',
                         flex: 'none',
                       }}
                     >
@@ -1189,10 +1190,12 @@ export function OrganizerEventsStudio({
                       {contestant.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={contestant.photoUrl}
+                          src={optimizeCloudinaryUrl(contestant.photoUrl, 'avatar')}
                           alt={contestant.name}
                           className={styles.avatar}
                           style={{ objectFit: 'cover' }}
+                          loading="lazy"
+                          decoding="async"
                         />
                       ) : (
                         <span className={styles.avatar} style={{ background: contestant.color }}>

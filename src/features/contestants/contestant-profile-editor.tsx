@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Save } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ContestantDocument, EventDocument, UserRole } from '@/types/domain';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
 import { ImageUploadField } from '@/components/shared/image-upload-field';
 import styles from '@/app/(contestant)/contestant/contestant-page.module.css';
@@ -124,7 +125,12 @@ export function ContestantProfileEditor({
           >
             {photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoUrl} alt={name} />
+              <img
+                src={optimizeCloudinaryUrl(photoUrl, 'card')}
+                alt={name}
+                loading="lazy"
+                decoding="async"
+              />
             ) : (
               <b>{initials}</b>
             )}

@@ -43,7 +43,7 @@
 
 .heading h1 em,
 .sectionTitle h2 em {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-playfair), Georgia, serif;
   font-weight: 600;
   color: #16233a;
 }
@@ -201,7 +201,7 @@
 }
 
 .commandBanner h2 {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-playfair), Georgia, serif;
   font-size: clamp(24px, 5vw, 30px);
   font-weight: 600;
   letter-spacing: -0.6px;

@@ -12,6 +12,7 @@ import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
 import { eventMonogram } from '@/features/event-templates/registry';
 import { ThemeDivider, ThemeTicker } from '@/features/event-templates/theme-art';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import { formatClosesAt, getPublicActiveData } from '@/lib/services/public-data';
 
@@ -92,7 +93,12 @@ export default async function EventsPage() {
                   <span className={styles.orgMark}>
                     {event.logoMode === 'image' && event.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={event.logoUrl} alt={event.organizer} />
+                      <img
+                        src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
+                        alt={event.organizer}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     ) : (
                       monogram
                     )}

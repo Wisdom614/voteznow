@@ -3,6 +3,7 @@
 import { ArrowRight, Smartphone, Trophy, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import type { PublicContestant, PublicEvent } from '@/lib/services/public-data';
 
@@ -155,7 +156,11 @@ export function HeroStageCard({
         <span className="ev-stage-crest" aria-hidden="true">
           {event.logoMode === 'image' && event.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={event.logoUrl} alt="" />
+            <img
+              src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
+              alt=""
+              decoding="async"
+            />
           ) : (
             <b>{monogram}</b>
           )}
@@ -199,7 +204,7 @@ export function HeroStageCard({
       <a href="#finalists" className="ev-lineup-strip">
         {previewAvatars.length > 0 && (
           <div className="ev-lineup-avatars" aria-hidden="true">
-            {previewAvatars.map((item) => (
+            {previewAvatars.map((item, idx) => (
               <span
                 key={item.id}
                 className="ev-lineup-avatar"
@@ -207,7 +212,13 @@ export function HeroStageCard({
               >
                 {item.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.photoUrl} alt="" />
+                  <img
+                    src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
+                    alt=""
+                    fetchPriority={idx === 0 ? 'high' : undefined}
+                    loading={idx === 0 ? undefined : 'lazy'}
+                    decoding="async"
+                  />
                 ) : (
                   initialsOf(item.name)
                 )}

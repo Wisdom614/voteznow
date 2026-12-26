@@ -1,11 +1,26 @@
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
 import { requirePageRole } from '@/lib/auth/session';
+import {
+  ORGANIZER_CLIENT_NAMESPACES,
+  pickMessageNamespaces,
+  type AppMessages,
+} from '@/i18n/messages';
 import { getActiveCompetition, listEvents } from '@/lib/services/competitions';
 import { OrganizerShell } from '@/components/organizer/organizer-shell';
 
 export const dynamic = 'force-dynamic';
 
 export default async function OrganizerLayout({ children }: { children: React.ReactNode }) {
-  const session = await requirePageRole(['organizer', 'super_admin'], '/organizer/dashboard');
+  const [session, locale, messages] = await Promise.all([
+    requirePageRole(['organizer', 'super_admin'], '/organizer/dashboard'),
+    getLocale(),
+    getMessages(),
+  ]);
+  const clientMessages = pickMessageNamespaces(
+    messages as AppMessages,
+    ORGANIZER_CLIENT_NAMESPACES,
+  );
 
   let currentEventTitle: string | null = null;
   let currentEventLive = false;
@@ -29,12 +44,14 @@ export default async function OrganizerLayout({ children }: { children: React.Re
   }
 
   return (
-    <OrganizerShell
-      user={session}
-      currentEventTitle={currentEventTitle}
-      currentEventLive={currentEventLive}
-    >
-      {children}
-    </OrganizerShell>
+    <NextIntlClientProvider locale={locale} messages={clientMessages}>
+      <OrganizerShell
+        user={session}
+        currentEventTitle={currentEventTitle}
+        currentEventLive={currentEventLive}
+      >
+        {children}
+      </OrganizerShell>
+    </NextIntlClientProvider>
   );
 }

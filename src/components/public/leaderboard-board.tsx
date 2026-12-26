@@ -5,6 +5,7 @@ import { ArrowRight, EyeOff, Search, Smartphone, Trophy, Users } from 'lucide-re
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { ThemeHeroArt } from '@/features/event-templates/theme-art';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import type { PublicContestant, PublicEvent } from '@/lib/services/public-data';
 import styles from './leaderboard-board.module.css';
@@ -179,9 +180,11 @@ export function LeaderboardBoard({
                       {item.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={item.photoUrl}
+                          src={optimizeCloudinaryUrl(item.photoUrl, 'card')}
                           alt={item.name}
                           className={styles.podiumAvatarImg}
+                          loading="lazy"
+                          decoding="async"
                         />
                       ) : (
                         initialsOf(item.name)
@@ -329,9 +332,11 @@ export function LeaderboardBoard({
                     {item.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={item.photoUrl}
+                        src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
                         alt={item.name}
                         className={styles.rowAvatarImg}
+                        loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       initialsOf(item.name)

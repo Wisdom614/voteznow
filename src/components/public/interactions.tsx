@@ -19,6 +19,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import voteStyles from '@/components/public/vote-checkout.module.css';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import {
   carrierLabel,
@@ -366,7 +367,11 @@ export function VoteCheckout({
       <div className={voteStyles.recipientAvatar} style={{ background: contestantColor }}>
         {contestantPhotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={contestantPhotoUrl} alt={contestantName} />
+          <img
+            src={optimizeCloudinaryUrl(contestantPhotoUrl, 'avatar')}
+            alt={contestantName}
+            decoding="async"
+          />
         ) : (
           initialsOf(contestantName)
         )}

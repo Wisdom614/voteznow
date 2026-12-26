@@ -1,3 +1,5 @@
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type {
   EventDefaultLanguage,
   EventHeroVisualMode,
@@ -11,6 +13,7 @@ import {
   getEventBySlug,
   listEventContestants,
 } from '@/lib/services/competitions';
+import { PUBLIC_COMPETITION_TAG } from '@/lib/services/public-cache';
 
 export interface PublicEvent {
   id: string;
@@ -114,50 +117,84 @@ function mapLiveEventAndContestants(
   };
 }
 
-export async function getPublicActiveData(): Promise<{
-  event: PublicEvent | null;
-  contestants: PublicContestant[];
-}> {
-  try {
+const loadActiveDataCached = unstable_cache(
+  async (): Promise<{
+    event: PublicEvent | null;
+    contestants: PublicContestant[];
+  }> => {
     const { event } = await getActiveCompetition();
     if (!event) return { event: null, contestants: [] };
     const contestants = await listEventContestants(event.id);
     return mapLiveEventAndContestants(event, contestants);
-  } catch (error) {
-    console.error('Unable to load active competition from Firestore:', error);
-    return { event: null, contestants: [] };
-  }
-}
+  },
+  ['public-active-data'],
+  { revalidate: 30, tags: [PUBLIC_COMPETITION_TAG] },
+);
 
-export async function getPublicEventBySlug(slug: string): Promise<{
-  event: PublicEvent | null;
-  contestants: PublicContestant[];
-}> {
-  try {
+const loadEventBySlugCached = unstable_cache(
+  async (
+    slug: string,
+  ): Promise<{
+    event: PublicEvent | null;
+    contestants: PublicContestant[];
+  }> => {
     const liveEvent = await getEventBySlug(slug);
     if (!liveEvent || !liveEvent.published) {
       return { event: null, contestants: [] };
     }
     const contestants = await listEventContestants(liveEvent.id);
     return mapLiveEventAndContestants(liveEvent, contestants);
-  } catch (error) {
-    console.error('Unable to fetch event by slug:', error);
-    return { event: null, contestants: [] };
-  }
-}
+  },
+  ['public-event-by-slug'],
+  { revalidate: 30, tags: [PUBLIC_COMPETITION_TAG] },
+);
 
-export async function getPublicContestantById(contestantId: string): Promise<{
-  event: PublicEvent | null;
-  contestant: PublicContestant | null;
-}> {
-  const active = await getPublicActiveData();
-  if (!active.event) return { event: null, contestant: null };
-  const match = active.contestants.find((item) => item.id === contestantId) ?? null;
-  return {
-    event: active.event,
-    contestant: match,
-  };
-}
+export const getPublicActiveData = cache(
+  async (): Promise<{
+    event: PublicEvent | null;
+    contestants: PublicContestant[];
+  }> => {
+    try {
+      return await loadActiveDataCached();
+    } catch (error) {
+      console.error('Unable to load active competition from Firestore:', error);
+      return { event: null, contestants: [] };
+    }
+  },
+);
+
+export const getPublicEventBySlug = cache(
+  async (
+    slug: string,
+  ): Promise<{
+    event: PublicEvent | null;
+    contestants: PublicContestant[];
+  }> => {
+    try {
+      return await loadEventBySlugCached(slug);
+    } catch (error) {
+      console.error('Unable to fetch event by slug:', error);
+      return { event: null, contestants: [] };
+    }
+  },
+);
+
+export const getPublicContestantById = cache(
+  async (
+    contestantId: string,
+  ): Promise<{
+    event: PublicEvent | null;
+    contestant: PublicContestant | null;
+  }> => {
+    const active = await getPublicActiveData();
+    if (!active.event) return { event: null, contestant: null };
+    const match = active.contestants.find((item) => item.id === contestantId) ?? null;
+    return {
+      event: active.event,
+      contestant: match,
+    };
+  },
+);
 
 export function formatClosesAt(iso: string | null, locale = 'en'): string {
   return formatShortDate(iso, locale);

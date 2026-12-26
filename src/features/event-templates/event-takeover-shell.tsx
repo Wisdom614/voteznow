@@ -16,7 +16,9 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { PublicEvent } from '@/lib/services/public-data';
 import type { UserRole } from '@/types/domain';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
+import { getClientSessionUser, peekClientSessionUser } from '@/lib/auth/client-session';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
 import { eventMonogram } from './registry';
@@ -45,7 +47,12 @@ function EventLogoMark({ event }: { event: PublicEvent }) {
     return (
       <span className="ev-brand-mark">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={event.logoUrl} alt={event.title} className="ev-brand-mark-img" />
+        <img
+          src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
+          alt={event.title}
+          className="ev-brand-mark-img"
+          decoding="async"
+        />
       </span>
     );
   }
@@ -68,7 +75,7 @@ export function EventTakeoverLayout({
   const tTpl = useTranslations(`templates.${event.template}`);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [user, setUser] = useState<SessionSummary | null>(null);
+  const [user, setUser] = useState<SessionSummary | null>(() => peekClientSessionUser() ?? null);
   const accountRef = useRef<HTMLDivElement>(null);
   const termPlural = tTpl('contestantPlural');
   const hasRules = event.rules.length > 0;
@@ -76,14 +83,9 @@ export function EventTakeoverLayout({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/auth/session')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { user?: SessionSummary | null } | null) => {
-        if (active && data?.user) setUser(data.user);
-      })
-      .catch(() => {
-        // Ignore network errors for public navigation.
-      });
+    getClientSessionUser().then((sessionUser) => {
+      if (active) setUser(sessionUser);
+    });
     return () => {
       active = false;
     };

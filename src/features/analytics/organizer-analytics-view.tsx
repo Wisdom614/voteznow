@@ -5,6 +5,7 @@ import { ArrowRight, CircleDollarSign, Sparkles, TrendingUp } from 'lucide-react
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
 import type { EventAnalyticsBundle } from '@/lib/services/voting';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
@@ -195,10 +196,12 @@ export function OrganizerAnalyticsView({
                 {contestant.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={contestant.photoUrl}
+                    src={optimizeCloudinaryUrl(contestant.photoUrl, 'avatar')}
                     alt={contestant.name}
                     className={styles.avatar}
                     style={{ objectFit: 'cover' }}
+                    loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <span className={styles.avatar} style={{ background: contestant.color }}>

@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { UserRole } from '@/types/domain';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
+import { getClientSessionUser, peekClientSessionUser } from '@/lib/auth/client-session';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
 
@@ -48,19 +49,14 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
   const tCommon = useTranslations('common');
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [user, setUser] = useState<NavbarUser | null>(null);
+  const [user, setUser] = useState<NavbarUser | null>(() => peekClientSessionUser() ?? null);
   const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/auth/session')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { user?: NavbarUser | null } | null) => {
-        if (active && data?.user) setUser(data.user);
-      })
-      .catch(() => {
-        // Ignore network errors and show default signed-out navbar.
-      });
+    getClientSessionUser().then((sessionUser) => {
+      if (active) setUser(sessionUser);
+    });
     return () => {
       active = false;
     };

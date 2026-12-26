@@ -1,4 +1,11 @@
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
 import { requirePageRole } from '@/lib/auth/session';
+import {
+  CONTESTANT_CLIENT_NAMESPACES,
+  pickMessageNamespaces,
+  type AppMessages,
+} from '@/i18n/messages';
 import {
   findContestantForUser,
   getActiveCompetition,
@@ -9,7 +16,15 @@ import { ContestantShell } from '@/components/contestant/contestant-shell';
 export const dynamic = 'force-dynamic';
 
 export default async function ContestantLayout({ children }: { children: React.ReactNode }) {
-  const session = await requirePageRole(['contestant', 'super_admin'], '/contestant/dashboard');
+  const [session, locale, messages] = await Promise.all([
+    requirePageRole(['contestant', 'super_admin'], '/contestant/dashboard'),
+    getLocale(),
+    getMessages(),
+  ]);
+  const clientMessages = pickMessageNamespaces(
+    messages as AppMessages,
+    CONTESTANT_CLIENT_NAMESPACES,
+  );
 
   let activeEventTitle: string | null = null;
   let contestantNumber: string | null = null;
@@ -36,13 +51,15 @@ export default async function ContestantLayout({ children }: { children: React.R
   }
 
   return (
-    <ContestantShell
-      user={session}
-      activeEventTitle={activeEventTitle}
-      contestantNumber={contestantNumber}
-      publicProfileHref={publicProfileHref}
-    >
-      {children}
-    </ContestantShell>
+    <NextIntlClientProvider locale={locale} messages={clientMessages}>
+      <ContestantShell
+        user={session}
+        activeEventTitle={activeEventTitle}
+        contestantNumber={contestantNumber}
+        publicProfileHref={publicProfileHref}
+      >
+        {children}
+      </ContestantShell>
+    </NextIntlClientProvider>
   );
 }

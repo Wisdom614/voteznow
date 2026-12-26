@@ -27,7 +27,7 @@
 .heading h1 em,
 .sectionTitle h2 em,
 .cardHeader h2 em {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-playfair), Georgia, serif;
   font-weight: 600;
   color: #0e8a73;
 }

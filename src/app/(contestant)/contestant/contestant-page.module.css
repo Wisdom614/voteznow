@@ -24,7 +24,7 @@
 
 .heading h1 em,
 .cardHeader h2 em {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-playfair), Georgia, serif;
   font-weight: 600;
   color: #0e8a73;
 }
@@ -460,7 +460,7 @@
 }
 
 .previewTagline {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-playfair), Georgia, serif;
   font-style: italic;
   font-size: 15px;
   color: #0e8a73;

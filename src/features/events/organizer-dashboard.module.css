@@ -24,7 +24,7 @@
 }
 
 .header h1 em {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-playfair), Georgia, serif;
   font-style: italic;
   font-weight: 600;
   color: #0e8a73;
@@ -549,7 +549,7 @@
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono), monospace;
   font-size: 11.5px;
   color: #182230;
   white-space: nowrap;

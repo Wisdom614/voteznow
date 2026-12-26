@@ -1,8 +1,14 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { z } from 'zod';
 import type { SessionUser } from '@/lib/auth/session';
 import { PLATFORM_COMMISSION_RATE } from '@/lib/constants/voting-packages';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import {
+  PLATFORM_SETTINGS_TAG,
+  revalidatePlatformSettingsCache,
+} from '@/lib/services/public-cache';
 import type { platformSettingsSchema } from '@/validations/schemas';
 
 export interface PlatformSettingsDoc {
@@ -24,32 +30,40 @@ function toIso(value: unknown): string | null {
   return null;
 }
 
-export async function getPlatformSettings(): Promise<PlatformSettingsDoc> {
-  const snap = await getFirebaseAdminFirestore().doc(PLATFORM_SETTINGS_PATH).get();
-  if (!snap.exists) {
+const loadPlatformSettingsCached = unstable_cache(
+  async (): Promise<PlatformSettingsDoc> => {
+    const snap = await getFirebaseAdminFirestore().doc(PLATFORM_SETTINGS_PATH).get();
+    if (!snap.exists) {
+      return {
+        commissionRatePercent: Math.round(PLATFORM_COMMISSION_RATE * 100),
+        votingPaused: false,
+        maintenanceMessage: null,
+        updatedAt: null,
+        updatedBy: null,
+      };
+    }
+
+    const data = snap.data() as Record<string, unknown>;
+    const rawRate = Number(data.commissionRatePercent);
+    const commissionRatePercent = Number.isFinite(rawRate)
+      ? Math.min(50, Math.max(0, rawRate))
+      : Math.round(PLATFORM_COMMISSION_RATE * 100);
+
     return {
-      commissionRatePercent: Math.round(PLATFORM_COMMISSION_RATE * 100),
-      votingPaused: false,
-      maintenanceMessage: null,
-      updatedAt: null,
-      updatedBy: null,
+      commissionRatePercent,
+      votingPaused: Boolean(data.votingPaused),
+      maintenanceMessage: (data.maintenanceMessage as string | null) ?? null,
+      updatedAt: toIso(data.updatedAt),
+      updatedBy: (data.updatedBy as string | null) ?? null,
     };
-  }
+  },
+  ['platform-settings'],
+  { revalidate: 60, tags: [PLATFORM_SETTINGS_TAG] },
+);
 
-  const data = snap.data() as Record<string, unknown>;
-  const rawRate = Number(data.commissionRatePercent);
-  const commissionRatePercent = Number.isFinite(rawRate)
-    ? Math.min(50, Math.max(0, rawRate))
-    : Math.round(PLATFORM_COMMISSION_RATE * 100);
-
-  return {
-    commissionRatePercent,
-    votingPaused: Boolean(data.votingPaused),
-    maintenanceMessage: (data.maintenanceMessage as string | null) ?? null,
-    updatedAt: toIso(data.updatedAt),
-    updatedBy: (data.updatedBy as string | null) ?? null,
-  };
-}
+export const getPlatformSettings = cache(async (): Promise<PlatformSettingsDoc> => {
+  return loadPlatformSettingsCached();
+});
 
 export async function updatePlatformSettings(
   input: z.infer<typeof platformSettingsSchema>,
@@ -89,6 +103,8 @@ export async function updatePlatformSettings(
       createdAt: FieldValue.serverTimestamp(),
     });
   });
+
+  revalidatePlatformSettingsCache();
 
   return {
     commissionRatePercent: input.commissionRatePercent,

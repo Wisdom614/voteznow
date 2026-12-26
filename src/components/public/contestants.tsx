@@ -5,6 +5,7 @@ import { ArrowRight, Check, Search, Share2, Trophy, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
 import type { PublicContestant } from '@/lib/services/public-data';
 
@@ -89,9 +90,11 @@ export function ContestantCard({
           {contestant.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={contestant.photoUrl}
+              src={optimizeCloudinaryUrl(contestant.photoUrl, 'card')}
               alt={contestant.name}
               className="contestant-photo-img"
+              loading="lazy"
+              decoding="async"
             />
           ) : (
             <div className="contestant-monogram" aria-hidden="true">

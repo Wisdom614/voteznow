@@ -8,6 +8,7 @@ import type {
 import type { SessionUser } from '@/lib/auth/session';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
 import type {
   createContestantSchema,
   createEventSchema,
@@ -188,7 +189,7 @@ export async function updateEventDetails(
   const eventRef = db.collection('events').doc(eventId);
   const auditRef = db.collection('auditLogs').doc();
 
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction) => {
     const snap = await transaction.get(eventRef);
     if (!snap.exists) {
       throw new Error('EVENT_NOT_FOUND');
@@ -228,6 +229,9 @@ export async function updateEventDetails(
       updatedAt: new Date().toISOString(),
     });
   });
+
+  revalidatePublicCompetitionCache();
+  return result;
 }
 
 /**
@@ -243,7 +247,7 @@ export async function activateCompetition(
   const competitionRef = db.collection('competitions').doc(eventId);
   const auditRef = db.collection('auditLogs').doc();
 
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction) => {
     const [pointerSnap, eventSnap] = await Promise.all([
       transaction.get(pointerRef),
       transaction.get(eventRef),
@@ -310,6 +314,9 @@ export async function activateCompetition(
       updatedAt: new Date().toISOString(),
     });
   });
+
+  revalidatePublicCompetitionCache();
+  return result;
 }
 
 export async function closeCompetition(
@@ -322,7 +329,7 @@ export async function closeCompetition(
   const competitionRef = db.collection('competitions').doc(eventId);
   const auditRef = db.collection('auditLogs').doc();
 
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction) => {
     const [pointerSnap, eventSnap] = await Promise.all([
       transaction.get(pointerRef),
       transaction.get(eventRef),
@@ -384,6 +391,9 @@ export async function closeCompetition(
       updatedAt: new Date().toISOString(),
     });
   });
+
+  revalidatePublicCompetitionCache();
+  return result;
 }
 
 export async function listEventContestants(eventId: string): Promise<ContestantDocument[]> {
@@ -408,7 +418,7 @@ export async function addEventContestant(
   const contestantRef = eventRef.collection('contestants').doc();
   const auditRef = db.collection('auditLogs').doc();
 
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction) => {
     const eventSnap = await transaction.get(eventRef);
     if (!eventSnap.exists) {
       throw new Error('EVENT_NOT_FOUND');
@@ -459,6 +469,9 @@ export async function addEventContestant(
     const nowIso = new Date().toISOString();
     return { id: contestantRef.id, ...contestant, createdAt: nowIso, updatedAt: nowIso };
   });
+
+  revalidatePublicCompetitionCache();
+  return result;
 }
 
 const CONTESTANT_SELF_FIELDS = new Set([
@@ -481,7 +494,7 @@ export async function updateContestantDetails(
   const contestantRef = eventRef.collection('contestants').doc(contestantId);
   const auditRef = db.collection('auditLogs').doc();
 
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction) => {
     const [eventSnap, contestantSnap] = await Promise.all([
       transaction.get(eventRef),
       transaction.get(contestantRef),
@@ -532,6 +545,9 @@ export async function updateContestantDetails(
       updatedAt: new Date().toISOString(),
     });
   });
+
+  revalidatePublicCompetitionCache();
+  return result;
 }
 
 export async function deleteContestant(
@@ -544,7 +560,7 @@ export async function deleteContestant(
   const contestantRef = eventRef.collection('contestants').doc(contestantId);
   const auditRef = db.collection('auditLogs').doc();
 
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction) => {
     const [eventSnap, contestantSnap] = await Promise.all([
       transaction.get(eventRef),
       transaction.get(contestantRef),
@@ -584,6 +600,9 @@ export async function deleteContestant(
 
     return { deletedId: contestantId };
   });
+
+  revalidatePublicCompetitionCache();
+  return result;
 }
 
 export async function findContestantForUser(

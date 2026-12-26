@@ -7,6 +7,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { getFirebaseClientAuth } from '@/lib/firebase/client';
+import { clearClientSessionCache } from '@/lib/auth/client-session';
 import { sanitizeNextPath } from '@/lib/auth/authorization';
 
 export function SignInForm() {
@@ -82,6 +83,7 @@ export function SignInForm() {
         return;
       }
 
+      clearClientSessionCache();
       const nextPath = sanitizeNextPath(searchParams.get('next'));
       router.push(nextPath ?? payload.redirectTo ?? '/events');
       router.refresh();

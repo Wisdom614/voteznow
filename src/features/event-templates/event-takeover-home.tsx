@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ContestantDirectory } from '@/components/public/contestants';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber, type AppLocale } from '@/lib/i18n/locale';
 import {
   daysUntilClose,
@@ -72,7 +73,11 @@ export async function EventTakeoverHome({
             <div className="trad-crest-diamond" aria-hidden="true">
               {event.logoMode === 'image' && event.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={event.logoUrl} alt="" />
+                <img
+                  src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
+                  alt=""
+                  decoding="async"
+                />
               ) : (
                 <b>{monogram}</b>
               )}
@@ -121,7 +126,12 @@ export async function EventTakeoverHome({
                       >
                         {item.photoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={item.photoUrl} alt="" />
+                          <img
+                            src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           item.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')
                         )}
@@ -152,7 +162,11 @@ export async function EventTakeoverHome({
             <div className="church-crest-arch" aria-hidden="true">
               {event.logoMode === 'image' && event.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={event.logoUrl} alt="" />
+                <img
+                  src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
+                  alt=""
+                  decoding="async"
+                />
               ) : (
                 <svg viewBox="0 0 28 36" width="22" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                   <line x1="14" y1="3" x2="14" y2="33" />
@@ -204,7 +218,12 @@ export async function EventTakeoverHome({
                       >
                         {item.photoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={item.photoUrl} alt="" />
+                          <img
+                            src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           item.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')
                         )}
@@ -285,7 +304,12 @@ export async function EventTakeoverHome({
               {visualMode === 'poster' && event.coverImageUrl ? (
                 <div className="ev-poster-optin">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={event.coverImageUrl} alt={event.title} />
+                  <img
+                    src={optimizeCloudinaryUrl(event.coverImageUrl, 'hero')}
+                    alt={event.title}
+                    fetchPriority="high"
+                    decoding="async"
+                  />
                 </div>
               ) : (
                 <HeroStageCard
@@ -430,7 +454,13 @@ export async function EventTakeoverHome({
                   <div className="mini-avatar" style={{ background: item.color }}>
                     {item.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.photoUrl} alt={item.name} className="mini-avatar-img" />
+                      <img
+                        src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
+                        alt={item.name}
+                        className="mini-avatar-img"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     ) : (
                       item.name
                         .split(' ')

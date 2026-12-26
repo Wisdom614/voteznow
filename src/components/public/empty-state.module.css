@@ -64,7 +64,7 @@
 .sectionTitle em,
 .closingTitle em,
 .emptyHeading em {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-playfair), Georgia, serif;
   font-style: italic;
   font-weight: 600;
   color: #0e8a73;

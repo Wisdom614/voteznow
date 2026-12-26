@@ -11,6 +11,7 @@ import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
 import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
 import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
 import { getPublicEventBySlug } from '@/lib/services/public-data';
 
@@ -142,9 +143,11 @@ export default async function ContestantPage({
                 {contestant.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={contestant.photoUrl}
+                    src={optimizeCloudinaryUrl(contestant.photoUrl, 'profile')}
                     alt={contestant.name}
                     className={styles.portraitImg}
+                    fetchPriority="high"
+                    decoding="async"
                   />
                 ) : (
                   <span className={styles.portraitMonogram}>{initials}</span>

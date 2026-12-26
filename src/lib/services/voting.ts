@@ -20,6 +20,7 @@ import {
   isSandboxVotingAllowed,
 } from '@/lib/fapshi/client';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
 import type { initializeVoteSchema } from '@/validations/schemas';
 
 export type PaymentMethod = 'mtn' | 'orange';
@@ -475,7 +476,7 @@ export async function fulfillVoteTransaction(
   const db = getFirebaseAdminFirestore();
   const txRef = db.collection('paymentTransactions').doc(transactionId);
 
-  return db.runTransaction(async (trx) => {
+  const result = await db.runTransaction(async (trx) => {
     const txSnap = await trx.get(txRef);
     if (!txSnap.exists) throw new Error('TRANSACTION_NOT_FOUND');
 
@@ -610,7 +611,7 @@ export async function fulfillVoteTransaction(
       transaction: {
         ...(txData as Omit<PaymentTransactionDoc, 'id'>),
         id: txSnap.id,
-        status: 'fulfilled',
+        status: 'fulfilled' as const,
         externalRef: resolvedExternalRef,
         createdAt: toIso(txData.createdAt),
         fulfilledAt: new Date().toISOString(),
@@ -618,6 +619,11 @@ export async function fulfillVoteTransaction(
       newContestantVotes: currentContestantVotes + votes,
     };
   });
+
+  if (!result.alreadyFulfilled) {
+    revalidatePublicCompetitionCache();
+  }
+  return result;
 }
 
 export async function listEventVotes(

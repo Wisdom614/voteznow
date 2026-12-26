@@ -9,6 +9,7 @@ import type {
   EventHeroVisualMode,
   EventTemplateKey,
 } from '@/types/domain';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatNumber } from '@/lib/i18n/locale';
 import { EVENT_TEMPLATE_LIST, eventMonogram } from './registry';
@@ -279,7 +280,12 @@ export function TemplatePreviewStudio({
                 {effectivePreviewMode === 'poster' && event.coverImageUrl && (
                   <div className="tpl-preview-poster" aria-hidden="true">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={event.coverImageUrl} alt="" />
+                    <img
+                      src={optimizeCloudinaryUrl(event.coverImageUrl, 'hero')}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                 )}
               </div>
@@ -301,7 +307,13 @@ export function TemplatePreviewStudio({
                 <span>#{previewNumber}</span>
                 {previewPhoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={previewPhoto} alt={previewName} className="contestant-photo-img" />
+                  <img
+                    src={optimizeCloudinaryUrl(previewPhoto, 'card')}
+                    alt={previewName}
+                    className="contestant-photo-img"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   <div>
                     {previewName
