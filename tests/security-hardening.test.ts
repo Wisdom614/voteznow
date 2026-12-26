@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GET as getHealth } from '@/app/api/health/route';
 import { sanitizeNextPath } from '@/lib/auth/authorization';
 import { CLOUDINARY_ALLOWED_FORMATS, createSignedUploadParams } from '@/lib/cloudinary/client';
 import { csvCell } from '@/lib/security/csv';
@@ -130,5 +131,32 @@ describe('Cloudinary signed upload hardening', () => {
       .update(`${expectedSerialized}demo-secret`)
       .digest('hex');
     expect(params.signature).toBe(expectedSig);
+  });
+});
+
+describe('readiness health check (/api/health)', () => {
+  it('returns no-store 200 with strictly boolean configuration checks', async () => {
+    const res = await getHealth();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const body = (await res.json()) as {
+      status: string;
+      timestamp: string;
+      checks: Record<string, unknown>;
+    };
+    expect(body.status).toBe('ok');
+    expect(typeof body.timestamp).toBe('string');
+    expect(Object.keys(body.checks)).toEqual([
+      'firebaseClient',
+      'firebaseAdmin',
+      'appCheck',
+      'cloudinary',
+      'fapshiPayments',
+      'fapshiPayouts',
+      'fapshiWebhookSecret',
+    ]);
+    for (const val of Object.values(body.checks)) {
+      expect(typeof val).toBe('boolean');
+    }
   });
 });

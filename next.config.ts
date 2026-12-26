@@ -11,12 +11,12 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "form-action 'self' https://checkout.fapshi.com",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://*.googleusercontent.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://*.googleusercontent.com https://www.gstatic.com",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://apis.google.com https://*.firebaseapp.com`,
-  "connect-src 'self' https://api.cloudinary.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com",
-  "frame-src 'self' https://*.firebaseapp.com https://checkout.fapshi.com",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://apis.google.com https://*.firebaseapp.com https://www.google.com https://www.gstatic.com`,
+  "connect-src 'self' https://api.cloudinary.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://www.google.com https://www.gstatic.com https://content-firebaseappcheck.googleapis.com",
+  "frame-src 'self' https://*.firebaseapp.com https://checkout.fapshi.com https://www.google.com https://recaptcha.google.com",
 ].join('; ');
 
 const securityHeaders = [

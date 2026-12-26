@@ -241,10 +241,18 @@ export function VoteCheckout({
     }
   }, [checkTransactionStatus]);
 
-  // Poll live Fapshi transaction status safely (11s interval < 6 req/min limit).
+  // Poll live Fapshi transaction status safely (11s interval, paused when hidden, capped ~6.5 min).
   useEffect(() => {
     if (state !== 'review' || !initialized || initialized.mode !== 'fapshi') return;
+    let ticks = 0;
+    const MAX_AUTO_POLL_TICKS = 36;
     const id = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      ticks += 1;
+      if (ticks > MAX_AUTO_POLL_TICKS) {
+        window.clearInterval(id);
+        return;
+      }
       void checkTransactionStatus(initialized.transactionId, false);
     }, 11_000);
     return () => window.clearInterval(id);

@@ -1,4 +1,10 @@
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  ReCaptchaV3Provider,
+  type AppCheck,
+} from 'firebase/app-check';
 import { Auth, getAuth } from 'firebase/auth';
 import { Analytics, getAnalytics, isSupported } from 'firebase/analytics';
 import { Firestore, getFirestore } from 'firebase/firestore';
@@ -37,11 +43,51 @@ function readFirebaseConfig() {
 }
 
 let cachedApp: FirebaseApp | undefined;
+let cachedAppCheck: AppCheck | null | undefined;
 
 export function getFirebaseClientApp(): FirebaseApp {
   if (cachedApp) return cachedApp;
   cachedApp = getApps().length ? getApp() : initializeApp(readFirebaseConfig());
   return cachedApp;
+}
+
+/**
+ * Initializes Firebase App Check when NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY is configured.
+ * Safe no-op until enabled so local dev and unconfigured deployments keep working smoothly.
+ */
+export function initFirebaseAppCheck(): AppCheck | null {
+  if (typeof window === 'undefined') return null;
+  if (cachedAppCheck !== undefined) return cachedAppCheck;
+
+  const siteKey = process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY?.trim();
+  if (!siteKey) {
+    cachedAppCheck = null;
+    return null;
+  }
+
+  const providerKind = process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_PROVIDER?.trim().toLowerCase();
+  const debugToken = process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_DEBUG_TOKEN?.trim();
+
+  if (process.env.NODE_ENV !== 'production' && debugToken) {
+    (globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      debugToken === 'true' ? true : debugToken;
+  }
+
+  try {
+    const provider =
+      providerKind === 'v3'
+        ? new ReCaptchaV3Provider(siteKey)
+        : new ReCaptchaEnterpriseProvider(siteKey);
+    cachedAppCheck = initializeAppCheck(getFirebaseClientApp(), {
+      provider,
+      isTokenAutoRefreshEnabled: true,
+    });
+    return cachedAppCheck;
+  } catch (error) {
+    console.warn('Firebase App Check init skipped:', error);
+    cachedAppCheck = null;
+    return null;
+  }
 }
 
 export function getFirebaseClientAuth(): Auth {

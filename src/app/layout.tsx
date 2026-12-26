@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { FirebaseAppCheckBootstrap } from '@/components/shared/firebase-app-check';
 import { RuntimeRecovery } from '@/components/shared/runtime-recovery';
 import {
   PUBLIC_CLIENT_NAMESPACES,
@@ -44,6 +45,7 @@ export default async function RootLayout({
     <html lang={locale} className={fontVariablesClass} translate="no" suppressHydrationWarning>
       <body>
         <NextIntlClientProvider locale={locale} messages={clientMessages}>
+          <FirebaseAppCheckBootstrap />
           <RuntimeRecovery />
           {children}
         </NextIntlClientProvider>
