@@ -44,7 +44,11 @@ export function FAQ() {
     <div className="faq-list">
       {FAQ_KEYS.map((num, i) => (
         <div className="faq-item" key={num}>
-          <button onClick={() => setOpen(open === i ? -1 : i)} type="button">
+          <button
+            onClick={() => setOpen(open === i ? -1 : i)}
+            type="button"
+            aria-expanded={open === i}
+          >
             {tFaq(`q${num}`)}
             <ChevronDown className={open === i ? 'rotate' : ''} />
           </button>

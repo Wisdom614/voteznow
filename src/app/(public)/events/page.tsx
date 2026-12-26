@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, Eye, EyeOff, Smartphone, Trophy
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { ContestantDirectory } from '@/components/public/contestants';
+import { OfficialWinnersShowcase } from '@/components/public/official-winners-showcase';
 import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
 import { EventHero, EventStats, TrustStrip } from '@/components/public/page-parts';
 import styles from '@/components/public/event-subpages.module.css';
@@ -15,6 +16,7 @@ import { ThemeDivider, ThemeTicker } from '@/features/event-templates/theme-art'
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import { formatClosesAt, getPublicActiveData } from '@/lib/services/public-data';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +51,9 @@ export default async function EventsPage() {
   ]);
   const termPlural = tTpl('contestantPlural');
   const monogram = eventMonogram(event.title, event.logoLetters);
+  const phase = getEventVotingPhase(event);
+  const votingOpen = phase === 'open';
+  const winnerIds = phase === 'announced' ? event.announcedWinnerIds : undefined;
 
   return (
     <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
@@ -69,6 +74,10 @@ export default async function EventsPage() {
             ]}
           />
           <EventStats event={event} locale={eventLocale} />
+
+          {phase === 'announced' && (
+            <OfficialWinnersShowcase event={event} contestants={contestants} />
+          )}
 
           <section className={styles.section} id="details">
             <div className={`site-wrap ${styles.overviewGrid}`}>
@@ -160,6 +169,8 @@ export default async function EventsPage() {
                   contestants={contestants}
                   eventSlug={event.slug}
                   resultsVisible={event.resultsVisible}
+                  votingOpen={votingOpen}
+                  winnerIds={winnerIds}
                 />
               )}
             </div>

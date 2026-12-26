@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatDateTime } from '@/lib/i18n/locale';
@@ -75,6 +75,20 @@ export function OrganizerApplicationsQueue({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedApply, setCopiedApply] = useState(false);
   const [zoomPhoto, setZoomPhoto] = useState<{ url: string; name: string } | null>(null);
+
+  useEffect(() => {
+    if (!zoomPhoto) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setZoomPhoto(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [zoomPhoto]);
   const [banner, setBanner] = useState<{
     kind: 'ok' | 'err';
     text: string;
@@ -254,6 +268,7 @@ export function OrganizerApplicationsQueue({
               target="_blank"
               rel="noopener noreferrer"
               className={styles.secondaryBtn}
+              aria-label={t('openApplyPage')}
             >
               <ExternalLink size={14} />
             </a>
@@ -530,6 +545,7 @@ export function OrganizerApplicationsQueue({
           className={styles.photoModalBackdrop}
           role="dialog"
           aria-modal="true"
+          aria-label={zoomPhoto.name}
           onClick={() => setZoomPhoto(null)}
         >
           <div className={styles.photoModal} onClick={(e) => e.stopPropagation()}>

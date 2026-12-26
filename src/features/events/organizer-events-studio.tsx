@@ -193,6 +193,7 @@ export function OrganizerEventsStudio({
   const [showContestantForm, setShowContestantForm] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Field-level error maps
   const [draftErrors, setDraftErrors] = useState<FieldErrors>({});
@@ -880,13 +881,7 @@ export function OrganizerEventsStudio({
       });
       return;
     }
-    const displayNum = formatContestantNumber(c.number, locale);
-    const promptText =
-      locale === 'fr'
-        ? `Retirer ${c.name} (${displayNum}) de ${selectedEvent.title} ?`
-        : `Remove ${c.name} (${displayNum}) from ${selectedEvent.title}?`;
-    if (!window.confirm(promptText)) return;
-
+    setConfirmDeleteId(null);
     setFeedback(null);
     setSaving(true);
     try {
@@ -2313,8 +2308,13 @@ export function OrganizerEventsStudio({
                         <button
                           type="button"
                           className={styles.dangerBtn}
+                          aria-label={t('deleteContestantAria', { name: contestant.name })}
                           disabled={saving || (contestant.votes ?? 0) > 0}
-                          onClick={() => handleDeleteContestant(contestant)}
+                          onClick={() =>
+                            setConfirmDeleteId((prev) =>
+                              prev === contestant.id ? null : contestant.id,
+                            )
+                          }
                         >
                           <Trash2 size={13} />
                         </button>
@@ -2328,6 +2328,47 @@ export function OrganizerEventsStudio({
                         )}
                       </div>
                     </div>
+
+                    {confirmDeleteId === contestant.id && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          padding: '10px 14px',
+                          borderRadius: 10,
+                          background: '#fef2f2',
+                          border: '1px solid #fecaca',
+                        }}
+                      >
+                        <span style={{ fontSize: 13, fontWeight: 600, color: '#991b1b' }}>
+                          {t('confirmRemovePrompt', {
+                            name: contestant.name,
+                            number: formatContestantNumber(contestant.number, locale),
+                            event: selectedEvent.title,
+                          })}
+                        </span>
+                        <div style={{ display: 'inline-flex', gap: 8 }}>
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            {tCommon('cancel')}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.dangerBtn}
+                            disabled={saving}
+                            onClick={() => void handleDeleteContestant(contestant)}
+                          >
+                            <Trash2 size={13} /> {t('confirmRemoveBtn')}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {editingContestantId === contestant.id && (
                       <form

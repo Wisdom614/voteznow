@@ -1214,12 +1214,12 @@
 
 .appNumberRow input {
   width: 84px;
-  min-height: 40px;
+  min-height: 44px;
   text-align: center;
   border: 1px solid #d6cfc2;
   border-radius: 8px;
   background: #fff;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   color: #101827;
 }
@@ -1241,12 +1241,19 @@
 
 .appRejectBox input {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid #fca5a5;
   border-radius: 8px;
   padding: 8px 11px;
-  font-size: 14px;
+  font-size: 16px;
   background: #fff;
+}
+
+@media (min-width: 640px) {
+  .appRejectBox input {
+    font-size: 14px;
+    min-height: 40px;
+  }
 }
 
 .appChipRow {

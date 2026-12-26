@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SessionUser } from '@/lib/auth/session';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
@@ -73,6 +73,20 @@ export function AdminShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const initials = userInitials(user);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
   const displayName = user.displayName || user.email || 'Super admin';
 
   const bottomNav = [
@@ -134,11 +148,10 @@ export function AdminShell({
                   activeEventTitle ? styles.slotPillLive : ''
                 }`}
               >
-                <i /> {activeEventTitle ? t('slotLive') : t('slotIdle')}
+                {activeEventTitle ? t('slotLive') : t('slotIdle')}
               </span>
             )}
             <span className={`${styles.slotPill} ${activeEventTitle ? styles.slotPillLive : ''}`}>
-              <i />
               {activeEventTitle ? `${t('slotLive')} · ${activeEventTitle}` : t('slotIdleLong')}
             </span>
             <Link className={styles.publicLink} href="/" target="_blank">
@@ -153,7 +166,7 @@ export function AdminShell({
         {open && (
           <>
             <div className={styles.backdrop} onClick={() => setOpen(false)} aria-hidden="true" />
-            <div className={styles.drawer} role="dialog" aria-label={t('navCommand')}>
+            <div className={styles.drawer} role="dialog" aria-modal="true" aria-label={t('navCommand')}>
               <div className={styles.drawerHeader}>
                 <Link
                   href="/admin/dashboard"
@@ -191,7 +204,7 @@ export function AdminShell({
 
         {children}
 
-        <nav className={styles.bottomNav} aria-label="Admin mobile navigation">
+        <nav className={styles.bottomNav} aria-label={t('navCommand')}>
           {bottomNav.map(({ href, short, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (

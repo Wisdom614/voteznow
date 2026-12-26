@@ -791,6 +791,8 @@ export async function listRecentAuditLogs(limitCount = 8): Promise<AuditLogView[
 }
 
 export interface DailyBucket {
+  key?: string;
+  isToday?: boolean;
   label: string;
   votes: number;
   heightPct: number;
@@ -831,16 +833,16 @@ export interface PlatformAnalyticsSummary {
 
 function buildDailyBuckets(votes: VoteRecordDoc[], numDays = 7): DailyBucket[] {
   const now = new Date();
-  const buckets: { key: string; label: string; votes: number }[] = [];
+  const buckets: { key: string; isToday: boolean; label: string; votes: number }[] = [];
 
   for (let i = numDays - 1; i >= 0; i -= 1) {
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - i);
     const key = d.toISOString().slice(0, 10);
-    const label =
-      i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' });
-    buckets.push({ key, label, votes: 0 });
+    const isToday = i === 0;
+    const label = isToday ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' });
+    buckets.push({ key, isToday, label, votes: 0 });
   }
 
   const indexMap = new Map(buckets.map((b, idx) => [b.key, idx]));
@@ -855,6 +857,8 @@ function buildDailyBuckets(votes: VoteRecordDoc[], numDays = 7): DailyBucket[] {
 
   const maxVotes = Math.max(1, ...buckets.map((b) => b.votes));
   return buckets.map((b) => ({
+    key: b.key,
+    isToday: b.isToday,
     label: b.label,
     votes: b.votes,
     heightPct: b.votes === 0 ? 4 : Math.max(10, Math.round((b.votes / maxVotes) * 100)),

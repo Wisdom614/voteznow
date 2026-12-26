@@ -73,7 +73,7 @@ export function OrganizerDashboardView({
     : '';
   const whatsappShare = primaryEvent
     ? `https://wa.me/?text=${encodeURIComponent(
-        `Vote in ${primaryEvent.title} on VotezNow: ${eventUrl}`,
+        t('shareEventWhatsapp', { title: primaryEvent.title, url: eventUrl }),
       )}`
     : '#';
 

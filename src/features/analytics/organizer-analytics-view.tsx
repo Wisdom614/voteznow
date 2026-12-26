@@ -140,12 +140,25 @@ export function OrganizerAnalyticsView({
             </b>
           </div>
           <div className={styles.bars}>
-            {current.dailyBuckets.map((bucket) => (
-              <div key={bucket.label}>
-                <i style={{ height: `${bucket.heightPct}%` }} />
-                <small>{bucket.label}</small>
-              </div>
-            ))}
+            {current.dailyBuckets.map((bucket) => {
+              const isToday = Boolean(bucket.isToday ?? bucket.label === 'Today');
+              const label = isToday
+                ? locale === 'fr'
+                  ? 'Auj.'
+                  : t('today')
+                : bucket.key
+                  ? new Date(`${bucket.key}T12:00:00Z`).toLocaleDateString(
+                      locale === 'fr' ? 'fr-FR' : 'en-GB',
+                      { weekday: 'short' },
+                    )
+                  : bucket.label;
+              return (
+                <div key={bucket.key ?? bucket.label}>
+                  <i style={{ height: `${bucket.heightPct}%` }} />
+                  <small>{label}</small>
+                </div>
+              );
+            })}
           </div>
         </article>
 

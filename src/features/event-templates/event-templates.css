@@ -53,10 +53,7 @@
   to { stroke-dashoffset: -84; }
 }
 
-@keyframes tplGlintPulse {
-  0%, 100% { transform: scale(0.75); opacity: 0.3; }
-  50% { transform: scale(1.22); opacity: 0.95; }
-}
+/* Removed tplGlintPulse — keep ambient star glints calm and static. */
 
 @keyframes tplSheenSweep {
   0% { transform: translateX(-300px) skewX(-22deg); opacity: 0; }
@@ -438,7 +435,7 @@
 }
 
 .art-royal-glint {
-  animation: tplGlintPulse 4.6s ease-in-out infinite;
+  opacity: 0.72;
 }
 
 .art-spot-beam-a {
@@ -2508,8 +2505,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.08);
@@ -2544,8 +2541,8 @@
   border: 1px solid var(--tpl-nav-border);
   background: transparent;
   color: #fff;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -3106,7 +3103,7 @@
   margin-top: 4px;
 }
 
-/* Inline Countdown Pill (for Minimal Centered Mode) */
+/* Architectural Inline Countdown Bar (for Minimal Centered Mode) */
 
 .ev-cd-inline {
   margin-top: 8px;
@@ -3115,8 +3112,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px 14px;
-  padding: 11px 18px;
-  border-radius: 999px;
+  padding: 10px 16px;
+  border-radius: 8px;
   background: rgba(10, 14, 24, 0.56);
   border: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(12px);
@@ -3130,17 +3127,13 @@
   font-family: var(--tpl-font-mono);
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--tpl-kicker-ink);
 }
 
 .ev-cd-inline-label i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tpl-accent);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14);
+  display: none;
 }
 
 .ev-cd-inline-time {
@@ -3197,24 +3190,21 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0 0 0 10px;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-left: 2.5px solid var(--tpl-accent);
   font-family: var(--tpl-font-mono);
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--tpl-kicker-ink);
 }
 
 .ev-stage-live i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tpl-accent);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14);
+  display: none;
 }
 
 .ev-stage-crest {

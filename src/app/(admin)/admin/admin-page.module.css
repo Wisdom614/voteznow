@@ -849,12 +849,20 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid #cbd5e1;
   border-radius: 7px;
   padding: 8px 11px;
-  font-size: 14px;
+  font-size: 16px;
   background: #fff;
+}
+
+@media (min-width: 640px) {
+  .inlineActionBox input,
+  .inlineRejectBox input {
+    font-size: 14px;
+    min-height: 40px;
+  }
 }
 
 @media (max-width: 479px) {

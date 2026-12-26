@@ -10,6 +10,13 @@
 
 .stage {
   min-height: 100vh;
+  padding-bottom: 84px;
+}
+
+@media (min-width: 1024px) {
+  .stage {
+    padding-bottom: 0;
+  }
 }
 
 .topbar {
@@ -44,10 +51,11 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid #d9e3ec;
+  border: 0;
+  border-left: 3px solid #93a1b1;
   background: #f8fafc;
-  border-radius: 999px;
-  padding: 5px 9px;
+  border-radius: 4px;
+  padding: 5px 8px;
   font-size: 9.5px;
   color: #465669;
   font-weight: 800;
@@ -56,10 +64,7 @@
 }
 
 .slotBadgeMobile i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #93a1b1;
+  display: none;
 }
 
 .mobileBrand,
@@ -107,10 +112,11 @@
   display: none;
   align-items: center;
   gap: 7px;
-  border: 1px solid #d9e3ec;
+  border: 0;
+  border-left: 3px solid #93a1b1;
   background: #f8fafc;
-  border-radius: 20px;
-  padding: 6px 11px;
+  border-radius: 4px;
+  padding: 6px 10px;
   font-size: 11px;
   color: #465669;
   font-weight: 700;
@@ -121,32 +127,28 @@
 }
 
 .slotPill i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #93a1b1;
-  flex: none;
+  display: none;
 }
 
 .slotPillLive {
-  border-color: #b7e5d9;
+  border-left-color: #0e8a73;
   background: #effbf7;
   color: #096e5b;
 }
 
 .slotPillLive i {
-  background: #20c9a6;
-  box-shadow: 0 0 0 3px #20c9a62c;
+  display: none;
 }
 
 .freezePill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid #f2c0b8;
+  border: 0;
+  border-left: 3px solid #b53d2e;
   background: #fdece9;
   color: #b53d2e;
-  border-radius: 20px;
+  border-radius: 4px;
   padding: 6px 10px;
   font-size: 10px;
   font-weight: 800;

@@ -339,7 +339,6 @@ export function PromoKitSheet({
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.whatsappBtn}
-                style={{ minHeight: 40, fontSize: 12, padding: '0 8px' }}
               >
                 <MessageCircle size={14} /> WhatsApp
               </a>

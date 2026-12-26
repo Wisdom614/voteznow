@@ -65,9 +65,19 @@ export default async function AdminAnalyticsPage() {
           </div>
           <div className={styles.chartBars}>
             {summary.dailyBuckets.map((bucket) => {
-              const isToday = bucket.label === 'Today';
+              const isToday = Boolean(bucket.isToday ?? bucket.label === 'Today');
+              const formattedLabel = isToday
+                ? locale === 'fr'
+                  ? "Auj."
+                  : 'Today'
+                : bucket.key
+                  ? new Date(`${bucket.key}T12:00:00Z`).toLocaleDateString(
+                      locale === 'fr' ? 'fr-FR' : 'en-GB',
+                      { weekday: 'short' },
+                    )
+                  : bucket.label;
               return (
-                <div className={styles.chartCol} key={bucket.label}>
+                <div className={styles.chartCol} key={bucket.key ?? bucket.label}>
                   {bucket.votes > 0 && (
                     <span className={styles.chartValue}>
                       {formatNumber(bucket.votes, locale)}
@@ -77,7 +87,7 @@ export default async function AdminAnalyticsPage() {
                     className={`${styles.chartBar} ${isToday ? styles.chartBarToday : ''}`}
                     style={{ height: `${Math.max(4, bucket.heightPct)}%` }}
                   />
-                  <span className={styles.chartLabel}>{bucket.label}</span>
+                  <span className={styles.chartLabel}>{formattedLabel}</span>
                 </div>
               );
             })}

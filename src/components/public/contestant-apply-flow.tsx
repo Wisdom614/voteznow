@@ -685,6 +685,7 @@ export function ContestantApplyFlow({
             <button
               type="button"
               className={styles.btnBack}
+              aria-label={locale === 'fr' ? 'Retour' : 'Back'}
               disabled={submitting || uploadingPhoto}
               onClick={() => {
                 setErrors({});

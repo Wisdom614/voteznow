@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SessionUser } from '@/lib/auth/session';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
@@ -41,6 +41,20 @@ export function OrganizerShell({
   const t = useTranslations('organizer');
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const initials = userInitials(user);
   const displayName = user.displayName || user.email || 'Organiser';
@@ -113,7 +127,7 @@ export function OrganizerShell({
           </Link>
           <div className="organizer-desktop-actions">
             <Link className="event-selector" href="/organizer/events">
-              {currentEventLive && <i />} {currentEventTitle ?? t('noEventsYet')}
+              {currentEventTitle ?? t('noEventsYet')}
             </Link>
             <Link className="organizer-create" href="/organizer/events">
               <Plus size={17} /> {t('createEvent')}
@@ -127,7 +141,7 @@ export function OrganizerShell({
               onClick={() => setMenuOpen(false)}
               aria-hidden="true"
             />
-            <div className="organizer-drawer" role="dialog" aria-label={t('studio')}>
+            <div className="organizer-drawer" role="dialog" aria-modal="true" aria-label={t('studio')}>
               <div className="drawer-top">
                 <Link className="organizer-logo" href="/" onClick={() => setMenuOpen(false)}>
                   <span>V</span>VotezNow <small>{t('studio')}</small>

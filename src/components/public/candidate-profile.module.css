@@ -368,8 +368,14 @@
   background: transparent;
   color: var(--tpl-page-ink);
   font-family: var(--tpl-font-mono);
-  font-size: 12px;
+  font-size: 16px;
   padding: 11px 12px;
+}
+
+@media (min-width: 640px) {
+  .urlBox input {
+    font-size: 12.5px;
+  }
 }
 
 .copyBtn {

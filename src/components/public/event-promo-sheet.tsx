@@ -364,7 +364,7 @@ export function EventPromoSheet({
           {hubTab === 'posters' ? (
             <>
               {/* Horizontal scrollable asset chip rail — mobile friendly on 360px */}
-              <div className={styles.assetRail} role="tablist" aria-label="Poster type">
+              <div className={styles.assetRail} role="tablist" aria-label={t('eventPromoTitle')}>
                 {(
                   [
                     ['launch', t('eventPromoTabLaunch')],
@@ -396,7 +396,7 @@ export function EventPromoSheet({
               </div>
 
               {!isA4 && (
-                <div className={styles.formatRow} role="tablist" aria-label="Aspect ratio">
+                <div className={styles.formatRow} role="tablist" aria-label={t('eventPromoTabStory')}>
                   <button
                     type="button"
                     role="tab"

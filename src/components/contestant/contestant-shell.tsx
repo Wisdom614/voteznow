@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ExternalLink, LayoutDashboard, Menu, TrendingUp, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SessionUser } from '@/lib/auth/session';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { SignOutButton } from '@/features/auth/sign-out-button';
@@ -33,6 +33,20 @@ export function ContestantShell({
   const tOrg = useTranslations('organizer');
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const initials = userInitials(user);
   const displayName = user.displayName || user.email || 'Contestant';
@@ -104,7 +118,7 @@ export function ContestantShell({
           </span>
           <div className={styles.desktopActions}>
             <span className={styles.eventPill}>
-              {activeEventTitle && <i />} {activeEventTitle ?? t('noActiveEvent')}
+              {activeEventTitle ?? t('noActiveEvent')}
             </span>
             {publicProfileHref ? (
               <Link className={styles.publicBtn} href={publicProfileHref}>
@@ -125,7 +139,7 @@ export function ContestantShell({
               onClick={() => setMenuOpen(false)}
               aria-hidden="true"
             />
-            <div className={styles.drawer} role="dialog" aria-label={t('portalOverline')}>
+            <div className={styles.drawer} role="dialog" aria-modal="true" aria-label={t('portalOverline')}>
               <div className={styles.drawerTop}>
                 <Link className={styles.brand} href="/" onClick={() => setMenuOpen(false)}>
                   <span>V</span>VotezNow <small>{t('badge')}</small>

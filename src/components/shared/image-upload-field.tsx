@@ -3,6 +3,7 @@
 import { CheckCircle2, ImagePlus, UploadCloud } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type ChangeEvent } from 'react';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import {
   uploadImageToCloudinary,
   type CloudinaryUploadResult,
@@ -69,7 +70,12 @@ export function ImageUploadField({
         <div className={styles.thumb}>
           {displayUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={displayUrl} alt={label} />
+            <img
+              src={optimizeCloudinaryUrl(displayUrl, 'thumb')}
+              alt={label}
+              loading="lazy"
+              decoding="async"
+            />
           ) : (
             <ImagePlus size={20} />
           )}

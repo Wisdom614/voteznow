@@ -163,6 +163,7 @@ export function SuperAdminConsole({
   );
   const [userQuery, setUserQuery] = useState('');
   const [auditFilter, setAuditFilter] = useState<AuditCategory>('all');
+  const [confirmCloseActive, setConfirmCloseActive] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -520,14 +521,37 @@ export function SuperAdminConsole({
                 {activeEvent.resultVisibility === 'live' ? <EyeOff size={14} /> : <Eye size={14} />}
                 {activeEvent.resultVisibility === 'live' ? t('hideResults') : t('showResults')}
               </button>
-              <button
-                type="button"
-                className={styles.btnDanger}
-                disabled={busy === 'close'}
-                onClick={handleCloseActive}
-              >
-                <Lock size={13} /> {busy === 'close' ? t('closing') : t('closeEvent')}
-              </button>
+              {confirmCloseActive ? (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className={styles.btnDanger}
+                    disabled={busy === 'close'}
+                    onClick={() => {
+                      setConfirmCloseActive(false);
+                      void handleCloseActive();
+                    }}
+                  >
+                    <Lock size={13} /> {busy === 'close' ? t('closing') : t('confirmCloseEvent')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.ghostLightBtn}
+                    onClick={() => setConfirmCloseActive(false)}
+                  >
+                    {tCommon('cancel')}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.btnDanger}
+                  disabled={busy === 'close'}
+                  onClick={() => setConfirmCloseActive(true)}
+                >
+                  <Lock size={13} /> {busy === 'close' ? t('closing') : t('closeEvent')}
+                </button>
+              )}
               <Link className={styles.btnGold} href={`/events/${activeEvent.slug}`}>
                 {t('viewLive')} <ArrowRight size={13} />
               </Link>
@@ -823,7 +847,11 @@ export function SuperAdminConsole({
                         inq.status === 'new' ? styles.inqStatusNew : ''
                       }`}
                     >
-                      {inq.status}
+                      {inq.status === 'new'
+                        ? t('inqStatusNew')
+                        : inq.status === 'reviewed'
+                          ? t('inqStatusReviewed')
+                          : t('inqStatusResolved')}
                     </span>
                   </div>
                   <b>

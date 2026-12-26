@@ -119,6 +119,20 @@ export function EventTakeoverLayout({
     };
   }, [accountOpen]);
 
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
   const navLinks: [string, string][] = [
     [termPlural, '/#finalists'],
     [tNav('leaderboard'), '/leaderboard'],
@@ -155,6 +169,7 @@ export function EventTakeoverLayout({
                 variant={isLightHeader ? 'light' : 'event'}
                 mode="dropdown"
                 align="right"
+                direction="up"
               />
               <span className="ev-header-divider" aria-hidden="true" />
               {user && dashboardHref ? (
@@ -244,7 +259,7 @@ export function EventTakeoverLayout({
               aria-hidden="true"
               onClick={() => setOpen(false)}
             />
-            <nav className="ev-mobile-nav" aria-label={tNav('competitionNavAria')}>
+            <nav className="ev-mobile-nav" role="dialog" aria-modal="true" aria-label={tNav('competitionNavAria')}>
               <div className="ev-mobile-nav-group">
                 {navLinks.map(([label, href]) => (
                   <Link key={href} href={href} onClick={() => setOpen(false)}>
@@ -286,10 +301,10 @@ export function EventTakeoverLayout({
 
               <Link
                 className="btn btn-primary ev-mobile-cta"
-                href="/#finalists"
+                href={ctaHref}
                 onClick={() => setOpen(false)}
               >
-                {tCommon('voteNow')} <ArrowRight size={16} />
+                {ctaLabel} <ArrowRight size={16} />
               </Link>
             </nav>
           </>

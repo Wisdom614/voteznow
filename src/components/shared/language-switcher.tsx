@@ -16,12 +16,14 @@ export function LanguageSwitcher({
   variant = 'light',
   mode = 'dropdown',
   align = 'right',
+  direction = 'down',
   className = '',
   onChange,
 }: {
   variant?: 'light' | 'event' | 'dark';
   mode?: 'dropdown' | 'segmented';
   align?: 'left' | 'right';
+  direction?: 'down' | 'up';
   className?: string;
   onChange?: (next: AppLocale) => void;
 }) {
@@ -125,7 +127,9 @@ export function LanguageSwitcher({
         <div
           role="menu"
           aria-label={ariaLabel}
-          className={`${styles.menu} ${align === 'left' ? styles.menuLeft : styles.menuRight}`}
+          className={`${styles.menu} ${
+            align === 'left' ? styles.menuLeft : styles.menuRight
+          } ${direction === 'up' ? styles.menuUp : ''}`}
         >
           {OPTIONS.map((option) => {
             const active = current === option.code;

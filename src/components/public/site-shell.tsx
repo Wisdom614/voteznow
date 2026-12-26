@@ -80,6 +80,20 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
     };
   }, [accountOpen]);
 
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
   const links: [string, string][] = [
     [tNav('explore'), '/events'],
     [tNav('leaderboard'), '/leaderboard'],
@@ -280,7 +294,7 @@ export function Footer() {
       <div className="site-wrap footer-bottom">
         <span>© 2026 VotezNow.</span>
         <div className="footer-bottom-right">
-          <LanguageSwitcher variant="dark" mode="dropdown" align="right" />
+          <LanguageSwitcher variant="dark" mode="dropdown" align="right" direction="up" />
           <span>
             <Link href="/privacy">{tNav('privacy')}</Link> ·{' '}
             <Link href="/terms">{tNav('terms')}</Link>
