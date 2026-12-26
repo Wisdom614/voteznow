@@ -2,7 +2,12 @@ import type { EventTemplateKey } from '@/types/domain';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 
 export type PosterFormat = 'story' | 'square';
-export type EventPosterVariant = 'launch' | 'venue-a4' | 'winner';
+export type EventPosterVariant =
+  | 'launch'
+  | 'venue-a4'
+  | 'winner'
+  | 'countdown'
+  | 'standings';
 export type PosterMotif = 'arch' | 'rings' | 'lanes' | 'grid' | 'deco' | 'kente' | 'sanctuary';
 export type PosterDisplayFont = 'Playfair Display' | 'Barlow Condensed';
 export type PosterLayoutStyle =
@@ -302,6 +307,12 @@ export function safeEventPosterFilename(
   }
   if (variant === 'winner') {
     return `voteznow-${safeSlug}-winner-${format}.png`;
+  }
+  if (variant === 'countdown') {
+    return `voteznow-${safeSlug}-countdown-${format}.png`;
+  }
+  if (variant === 'standings') {
+    return `voteznow-${safeSlug}-standings-${format}.png`;
   }
   return `voteznow-${safeSlug}-launch-${format}.png`;
 }

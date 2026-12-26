@@ -6,6 +6,11 @@ import {
   buildOrganizerSendKitWhatsappMessage,
   sanitizeVoterDisplayName,
 } from '@/lib/promo/captions';
+import { renderEventLaunchPosterElement } from '@/lib/promo/event-poster-template';
+import {
+  computeCountdownUrgency,
+  renderRushPosterElement,
+} from '@/lib/promo/rush-poster-template';
 import {
   OG_SIZE,
   renderContestantOgCard,
@@ -285,5 +290,92 @@ describe('promo kit QR and caption helpers', () => {
     expect(winnersEventEl).toBeTruthy();
 
     expect(renderFallbackOgCard()).toBeTruthy();
+  });
+
+  it('supports countdown & standings filenames, urgency calculations, and 4-architecture launch/rush templates', () => {
+    expect(safeEventPosterFilename('Miss Fonakeukeu!', 'countdown', 'story')).toBe(
+      'voteznow-miss-fonakeukeu-countdown-story.png',
+    );
+    expect(safeEventPosterFilename('Miss Fonakeukeu!', 'standings', 'square')).toBe(
+      'voteznow-miss-fonakeukeu-standings-square.png',
+    );
+
+    const now = Date.parse('2026-12-26T12:00:00.000Z');
+    expect(computeCountdownUrgency(null, 'en', now).heroNumber).toBe('SOON');
+    expect(computeCountdownUrgency(null, 'fr', now).heroNumber).toBe('BIENTÔT');
+    expect(computeCountdownUrgency('2026-12-26T11:00:00.000Z', 'en', now).heroNumber).toBe('00');
+    expect(computeCountdownUrgency('2026-12-26T12:35:00.000Z', 'en', now)).toMatchObject({
+      heroNumber: '35',
+      heroUnit: 'MINUTES LEFT',
+      isUrgent: true,
+    });
+    expect(computeCountdownUrgency('2026-12-27T12:00:00.000Z', 'fr', now)).toMatchObject({
+      heroNumber: '24',
+      heroUnit: 'HEURES RESTANTES',
+      isUrgent: true,
+    });
+    expect(computeCountdownUrgency('2026-12-31T12:00:00.000Z', 'en', now)).toMatchObject({
+      heroNumber: '5',
+      heroUnit: 'DAYS LEFT',
+      isUrgent: false,
+    });
+
+    for (const template of ['campus', 'royal', 'spotlight', 'church'] as const) {
+      expect(
+        renderEventLaunchPosterElement({
+          template,
+          format: 'story',
+          locale: 'en',
+          eventTitle: 'Sample Event',
+          eventSlug: 'sample-event',
+          pricePerVoteFcfa: 100,
+          contestants: [{ name: 'Amara Ngono', number: '05' }],
+          totalContestants: 1,
+          eventUrl: 'https://voteznow.vercel.app/events/sample-event',
+          shortHost: 'voteznow.vercel.app',
+        }),
+      ).toBeTruthy();
+    }
+
+    expect(
+      renderRushPosterElement({
+        mode: 'countdown',
+        template: 'traditional',
+        format: 'story',
+        locale: 'fr',
+        eventTitle: 'Miss Fonakeukeu',
+        eventSlug: 'fon',
+        pricePerVoteFcfa: 100,
+        closesAtIso: '2026-12-27T12:00:00.000Z',
+        resultsVisible: false,
+        totalVotes: 0,
+        leaders: [{ name: 'Amara Ngono', number: '05', votes: 0, rank: 1 }],
+        eventUrl: 'https://voteznow.vercel.app/events/fon',
+        shortHost: 'voteznow.vercel.app',
+        nowMs: now,
+      }),
+    ).toBeTruthy();
+
+    expect(
+      renderRushPosterElement({
+        mode: 'standings',
+        template: 'champion',
+        format: 'story',
+        locale: 'en',
+        eventTitle: 'Youth Cup',
+        eventSlug: 'youth-cup',
+        pricePerVoteFcfa: 100,
+        closesAtIso: '2026-12-27T12:00:00.000Z',
+        resultsVisible: true,
+        totalVotes: 1000,
+        leaders: [
+          { name: 'Amara Ngono', number: '05', votes: 500, rank: 1 },
+          { name: 'Brice Tchoupo', number: '02', votes: 320, rank: 2 },
+        ],
+        eventUrl: 'https://voteznow.vercel.app/events/youth-cup',
+        shortHost: 'voteznow.vercel.app',
+        nowMs: now,
+      }),
+    ).toBeTruthy();
   });
 });

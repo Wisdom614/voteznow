@@ -16,6 +16,10 @@ import {
   type PosterFormat,
 } from '@/lib/promo/poster-themes';
 import {
+  renderRushPosterElement,
+  type RushPosterLeader,
+} from '@/lib/promo/rush-poster-template';
+import {
   renderWinnerPosterElement,
   type WinnerPosterMember,
 } from '@/lib/promo/winner-poster-template';
@@ -28,6 +32,10 @@ import {
   getEventVotingPhase,
   resolveOfficialWinners,
 } from '@/lib/utils/event-lifecycle';
+import {
+  computeCompetitionRanks,
+  sortContestantsByVotes,
+} from '@/lib/utils/ranking';
 import type { EventTemplateKey, WinnerDisplayMode } from '@/types/domain';
 
 export const runtime = 'nodejs';
@@ -84,7 +92,11 @@ export async function GET(
       ? 'venue-a4'
       : rawVariant === 'winner'
         ? 'winner'
-        : 'launch';
+        : rawVariant === 'countdown'
+          ? 'countdown'
+          : rawVariant === 'standings'
+            ? 'standings'
+            : 'launch';
   const format: PosterFormat = sp.get('format') === 'square' ? 'square' : 'story';
   const shouldDownload = sp.get('download') === '1';
 
@@ -245,6 +257,73 @@ export async function GET(
         champions: champions.map((c) => toMember(c, 1, 520, 600)),
         runnersUp: runnersUp.map((r, i) => toMember(r, i + champions.length + 1, 360, 420)),
         eventUrl: winnersUrl,
+        shortHost,
+      });
+
+      return new ImageResponse(element, {
+        width,
+        height,
+        headers,
+        fonts: fonts.length > 0 ? fonts : undefined,
+      });
+    }
+
+    if (variant === 'countdown' || variant === 'standings') {
+      const cSnap = await db
+        .collection('events')
+        .doc(eventId)
+        .collection('contestants')
+        .orderBy('votes', 'desc')
+        .limit(10)
+        .get();
+
+      const resultsVisible =
+        eventData.resultVisibility === 'live' || Boolean(winnersAnnouncedAtIso);
+
+      const rawList = cSnap.docs.map((doc) => {
+        const c = doc.data() as Record<string, unknown>;
+        return {
+          id: doc.id,
+          name: String(c.name ?? 'Finalist'),
+          number: String(c.number ?? '00'),
+          category: typeof c.category === 'string' ? c.category : null,
+          votes: Number(c.votes ?? 0),
+          photoUrl: typeof c.photoUrl === 'string' ? c.photoUrl : null,
+        };
+      });
+
+      const sorted = sortContestantsByVotes(rawList);
+      const ranks = computeCompetitionRanks(sorted);
+      const leaders: RushPosterLeader[] = sorted.slice(0, 3).map((item, idx) => ({
+        name: item.name,
+        number: item.number,
+        category: item.category,
+        votes: resultsVisible ? item.votes : 0,
+        rank: ranks[idx] ?? idx + 1,
+        photoUrl: toPosterPhotoUrl(item.photoUrl, 220, 220),
+      }));
+
+      const totalVotes = resultsVisible
+        ? Math.max(
+            Number(eventData.totalVotes ?? 0),
+            sorted.reduce((sum, item) => sum + item.votes, 0),
+          )
+        : 0;
+
+      const element = renderRushPosterElement({
+        mode: variant,
+        template,
+        format,
+        locale,
+        eventTitle,
+        eventSlug,
+        pricePerVoteFcfa,
+        closesAtIso,
+        closesAtLabel,
+        resultsVisible,
+        totalVotes,
+        leaders,
+        eventUrl: `${baseOrigin}/events/${encodeURIComponent(eventSlug)}`,
         shortHost,
       });
 

@@ -2566,6 +2566,8 @@ export function OrganizerEventsStudio({
               }
               contestantCount={selectedContestants.length}
               closesAt={selectedEvent.closesAt ?? null}
+              contestants={selectedContestants}
+              resultsVisible={selectedEvent.resultVisibility !== 'hidden'}
             />
           )}
         </>

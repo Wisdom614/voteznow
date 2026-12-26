@@ -14,15 +14,38 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatShortDate, type AppLocale } from '@/lib/i18n/locale';
 import {
   buildEventBroadcastCaptions,
+  buildOrganizerSendKitWhatsappMessage,
   type EventBroadcastKey,
 } from '@/lib/promo/captions';
 import { safeEventPosterFilename } from '@/lib/promo/poster-themes';
+import { formatContestantNumber } from '@/lib/utils/ranking';
 import styles from './event-promo-sheet.module.css';
 
-type PromoMode = 'story' | 'square' | 'venue-a4';
+type HubTab = 'posters' | 'send-kits';
+type AssetKey = 'launch' | 'countdown' | 'standings' | 'venue-a4';
+type SocialFormat = 'story' | 'square';
+
+export interface EventPromoSheetContestant {
+  id: string;
+  name: string;
+  number: string;
+  photoUrl?: string | null;
+}
+
+function initialsOf(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .filter((part) => /[a-zA-Z0-9\u00C0-\u024F]/.test(part))
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'VZ'
+  );
+}
 
 export function EventPromoSheet({
   open,
@@ -34,6 +57,8 @@ export function EventPromoSheet({
   pricePerVoteFcfa,
   contestantCount,
   closesAt,
+  contestants = [],
+  resultsVisible = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -44,6 +69,8 @@ export function EventPromoSheet({
   pricePerVoteFcfa: number;
   contestantCount: number;
   closesAt?: string | null;
+  contestants?: EventPromoSheetContestant[];
+  resultsVisible?: boolean;
 }) {
   const locale = (useLocale() === 'fr' ? 'fr' : 'en') as AppLocale;
   const t = useTranslations('organizer');
@@ -51,7 +78,9 @@ export function EventPromoSheet({
   const tCommon = useTranslations('common');
 
   const [origin, setOrigin] = useState('');
-  const [mode, setMode] = useState<PromoMode>('story');
+  const [hubTab, setHubTab] = useState<HubTab>('posters');
+  const [asset, setAsset] = useState<AssetKey>('launch');
+  const [socialFormat, setSocialFormat] = useState<SocialFormat>('story');
   const [captionKey, setCaptionKey] = useState<EventBroadcastKey>('launch');
   const [imgLoading, setImgLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -59,10 +88,38 @@ export function EventPromoSheet({
   const [sharingImg, setSharingImg] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [sentIds, setSentIds] = useState<Record<string, boolean>>({});
+
+  const storageKey = `voteznow:sent-kits:${eventId}`;
 
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === 'object') {
+          setSentIds(parsed as Record<string, boolean>);
+        }
+      } else {
+        setSentIds({});
+      }
+    } catch {
+      setSentIds({});
+    }
+  }, [storageKey]);
+
+  const persistSentIds = (next: Record<string, boolean>) => {
+    setSentIds(next);
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota / private mode failures.
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -81,21 +138,20 @@ export function EventPromoSheet({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (open) setImgLoading(true);
-  }, [open, mode, locale, eventId]);
+    if (open && hubTab === 'posters') setImgLoading(true);
+  }, [open, hubTab, asset, socialFormat, locale, eventId]);
 
   if (!open) return null;
 
-  const isA4 = mode === 'venue-a4';
-  const variant = isA4 ? 'venue-a4' : 'launch';
-  const format = mode === 'square' ? 'square' : 'story';
-  const query = new URLSearchParams({ variant, lang: locale });
-  if (!isA4) query.set('format', format);
+  const isA4 = asset === 'venue-a4';
+  const query = new URLSearchParams({ variant: asset, lang: locale });
+  if (!isA4) query.set('format', socialFormat);
 
   const previewUrl = `/api/promo/event/${encodeURIComponent(eventId)}?${query.toString()}`;
   const downloadUrl = `${previewUrl}&download=1`;
-  const filename = safeEventPosterFilename(eventSlug, variant, format);
-  const eventPageUrl = `${origin || 'https://voteznow.vercel.app'}/events/${encodeURIComponent(eventSlug)}`;
+  const filename = safeEventPosterFilename(eventSlug, asset, socialFormat);
+  const resolvedOrigin = origin || 'https://voteznow.vercel.app';
+  const eventPageUrl = `${resolvedOrigin}/events/${encodeURIComponent(eventSlug)}`;
   const closesAtLabel = closesAt ? formatShortDate(closesAt, locale) : null;
 
   const captions = buildEventBroadcastCaptions({
@@ -103,12 +159,25 @@ export function EventPromoSheet({
     eventTitle,
     organizerName,
     pricePerVoteFcfa,
-    contestantCount,
+    contestantCount: Math.max(contestantCount, contestants.length),
     closesAtLabel,
     url: eventPageUrl,
   });
   const activeCaption = captions[captionKey];
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(activeCaption)}`;
+
+  const totalKits = contestants.length;
+  const sentCount = contestants.reduce((acc, c) => acc + (sentIds[c.id] ? 1 : 0), 0);
+  const sentPct = totalKits > 0 ? Math.round((sentCount / totalKits) * 100) : 0;
+
+  const tipText =
+    asset === 'venue-a4'
+      ? t('eventPromoA4Tip')
+      : asset === 'countdown'
+        ? t('eventPromoCountdownTip')
+        : asset === 'standings'
+          ? t('eventPromoStandingsTip')
+          : t('eventPromoSocialTip');
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -194,6 +263,16 @@ export function EventPromoSheet({
     }
   };
 
+  const toggleSent = (id: string) => {
+    const next = { ...sentIds, [id]: !sentIds[id] };
+    persistSentIds(next);
+  };
+
+  const markSent = (id: string) => {
+    if (sentIds[id]) return;
+    persistSentIds({ ...sentIds, [id]: true });
+  };
+
   return (
     <div
       className={styles.backdrop}
@@ -220,61 +299,290 @@ export function EventPromoSheet({
             onClick={onClose}
             aria-label={tCommon('close')}
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </header>
 
+        {/* Top-level 2-Tab Hub */}
+        <div className={styles.hubTabsWrap}>
+          <div className={styles.hubTabs} role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === 'posters'}
+              className={hubTab === 'posters' ? styles.hubTabActive : ''}
+              onClick={() => setHubTab('posters')}
+            >
+              {t('eventPromoHubPosters')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === 'send-kits'}
+              className={hubTab === 'send-kits' ? styles.hubTabActive : ''}
+              onClick={() => setHubTab('send-kits')}
+            >
+              {t('eventPromoHubSendKits', { count: totalKits })}
+            </button>
+          </div>
+        </div>
+
         <div className={styles.body}>
-          <div className={styles.modeTabs} role="tablist">
-            {(
-              [
-                ['story', t('eventPromoTabStory')],
-                ['square', t('eventPromoTabSquare')],
-                ['venue-a4', t('eventPromoTabA4')],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={mode === key}
-                className={mode === key ? styles.modeActive : ''}
-                onClick={() => setMode(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className={styles.previewStage}>
-            {imgLoading && (
-              <div className={styles.previewLoading}>
-                <Loader2 size={20} className={styles.spin} />
-                <span>{tCand('posterGenerating')}</span>
+          {hubTab === 'posters' ? (
+            <>
+              {/* Horizontal scrollable asset chip rail — mobile friendly on 360px */}
+              <div className={styles.assetRail} role="tablist" aria-label="Poster type">
+                {(
+                  [
+                    ['launch', t('eventPromoTabLaunch')],
+                    ['countdown', t('eventPromoTabCountdown')],
+                    ['standings', t('eventPromoTabStandings')],
+                    ['venue-a4', t('eventPromoTabA4')],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={asset === key}
+                    className={`${styles.assetChip} ${
+                      asset === key ? styles.assetChipActive : ''
+                    }`}
+                    onClick={() => {
+                      setAsset(key);
+                      if (key === 'countdown' || key === 'standings') {
+                        setCaptionKey('final');
+                      } else if (key === 'launch') {
+                        setCaptionKey('launch');
+                      }
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-            )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              key={previewUrl}
-              src={previewUrl}
-              alt={`${eventTitle} ${mode}`}
-              className={
-                mode === 'square'
-                  ? styles.previewSquare
-                  : mode === 'venue-a4'
-                    ? styles.previewA4
-                    : styles.previewStory
-              }
-              onLoad={() => setImgLoading(false)}
-              onError={() => setImgLoading(false)}
-            />
-          </div>
 
-          <p className={styles.tip}>
-            {isA4 ? t('eventPromoA4Tip') : t('eventPromoSocialTip')}
-          </p>
+              {!isA4 && (
+                <div className={styles.formatRow} role="tablist" aria-label="Aspect ratio">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={socialFormat === 'story'}
+                    className={socialFormat === 'story' ? styles.formatActive : ''}
+                    onClick={() => setSocialFormat('story')}
+                  >
+                    {t('eventPromoTabStory')}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={socialFormat === 'square'}
+                    className={socialFormat === 'square' ? styles.formatActive : ''}
+                    onClick={() => setSocialFormat('square')}
+                  >
+                    {t('eventPromoTabSquare')}
+                  </button>
+                </div>
+              )}
 
-          <div className={styles.primaryActions}>
+              <div className={styles.previewStage}>
+                {imgLoading && (
+                  <div className={styles.previewLoading}>
+                    <Loader2 size={20} className={styles.spin} />
+                    <span>{tCand('posterGenerating')}</span>
+                  </div>
+                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  key={previewUrl}
+                  src={previewUrl}
+                  alt={`${eventTitle} ${asset}`}
+                  className={
+                    isA4
+                      ? styles.previewA4
+                      : socialFormat === 'square'
+                        ? styles.previewSquare
+                        : styles.previewStory
+                  }
+                  onLoad={() => setImgLoading(false)}
+                  onError={() => setImgLoading(false)}
+                />
+              </div>
+
+              <p className={styles.tip}>{tipText}</p>
+
+              {asset === 'standings' && !resultsVisible && (
+                <p className={styles.privacyNote}>{t('eventPromoStandingsHiddenNote')}</p>
+              )}
+
+              <div className={styles.captionsCard}>
+                <div className={styles.captionChips} role="tablist">
+                  {(
+                    [
+                      ['launch', t('eventPromoBroadcastLaunch')],
+                      ['midway', t('eventPromoBroadcastMidway')],
+                      ['final', t('eventPromoBroadcastFinal')],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={captionKey === key}
+                      className={`${styles.captionChip} ${
+                        captionKey === key ? styles.captionChipActive : ''
+                      }`}
+                      onClick={() => {
+                        setCaptionKey(key);
+                        setCopiedCaption(false);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <p className={styles.captionPreview}>{activeCaption}</p>
+
+                <div className={styles.utilRow}>
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.whatsappBtn}
+                  >
+                    <MessageCircle size={15} /> WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    className={styles.utilBtn}
+                    onClick={() => void handleCopyCaption()}
+                  >
+                    {copiedCaption ? <Check size={15} /> : <Copy size={15} />}
+                    {copiedCaption ? tCommon('copied') : tCand('copyMessage')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.utilBtn}
+                    onClick={() => void handleCopyLink()}
+                  >
+                    {copiedLink ? <Check size={15} /> : <Link2 size={15} />}
+                    {copiedLink ? tCommon('copied') : tCand('copyLink')}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className={styles.kitsSection}>
+              <p className={styles.kitsIntro}>{t('eventPromoSendKitsIntro')}</p>
+
+              {totalKits === 0 ? (
+                <p className={styles.kitsEmpty}>{t('eventPromoSendKitsEmpty')}</p>
+              ) : (
+                <>
+                  <div className={styles.progressWrap}>
+                    <div className={styles.progressHead}>
+                      <span>
+                        {t('eventPromoSendKitsProgress', {
+                          sent: sentCount,
+                          total: totalKits,
+                        })}
+                      </span>
+                      <strong>{sentPct}%</strong>
+                    </div>
+                    <div className={styles.progressTrack} aria-hidden="true">
+                      <div
+                        className={styles.progressFill}
+                        style={{ width: `${sentPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <ul className={styles.kitList}>
+                    {contestants.map((c) => {
+                      const isSent = Boolean(sentIds[c.id]);
+                      const numLabel = formatContestantNumber(c.number, locale);
+                      const voteUrl = `${resolvedOrigin}/vote/${encodeURIComponent(c.id)}`;
+                      const posterUrl = `${resolvedOrigin}/api/promo/contestant/${encodeURIComponent(c.id)}?format=story&lang=${locale}`;
+                      const waMsg = buildOrganizerSendKitWhatsappMessage({
+                        locale,
+                        contestantName: c.name,
+                        contestantNumber: c.number,
+                        eventTitle,
+                        voteUrl,
+                        posterUrl,
+                      });
+                      const waHref = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+
+                      return (
+                        <li
+                          key={c.id}
+                          className={`${styles.kitRow} ${isSent ? styles.kitRowSent : ''}`}
+                        >
+                          <div className={styles.kitAvatar}>
+                            {c.photoUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={optimizeCloudinaryUrl(c.photoUrl, 'thumb')}
+                                alt={c.name}
+                                loading="lazy"
+                              />
+                            ) : (
+                              initialsOf(c.name)
+                            )}
+                          </div>
+
+                          <div className={styles.kitMeta}>
+                            <div className={styles.kitName}>{c.name}</div>
+                            <div className={styles.kitSub}>
+                              <span>{numLabel}</span>
+                              {isSent && (
+                                <span className={styles.sentPill}>
+                                  <Check size={11} /> {t('eventPromoSentBadge')}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className={styles.kitActions}>
+                            <button
+                              type="button"
+                              className={`${styles.checkBtn} ${
+                                isSent ? styles.checkBtnDone : ''
+                              }`}
+                              onClick={() => toggleSent(c.id)}
+                              aria-label={
+                                isSent
+                                  ? t('eventPromoMarkUnsent')
+                                  : t('eventPromoMarkSent')
+                              }
+                            >
+                              <Check size={17} />
+                            </button>
+                            <a
+                              href={waHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={styles.sendWaBtn}
+                              onClick={() => markSent(c.id)}
+                            >
+                              <MessageCircle size={15} />
+                              <span>{t('eventPromoSendWhatsapp')}</span>
+                            </a>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Sticky Thumb-Zone Footer for Posters & QR */}
+        {hubTab === 'posters' && (
+          <footer className={styles.stickyFooter}>
             <button
               type="button"
               className={styles.downloadBtn}
@@ -282,11 +590,11 @@ export function EventPromoSheet({
               onClick={() => void handleDownload()}
             >
               {downloading ? (
-                <Loader2 size={16} className={styles.spin} />
+                <Loader2 size={17} className={styles.spin} />
               ) : savedFlag ? (
-                <Check size={16} />
+                <Check size={17} />
               ) : (
-                <Download size={16} />
+                <Download size={17} />
               )}
               {downloading
                 ? tCand('downloadingPoster')
@@ -301,7 +609,7 @@ export function EventPromoSheet({
                 className={styles.secondaryActionBtn}
                 onClick={handlePrintA4}
               >
-                <Printer size={16} />
+                <Printer size={17} />
                 {t('eventPromoPrintA4')}
               </button>
             ) : (
@@ -311,61 +619,16 @@ export function EventPromoSheet({
                 disabled={sharingImg}
                 onClick={() => void handleSharePoster()}
               >
-                {sharingImg ? <Loader2 size={16} className={styles.spin} /> : <Share2 size={15} />}
+                {sharingImg ? (
+                  <Loader2 size={17} className={styles.spin} />
+                ) : (
+                  <Share2 size={16} />
+                )}
                 {tCand('sharePosterImage')}
               </button>
             )}
-          </div>
-
-          <div className={styles.captionsCard}>
-            <div className={styles.captionChips} role="tablist">
-              {(
-                [
-                  ['launch', t('eventPromoBroadcastLaunch')],
-                  ['midway', t('eventPromoBroadcastMidway')],
-                  ['final', t('eventPromoBroadcastFinal')],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={captionKey === key}
-                  className={`${styles.captionChip} ${
-                    captionKey === key ? styles.captionChipActive : ''
-                  }`}
-                  onClick={() => {
-                    setCaptionKey(key);
-                    setCopiedCaption(false);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <p className={styles.captionPreview}>{activeCaption}</p>
-
-            <div className={styles.utilRow}>
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.whatsappBtn}
-              >
-                <MessageCircle size={14} /> WhatsApp
-              </a>
-              <button type="button" className={styles.utilBtn} onClick={() => void handleCopyCaption()}>
-                {copiedCaption ? <Check size={14} /> : <Copy size={14} />}
-                {copiedCaption ? tCommon('copied') : tCand('copyMessage')}
-              </button>
-              <button type="button" className={styles.utilBtn} onClick={() => void handleCopyLink()}>
-                {copiedLink ? <Check size={14} /> : <Link2 size={14} />}
-                {copiedLink ? tCommon('copied') : tCand('copyLink')}
-              </button>
-            </div>
-          </div>
-        </div>
+          </footer>
+        )}
       </div>
     </div>
   );
