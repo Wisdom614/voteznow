@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildContestantCaptions,
+  buildEventBroadcastCaptions,
   buildIVotedShareMessage,
   buildOrganizerSendKitWhatsappMessage,
   sanitizeVoterDisplayName,
@@ -10,6 +11,7 @@ import { loadPosterFonts } from '@/lib/promo/poster-fonts';
 import {
   POSTER_THEMES,
   safeDownloadFilename,
+  safeEventPosterFilename,
   safeIVotedFilename,
   toPosterPhotoUrl,
 } from '@/lib/promo/poster-themes';
@@ -163,5 +165,43 @@ describe('promo kit QR and caption helpers', () => {
     expect(IVOTED_SIGNATURE_THEME.gold.startsWith('#')).toBe(true);
     expect(IVOTED_SIGNATURE_THEME.coral.startsWith('#')).toBe(true);
     expect(IVOTED_SIGNATURE_THEME.notchColor.startsWith('#')).toBe(true);
+  });
+
+  it('formats event launch & A4 filenames and bilingual broadcast captions', () => {
+    expect(safeEventPosterFilename('Miss Fonakeukeu!', 'launch', 'story')).toBe(
+      'voteznow-miss-fonakeukeu-launch-story.png',
+    );
+    expect(safeEventPosterFilename('Miss Fonakeukeu!', 'launch', 'square')).toBe(
+      'voteznow-miss-fonakeukeu-launch-square.png',
+    );
+    expect(safeEventPosterFilename('Miss Fonakeukeu!', 'venue-a4')).toBe(
+      'voteznow-miss-fonakeukeu-venue-a4.png',
+    );
+
+    const en = buildEventBroadcastCaptions({
+      locale: 'en',
+      eventTitle: 'Miss & Master Fonakeukeu',
+      organizerName: 'Fonakeukeu Committee',
+      pricePerVoteFcfa: 100,
+      contestantCount: 12,
+      closesAtLabel: 'Dec 31, 2026',
+      url: 'https://voteznow.vercel.app/events/fon',
+    });
+    expect(en.launch).toContain('12 official finalists');
+    expect(en.launch).toContain('100 FCFA');
+    expect(en.final).toContain('Dec 31, 2026');
+    expect(en.midway).toContain('https://voteznow.vercel.app/events/fon');
+
+    const fr = buildEventBroadcastCaptions({
+      locale: 'fr',
+      eventTitle: 'Miss & Master Fonakeukeu',
+      organizerName: 'Comité Fonakeukeu',
+      pricePerVoteFcfa: 100,
+      contestantCount: 12,
+      closesAtLabel: '31 déc. 2026',
+      url: 'https://voteznow.vercel.app/events/fon',
+    });
+    expect(fr.launch).toContain('12 finalistes officiels');
+    expect(fr.final).toContain('31 déc. 2026');
   });
 });

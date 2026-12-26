@@ -2,6 +2,7 @@ import type { AppLocale } from '@/lib/i18n/locale';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 
 export type PromoCaptionKey = 'launch' | 'rally' | 'final';
+export type EventBroadcastKey = 'launch' | 'midway' | 'final';
 
 /**
  * Generates 3 crisp, authentic bilingual social/WhatsApp captions for a contestant
@@ -159,4 +160,67 @@ export function buildIVotedShareMessage({
     ? `${safeName} just voted${countPart} for ${contestantName} (${formattedNum}) in ${eventTitle}!`
     : `I just voted${countPart} for ${contestantName} (${formattedNum}) in ${eventTitle}!`;
   return `${lead} Your turn to support: ${url}`;
+}
+
+/**
+ * Generates 3 crisp, authentic bilingual WhatsApp Group / Status broadcast captions
+ * for organizers launching and driving turnout to their official voting page.
+ */
+export function buildEventBroadcastCaptions({
+  locale,
+  eventTitle,
+  organizerName,
+  pricePerVoteFcfa,
+  contestantCount,
+  closesAtLabel,
+  url,
+}: {
+  locale: AppLocale;
+  eventTitle: string;
+  organizerName?: string | null;
+  pricePerVoteFcfa?: number | null;
+  contestantCount?: number | null;
+  closesAtLabel?: string | null;
+  url: string;
+}): Record<EventBroadcastKey, string> {
+  const host = organizerName?.trim();
+  const priceText =
+    pricePerVoteFcfa && Number.isFinite(pricePerVoteFcfa)
+      ? `${Math.round(pricePerVoteFcfa)} FCFA`
+      : null;
+  const hasFinalists =
+    typeof contestantCount === 'number' && Number.isFinite(contestantCount) && contestantCount > 0;
+  const closing = closesAtLabel?.trim();
+
+  if (locale === 'fr') {
+    return {
+      launch: [
+        `Les votes sont ouverts pour ${eventTitle}${host ? ` (${host})` : ''} !`,
+        `${hasFinalists ? `Découvrez les ${contestantCount} finalistes officiels et votez` : 'Votez'} dès maintenant par MTN MoMo ou Orange Money${priceText ? ` (${priceText} / vote)` : ''} : ${url}`,
+      ].join('\n'),
+      midway: [
+        `La course continue pour ${eventTitle} !`,
+        `Chaque vote compte pour faire avancer votre favori${priceText ? ` — seulement ${priceText} le vote` : ''}. Votez ici : ${url}`,
+      ].join('\n'),
+      final: [
+        `Dernière ligne droite pour ${eventTitle}${closing ? ` — clôture ${closing}` : ''} !`,
+        `Soutenez vos finalistes avant la fermeture des votes : ${url}`,
+      ].join('\n'),
+    };
+  }
+
+  return {
+    launch: [
+      `Voting is officially open for ${eventTitle}${host ? ` (${host})` : ''}!`,
+      `${hasFinalists ? `Meet the ${contestantCount} official finalists and cast your vote` : 'Cast your vote'} now with MTN MoMo or Orange Money${priceText ? ` (${priceText} / vote)` : ''}: ${url}`,
+    ].join('\n'),
+    midway: [
+      `The race is heating up in ${eventTitle}!`,
+      `Every single vote moves your favorite closer to the win${priceText ? ` — just ${priceText} per vote` : ''}. Vote here: ${url}`,
+    ].join('\n'),
+    final: [
+      `Final hours to vote in ${eventTitle}${closing ? ` — closes ${closing}` : ''}!`,
+      `Back your finalists before voting locks: ${url}`,
+    ].join('\n'),
+  };
 }

@@ -2,6 +2,7 @@ import type { EventTemplateKey } from '@/types/domain';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 
 export type PosterFormat = 'story' | 'square';
+export type EventPosterVariant = 'launch' | 'venue-a4';
 export type PosterMotif = 'arch' | 'rings' | 'lanes' | 'grid' | 'deco' | 'kente' | 'sanctuary';
 export type PosterDisplayFont = 'Playfair Display' | 'Barlow Condensed';
 
@@ -203,6 +204,25 @@ export function safeIVotedFilename(
     .replace(/^-+|-+$/g, '')
     .slice(0, 32);
   return `voteznow-i-voted-${numSlug || 'candidate'}-${nameSlug || 'badge'}.png`;
+}
+
+export function safeEventPosterFilename(
+  eventSlug: string,
+  variant: EventPosterVariant,
+  format: PosterFormat = 'story',
+): string {
+  const slug = eventSlug
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  const safeSlug = slug || 'event';
+  if (variant === 'venue-a4') {
+    return `voteznow-${safeSlug}-venue-a4.png`;
+  }
+  return `voteznow-${safeSlug}-launch-${format}.png`;
 }
 
 export function safeDownloadFilename(

@@ -41,6 +41,7 @@ import {
 } from '@/lib/utils/ranking';
 import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { EventPromoSheet } from '@/components/public/event-promo-sheet';
 import { PromoKitSheet } from '@/components/public/promo-kit-sheet';
 import {
   EVENT_TEMPLATE_LIST,
@@ -305,6 +306,7 @@ export function OrganizerEventsStudio({
   const [ecPhotoPublicId, setEcPhotoPublicId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [promoContestant, setPromoContestant] = useState<ContestantDocument | null>(null);
+  const [eventPromoOpen, setEventPromoOpen] = useState(false);
 
   const selectedContestants = selectedEvent ? contestantsByEvent[selectedEvent.id] ?? [] : [];
   const selectedApplications = selectedEvent ? applicationsByEvent[selectedEvent.id] ?? [] : [];
@@ -1466,6 +1468,14 @@ export function OrganizerEventsStudio({
             <button
               className={styles.ghostBtn}
               type="button"
+              onClick={() => setEventPromoOpen(true)}
+            >
+              <Sparkles size={14} />
+              {t('eventPromoKitBtn')}
+            </button>
+            <button
+              className={styles.ghostBtn}
+              type="button"
               disabled={saving}
               onClick={() =>
                 patchSelectedEvent(
@@ -2540,6 +2550,22 @@ export function OrganizerEventsStudio({
               votePath={`/vote/${promoContestant.id}`}
               profilePath={`/events/${selectedEvent.slug}/contestants/${promoContestant.slug}`}
               organizerMode
+            />
+          )}
+
+          {eventPromoOpen && (
+            <EventPromoSheet
+              open={eventPromoOpen}
+              onClose={() => setEventPromoOpen(false)}
+              eventId={selectedEvent.id}
+              eventSlug={selectedEvent.slug}
+              eventTitle={selectedEvent.title}
+              organizerName={selectedEvent.organizerName}
+              pricePerVoteFcfa={
+                selectedEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA
+              }
+              contestantCount={selectedContestants.length}
+              closesAt={selectedEvent.closesAt ?? null}
             />
           )}
         </>
