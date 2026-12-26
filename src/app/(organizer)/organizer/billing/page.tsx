@@ -31,9 +31,11 @@ export default async function OrganizerBillingPage() {
       initialPayouts={payouts}
       events={events}
       commissionRatePercent={platformSettings.commissionRatePercent}
+      userEmail={session?.email ?? ''}
       defaultPhone={settings?.payoutPhone ?? ''}
       defaultAccountName={settings?.payoutAccountName ?? ''}
       defaultChannel={settings?.payoutChannel ?? 'mtn'}
+      payoutPhoneChangedAt={settings?.payoutPhoneChangedAt ?? null}
     />
   );
 }

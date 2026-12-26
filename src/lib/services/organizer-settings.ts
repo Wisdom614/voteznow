@@ -23,6 +23,7 @@ export interface OrganizerSettingsDoc {
   contactEmail: string;
   whatsappPhone: string;
   payoutPhone: string;
+  payoutPhoneChangedAt: string | null;
   payoutAccountName: string;
   payoutChannel: PaymentMethod;
   defaultResultVisibility: ResultVisibility;
@@ -54,6 +55,7 @@ export async function getOrganizerSettings(
       contactEmail: defaults.contactEmail ?? '',
       whatsappPhone: '',
       payoutPhone: '',
+      payoutPhoneChangedAt: null,
       payoutAccountName: '',
       payoutChannel: 'mtn',
       defaultResultVisibility: 'live',
@@ -73,6 +75,7 @@ export async function getOrganizerSettings(
     contactEmail: String(data.contactEmail ?? defaults.contactEmail ?? ''),
     whatsappPhone: String(data.whatsappPhone ?? ''),
     payoutPhone: String(data.payoutPhone ?? ''),
+    payoutPhoneChangedAt: toIso(data.payoutPhoneChangedAt),
     payoutAccountName: String(data.payoutAccountName ?? ''),
     payoutChannel: data.payoutChannel === 'orange' ? 'orange' : 'mtn',
     defaultResultVisibility: data.defaultResultVisibility === 'hidden' ? 'hidden' : 'live',
@@ -82,6 +85,10 @@ export async function getOrganizerSettings(
   };
 }
 
+function digitsOnly(value: string): string {
+  return value.replace(/\D+/g, '').replace(/^237/, '');
+}
+
 export async function saveOrganizerSettings(
   uid: string,
   input: z.infer<typeof organizerSettingsSchema>,
@@ -89,23 +96,38 @@ export async function saveOrganizerSettings(
   const db = getFirebaseAdminFirestore();
   const ref = db.collection('organizerSettings').doc(uid);
   const auditRef = db.collection('auditLogs').doc();
+  let phoneChanged = false;
+  let existingChangedAt: string | null = null;
 
   await db.runTransaction(async (trx) => {
-    trx.set(
-      ref,
-      {
-        uid,
-        ...input,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
+    const prevSnap = await trx.get(ref);
+    const prevData = prevSnap.exists ? (prevSnap.data() as Record<string, unknown>) : {};
+    const prevPhone = digitsOnly(String(prevData.payoutPhone ?? ''));
+    const nextPhone = digitsOnly(input.payoutPhone ?? '');
+    existingChangedAt = toIso(prevData.payoutPhoneChangedAt);
+    phoneChanged = Boolean(prevPhone && nextPhone && prevPhone !== nextPhone);
+
+    const payload: Record<string, unknown> = {
+      uid,
+      ...input,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (phoneChanged) {
+      payload.payoutPhoneChangedAt = FieldValue.serverTimestamp();
+    }
+
+    trx.set(ref, payload, { merge: true });
     trx.set(auditRef, {
-      action: 'organizer.settings.updated',
+      action: phoneChanged ? 'organizer.payout_phone.changed' : 'organizer.settings.updated',
       actorUid: uid,
       targetType: 'user',
       targetId: uid,
-      details: { organizationName: input.organizationName, payoutChannel: input.payoutChannel },
+      details: {
+        organizationName: input.organizationName,
+        payoutChannel: input.payoutChannel,
+        payoutPhoneChanged: phoneChanged,
+        payoutPhoneLast4: nextPhone.slice(-4) || null,
+      },
       createdAt: FieldValue.serverTimestamp(),
     });
   });
@@ -113,6 +135,7 @@ export async function saveOrganizerSettings(
   return {
     uid,
     ...input,
+    payoutPhoneChangedAt: phoneChanged ? new Date().toISOString() : existingChangedAt,
     updatedAt: new Date().toISOString(),
   };
 }

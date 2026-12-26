@@ -1484,6 +1484,150 @@
   align-items: center;
 }
 
+/* ---------- Hardened Payout Form & 4-Step Tracker ---------- */
+
+.quickAmountRow {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.quickAmountChip {
+  border: 1px solid #d6cfc2;
+  background: #faf8f4;
+  color: #101827;
+  border-radius: 999px;
+  padding: 5px 12px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quickAmountChip:hover:not(:disabled) {
+  border-color: #0e8a73;
+  background: #effbf7;
+  color: #0e8a73;
+}
+
+.quickAmountChip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.payoutConfirmBox {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.payoutConfirmBox span {
+  display: block;
+  font-size: 11px;
+  color: #166534;
+  font-weight: 600;
+}
+
+.payoutConfirmBox b {
+  display: block;
+  font-size: 14px;
+  color: #052e16;
+  margin-top: 2px;
+}
+
+.payoutHistoryList {
+  display: grid;
+  gap: 12px;
+}
+
+.payoutHistoryCard {
+  border: 1px solid #e8e3d9;
+  border-radius: 12px;
+  padding: 15px;
+  background: #faf8f4;
+  display: grid;
+  gap: 10px;
+}
+
+.payoutHistoryTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.payoutHistoryTop b {
+  display: block;
+  font-size: 17px;
+  color: #101827;
+  font-variant-numeric: tabular-nums;
+}
+
+.payoutHistoryTop small {
+  display: block;
+  font-size: 12px;
+  color: #5b6778;
+  margin-top: 2px;
+}
+
+.payoutTracker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding-top: 6px;
+}
+
+.trackerStep {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+
+.trackerStep i {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  display: block;
+}
+
+.trackerStep span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.trackerStepDone i {
+  background: #0e8a73;
+}
+
+.trackerStepDone span {
+  color: #0e8a73;
+  font-weight: 700;
+}
+
+.payoutReturnedNote {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.payoutRefLine {
+  font-family: var(--font-space-mono), monospace;
+  font-size: 11.5px;
+  color: #334155;
+}
+
 @media (min-width: 640px) {
   .page {
     padding: 36px 28px 56px;

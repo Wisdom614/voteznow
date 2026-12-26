@@ -261,25 +261,78 @@ export const confirmSandboxVoteSchema = z.object({
   transactionId: z.string().trim().min(8).max(128),
 });
 
-export const payoutStatusSchema = z.enum(['pending', 'approved', 'settled', 'on_hold']);
+export const payoutStatusSchema = z.enum([
+  'pending',
+  'approved',
+  'processing',
+  'settled',
+  'failed',
+  'rejected',
+  'on_hold',
+]);
 
 export const createPayoutRequestSchema = z.object({
-  eventId: z.string().min(1),
-  amountFcfa: z.number().int().min(1000, 'Minimum payout request is 1,000 FCFA.'),
+  eventId: z.string().min(1, 'Select an event.'),
+  amountFcfa: z
+    .number()
+    .int('Withdrawal amount must be a whole FCFA figure.')
+    .min(1000, 'Minimum payout request is 1,000 FCFA.')
+    .max(500000, 'Maximum 500,000 FCFA per withdrawal request.'),
   channel: paymentMethodSchema,
   phoneNumber: z
     .string()
-    .transform((val) => val.replace(/[\s+-]/g, '').replace(/^237/, ''))
+    .transform((val) => normalizeCameroonLocalPhone(val))
     .refine((val) => /^6[0-9]{8}$/.test(val), {
-      message: 'Enter a valid 9-digit Cameroon mobile number starting with 6.',
+      message: 'Enter a valid 9-digit Cameroon mobile number starting with 6 (without 237).',
+    })
+    .refine((val) => detectCameroonCarrier(val) !== null, {
+      message:
+        'Enter an MTN MoMo (67X, 650–654, 680–683) or Orange Money (69X, 655–659, 686–689) number.',
     }),
   accountName: z.string().trim().max(120).optional().nullable(),
   note: z.string().trim().max(200).optional().nullable(),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .min(8, 'Missing withdrawal request key.')
+    .max(128),
+  reauthIdToken: z
+    .string()
+    .trim()
+    .min(20, 'Please confirm your password to authorise this withdrawal.'),
 });
+
+export const adminPayoutActionSchema = z
+  .object({
+    action: z.enum([
+      'approve',
+      'hold',
+      'reject',
+      'settle_manual',
+      'disburse_fapshi',
+      'sync_fapshi',
+    ]),
+    settlementRef: z
+      .string()
+      .trim()
+      .min(3, 'Enter the Mobile Money transaction reference.')
+      .max(120)
+      .optional(),
+    note: z.string().trim().max(240).optional().nullable(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.action === 'settle_manual' && !val.settlementRef?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['settlementRef'],
+        message: 'Enter the Mobile Money / Orange Money transaction reference.',
+      });
+    }
+  });
 
 export const updatePayoutStatusSchema = z.object({
   status: payoutStatusSchema,
-  note: z.string().trim().max(200).optional().nullable(),
+  note: z.string().trim().max(240).optional().nullable(),
 });
 
 export const organizationTypeSchema = z.enum([

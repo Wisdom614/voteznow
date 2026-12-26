@@ -1,40 +1,78 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, CheckCircle2, CircleAlert, Download } from 'lucide-react';
+import {
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  signInWithEmailAndPassword,
+} from 'firebase/auth';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  CircleAlert,
+  Download,
+  Lock,
+  ShieldCheck,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { EventDocument } from '@/types/domain';
-import { formatNumber, formatShortDate } from '@/lib/i18n/locale';
 import {
   detectCameroonCarrierFromPrefix,
   normalizeCameroonLocalPhone,
 } from '@/lib/constants/cameroon-carriers';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
-import type {
-  OrganizerFinanceSummary,
-  PayoutRequestDoc,
-  PayoutStatus,
-} from '@/lib/services/payouts';
+import { getFirebaseClientAuth } from '@/lib/firebase/client';
+import { formatNumber, formatShortDate } from '@/lib/i18n/locale';
+import {
+  maskCameroonPhone,
+  type OrganizerFinanceSummary,
+  type PayoutRequestDoc,
+  type PayoutStatus,
+} from '@/lib/services/payout-helpers-client';
 import type { PaymentMethod } from '@/lib/services/voting';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
+
+const MIN_PAYOUT_FCFA = 1000;
+const MAX_PAYOUT_FCFA = 500_000;
+const COOLING_OFF_MS = 24 * 60 * 60 * 1000;
+
+function makeIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `pay-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function stepIndexForStatus(status: PayoutStatus): number {
+  if (status === 'settled') return 4;
+  if (status === 'processing') return 3;
+  if (status === 'approved') return 2;
+  if (status === 'pending' || status === 'on_hold') return 1;
+  return 0;
+}
 
 export function OrganizerBillingManager({
   initialSummary,
   initialPayouts,
   events,
   commissionRatePercent,
+  userEmail,
   defaultPhone,
   defaultAccountName,
   defaultChannel,
+  payoutPhoneChangedAt,
 }: {
   initialSummary: OrganizerFinanceSummary;
   initialPayouts: PayoutRequestDoc[];
   events: EventDocument[];
   commissionRatePercent: number;
+  userEmail: string;
   defaultPhone: string;
   defaultAccountName: string;
   defaultChannel: PaymentMethod;
+  payoutPhoneChangedAt: string | null;
 }) {
   const locale = useLocale();
   const t = useTranslations('organizer');
@@ -42,7 +80,7 @@ export function OrganizerBillingManager({
   const tCheckout = useTranslations('checkout');
   const [summary, setSummary] = useState(initialSummary);
   const [payouts, setPayouts] = useState<PayoutRequestDoc[]>(initialPayouts);
-  const [filter, setFilter] = useState<'all' | 'settled' | 'pending' | 'on_hold'>('all');
+  const [filter, setFilter] = useState<'all' | 'active' | 'settled' | 'closed'>('all');
   const [showForm, setShowForm] = useState(false);
   const [eventId, setEventId] = useState(events[0]?.id ?? '');
   const [amountFcfa, setAmountFcfa] = useState('');
@@ -50,13 +88,18 @@ export function OrganizerBillingManager({
   const [phoneNumber, setPhoneNumber] = useState(normalizeCameroonLocalPhone(defaultPhone));
   const [accountName, setAccountName] = useState(defaultAccountName);
   const [note, setNote] = useState('');
+  const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const idemKeyRef = useRef<string>(makeIdempotencyKey());
 
   const statusLabels: Record<PayoutStatus, string> = {
     pending: t('statusPending'),
     approved: t('statusApproved'),
+    processing: t('statusProcessing'),
     settled: t('statusSettled'),
+    failed: t('statusFailed'),
+    rejected: t('statusRejected'),
     on_hold: t('statusOnHold'),
   };
 
@@ -67,38 +110,106 @@ export function OrganizerBillingManager({
   const netPerVote = Math.max(0, sampleRate - feePerVote);
   const payoutReady = Boolean(defaultPhone.trim() && defaultAccountName.trim());
   const detectedCarrier = detectCameroonCarrierFromPrefix(phoneNumber);
+  const resolvedCarrier = detectedCarrier ?? channel;
+  const maxRequestable = Math.min(summary.availableBalanceFcfa, MAX_PAYOUT_FCFA);
+  const inCoolingOff = Boolean(
+    payoutPhoneChangedAt && Date.now() - Date.parse(payoutPhoneChangedAt) < COOLING_OFF_MS,
+  );
+
+  const parsedAmount = Math.round(Number(amountFcfa) || 0);
 
   const visiblePayouts = payouts.filter((item) => {
     if (filter === 'all') return true;
     if (filter === 'settled') return item.status === 'settled';
-    if (filter === 'on_hold') return item.status === 'on_hold';
-    return item.status === 'pending' || item.status === 'approved';
+    if (filter === 'closed') return item.status === 'rejected' || item.status === 'failed';
+    return (
+      item.status === 'pending' ||
+      item.status === 'approved' ||
+      item.status === 'processing' ||
+      item.status === 'on_hold'
+    );
   });
+
+  const applyQuickAmount = (ratio: number) => {
+    if (maxRequestable < MIN_PAYOUT_FCFA) return;
+    const raw = Math.floor((maxRequestable * ratio) / 100) * 100;
+    const clamped = Math.max(MIN_PAYOUT_FCFA, Math.min(maxRequestable, raw || maxRequestable));
+    setAmountFcfa(String(clamped));
+  };
+
+  const obtainFreshIdToken = async (pwd: string): Promise<string> => {
+    const auth = getFirebaseClientAuth();
+    const currentUser = auth.currentUser;
+    if (currentUser?.email) {
+      const credential = EmailAuthProvider.credential(currentUser.email, pwd);
+      const reauth = await reauthenticateWithCredential(currentUser, credential);
+      return reauth.user.getIdToken(true);
+    }
+    if (!userEmail) {
+      throw new Error('NO_EMAIL');
+    }
+    const signIn = await signInWithEmailAndPassword(auth, userEmail, pwd);
+    return signIn.user.getIdToken(true);
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFeedback(null);
-    const parsedAmount = Number(amountFcfa);
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 1000) {
+
+    if (!Number.isFinite(parsedAmount) || parsedAmount < MIN_PAYOUT_FCFA) {
       setFeedback({
         kind: 'err',
-        text: locale === 'fr' ? 'Entrez un montant minimum de 1 000 FCFA.' : 'Enter an amount of at least 1,000 FCFA.',
+        text: t('payoutErrMin'),
+      });
+      return;
+    }
+    if (parsedAmount > MAX_PAYOUT_FCFA) {
+      setFeedback({
+        kind: 'err',
+        text: t('payoutErrMax'),
+      });
+      return;
+    }
+    if (parsedAmount > summary.availableBalanceFcfa) {
+      setFeedback({
+        kind: 'err',
+        text: t('payoutErrExceeds'),
+      });
+      return;
+    }
+    if (!password) {
+      setFeedback({
+        kind: 'err',
+        text: t('payoutErrPasswordRequired'),
       });
       return;
     }
 
     setSubmitting(true);
     try {
+      let reauthIdToken: string;
+      try {
+        reauthIdToken = await obtainFreshIdToken(password);
+      } catch {
+        setFeedback({
+          kind: 'err',
+          text: t('payoutErrPasswordWrong'),
+        });
+        return;
+      }
+
       const response = await fetch('/api/payouts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           eventId,
-          amountFcfa: Math.round(parsedAmount),
-          channel: detectedCarrier ?? channel,
+          amountFcfa: parsedAmount,
+          channel: resolvedCarrier,
           phoneNumber,
           accountName: accountName.trim() || null,
           note: note.trim() || null,
+          idempotencyKey: idemKeyRef.current,
+          reauthIdToken,
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -110,7 +221,7 @@ export function OrganizerBillingManager({
         return;
       }
 
-      setPayouts((prev) => [payload.payout!, ...prev]);
+      setPayouts((prev) => [payload.payout!, ...prev.filter((p) => p.id !== payload.payout!.id)]);
       setSummary((prev) => ({
         ...prev,
         pendingPayoutsFcfa: prev.pendingPayoutsFcfa + payload.payout!.amountFcfa,
@@ -118,6 +229,8 @@ export function OrganizerBillingManager({
       }));
       setAmountFcfa('');
       setNote('');
+      setPassword('');
+      idemKeyRef.current = makeIdempotencyKey();
       setShowForm(false);
       setFeedback({
         kind: 'ok',
@@ -147,7 +260,10 @@ export function OrganizerBillingManager({
           <button
             className={styles.primaryBtn}
             type="button"
-            onClick={() => setShowForm((v) => !v)}
+            onClick={() => {
+              setShowForm((v) => !v);
+              setFeedback(null);
+            }}
             disabled={events.length === 0}
           >
             {showForm ? t('closeForm') : t('requestPayout')} <ArrowUpRight size={15} />
@@ -161,7 +277,7 @@ export function OrganizerBillingManager({
             <CheckCircle2 size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
             {t('defaultPayoutAccount')} <b>{defaultAccountName}</b> ·{' '}
             {defaultChannel === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')} (+237{' '}
-            {normalizeCameroonLocalPhone(defaultPhone)})
+            {maskCameroonPhone(defaultPhone)})
           </span>
           <Link href="/organizer/settings" style={{ fontWeight: 700, color: '#0f5d4d' }}>
             {t('editDetails')}
@@ -188,8 +304,20 @@ export function OrganizerBillingManager({
         </div>
       )}
 
+      {inCoolingOff && (
+        <div className={styles.kycBanner} style={{ marginTop: 10 }}>
+          <span>
+            <ShieldCheck size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+            <b>{t('coolingOffTitle')}</b> {t('coolingOffBody')}
+          </span>
+        </div>
+      )}
+
       {feedback && (
-        <div className={feedback.kind === 'ok' ? styles.savedNote : styles.previewNote}>
+        <div
+          role={feedback.kind === 'err' ? 'alert' : 'status'}
+          className={feedback.kind === 'ok' ? styles.savedNote : styles.errorNote}
+        >
           {feedback.kind === 'ok' ? <CheckCircle2 size={16} /> : <CircleAlert size={16} />}
           <span>{feedback.text}</span>
         </div>
@@ -208,7 +336,7 @@ export function OrganizerBillingManager({
             className={styles.ghostBtn}
             type="button"
             onClick={() => setShowForm(true)}
-            disabled={events.length === 0 || summary.availableBalanceFcfa < 1000}
+            disabled={events.length === 0 || summary.availableBalanceFcfa < MIN_PAYOUT_FCFA}
           >
             {t('withdrawFunds')}
           </button>
@@ -256,22 +384,15 @@ export function OrganizerBillingManager({
         <section className={styles.card}>
           <div className={styles.cardHeader}>
             <h2>{t('submitPayoutTitle')}</h2>
+            <span className={styles.badge}>
+              <Lock size={11} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+              {t('stepUpProtected')}
+            </span>
           </div>
           <form className={styles.formGrid} onSubmit={handleSubmit}>
             <label className={styles.field}>
               {t('eventField')}
-              <select
-                value={eventId}
-                onChange={(e) => setEventId(e.target.value)}
-                style={{
-                  border: '1px solid #d8e0e7',
-                  borderRadius: 8,
-                  padding: '11px 12px',
-                  fontSize: 13,
-                  background: '#fff',
-                }}
-                required
-              >
+              <select value={eventId} onChange={(e) => setEventId(e.target.value)} required>
                 {events.map((ev) => (
                   <option key={ev.id} value={ev.id}>
                     {ev.title}
@@ -279,69 +400,124 @@ export function OrganizerBillingManager({
                 ))}
               </select>
             </label>
+
             <label className={styles.field}>
               {t('amountFcfa')}
               <input
                 type="number"
-                min={1000}
-                max={summary.availableBalanceFcfa || undefined}
-                placeholder="50000"
+                min={MIN_PAYOUT_FCFA}
+                max={MAX_PAYOUT_FCFA}
+                step={100}
                 value={amountFcfa}
                 onChange={(e) => setAmountFcfa(e.target.value)}
+                placeholder="25000"
                 required
               />
+              <div className={styles.quickAmountRow}>
+                {[
+                  { label: '25%', ratio: 0.25 },
+                  { label: '50%', ratio: 0.5 },
+                  { label: t('quickMax'), ratio: 1 },
+                ].map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    className={styles.quickAmountChip}
+                    disabled={maxRequestable < MIN_PAYOUT_FCFA}
+                    onClick={() => applyQuickAmount(opt.ratio)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
               <small>
-                {t('availableHint', { amount: formatNumber(summary.availableBalanceFcfa, locale) })}
+                {t('payoutLimitHint', {
+                  available: formatNumber(summary.availableBalanceFcfa, locale),
+                  max: formatNumber(MAX_PAYOUT_FCFA, locale),
+                })}
               </small>
             </label>
+
             <label className={styles.field}>
               {t('accountHolderName')}
               <input
                 type="text"
-                placeholder={t('accountHolderPlaceholder')}
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
-                required
+                placeholder={t('accountHolderPlaceholder')}
               />
             </label>
+
             <label className={styles.field}>
-              {tCheckout('phoneLabel')}
+              {t('defaultPayoutPhone')}
               <div className={styles.phonePrefixWrap}>
-                <span>237</span>
+                <span className={styles.phonePrefix}>+237</span>
                 <input
                   type="tel"
-                  inputMode="numeric"
-                  placeholder="6XX XXX XXX"
+                  inputMode="tel"
                   value={phoneNumber}
                   onChange={(e) => {
-                    const normalized = normalizeCameroonLocalPhone(e.target.value);
-                    setPhoneNumber(normalized);
-                    const detected = detectCameroonCarrierFromPrefix(normalized);
-                    if (detected) setChannel(detected);
+                    const local = normalizeCameroonLocalPhone(e.target.value);
+                    setPhoneNumber(local);
+                    const c = detectCameroonCarrierFromPrefix(local);
+                    if (c) setChannel(c);
                   }}
+                  placeholder="670 123 456"
                   required
                 />
               </div>
               <small>
-                {detectedCarrier === 'mtn'
-                  ? tCheckout('carrierDetected', { carrier: tCommon('mtnFull') })
-                  : detectedCarrier === 'orange'
-                    ? tCheckout('carrierDetected', { carrier: tCommon('orangeMoney') })
-                    : tCheckout('autoDetectHint')}
+                {resolvedCarrier === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')}
+                {defaultPhone &&
+                  normalizeCameroonLocalPhone(defaultPhone) !==
+                    normalizeCameroonLocalPhone(phoneNumber) && (
+                    <> · {t('diffDestFlagHint')}</>
+                  )}
               </small>
             </label>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label className={styles.field}>
-                {t('noteOptional')}
-                <input
-                  type="text"
-                  maxLength={200}
-                  placeholder={t('notePlaceholder')}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </label>
-            </div>
+
+            <label className={styles.field}>
+              {t('noteOptional')}
+              <input
+                type="text"
+                maxLength={200}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={t('notePlaceholder')}
+              />
+            </label>
+
+            <label className={styles.field}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Lock size={13} /> {t('confirmPasswordLabel')} *
+              </span>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t('confirmPasswordPlaceholder')}
+                required
+              />
+              <small>{t('confirmPasswordHint')}</small>
+            </label>
+
+            {parsedAmount >= MIN_PAYOUT_FCFA && (
+              <div className={styles.payoutConfirmBox} style={{ gridColumn: '1 / -1' }}>
+                <div>
+                  <span>{t('payoutSummaryDest')}</span>
+                  <b>
+                    {resolvedCarrier === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')} ·{' '}
+                    {maskCameroonPhone(phoneNumber)}
+                  </b>
+                </div>
+                <div>
+                  <span>{t('payoutSummaryAmount')}</span>
+                  <b>{formatNumber(parsedAmount, locale)} FCFA</b>
+                </div>
+              </div>
+            )}
+
             <div style={{ gridColumn: '1 / -1' }}>
               <button className={styles.primaryBtn} type="submit" disabled={submitting}>
                 {submitting ? t('submitting') : t('sendPayoutRequest')}
@@ -353,14 +529,7 @@ export function OrganizerBillingManager({
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <div>
-            <p className="overline" style={{ marginBottom: 6 }}>
-              {t('commercialPlan')}
-            </p>
-            <h2>
-              {t('organiserModelLead')} <em>{t('organiserModelEm')}</em>
-            </h2>
-          </div>
+          <h2>{t('commercialPlan')}</h2>
           <span className={styles.badge}>
             {isRevenueShare ? t('revenueShare') : t('fixedSub')}
           </span>
@@ -368,21 +537,21 @@ export function OrganizerBillingManager({
         <div className={styles.modelGrid}>
           <article className={`${styles.modelCard} ${isRevenueShare ? styles.modelCardActive : ''}`}>
             <div className={styles.modelCardTop}>
-              <span className={`${styles.badge} ${isRevenueShare ? '' : styles.badgeMuted}`}>
-                {isRevenueShare ? tCommon('active') : tCommon('open')}
+              <span className="overline" style={{ margin: 0 }}>
+                {t('revenueShare').toUpperCase()}
               </span>
-              {isRevenueShare && <CheckCircle2 size={17} color="#0f9d83" />}
+              {isRevenueShare && <span className={styles.badge}>{tCommon('active')}</span>}
             </div>
             <h3>{t('revenueShare')}</h3>
             <p>{t('revenueShareDesc')}</p>
-            <strong>{t('revenueShareRate', { rate: commissionRatePercent })}</strong>
+            <strong>{t('revenueShareRate', { pct: commissionRatePercent })}</strong>
           </article>
           <article className={`${styles.modelCard} ${!isRevenueShare ? styles.modelCardActive : ''}`}>
             <div className={styles.modelCardTop}>
-              <span className={`${styles.badge} ${!isRevenueShare ? '' : styles.badgeMuted}`}>
-                {!isRevenueShare ? tCommon('active') : tCommon('open')}
+              <span className="overline" style={{ margin: 0 }}>
+                {t('fixedSub').toUpperCase()}
               </span>
-              {!isRevenueShare && <CheckCircle2 size={17} color="#0f9d83" />}
+              {!isRevenueShare && <span className={styles.badge}>{tCommon('active')}</span>}
             </div>
             <h3>{t('fixedSub')}</h3>
             <p>{t('fixedSubDesc')}</p>
@@ -395,51 +564,101 @@ export function OrganizerBillingManager({
         <div className={styles.cardHeader}>
           <h2>{t('payoutHistory')}</h2>
           <div className={styles.filterGroup}>
-            {(['all', 'settled', 'pending', 'on_hold'] as const).map((item) => (
+            {(
+              [
+                ['all', tCommon('all')],
+                ['active', t('filterActivePayouts')],
+                ['settled', t('statusSettled')],
+                ['closed', t('filterClosedPayouts')],
+              ] as const
+            ).map(([key, label]) => (
               <button
-                key={item}
+                key={key}
                 type="button"
-                className={`${styles.filterBtn} ${filter === item ? styles.filterBtnActive : ''}`}
-                onClick={() => setFilter(item)}
+                className={`${styles.filterBtn} ${filter === key ? styles.filterBtnActive : ''}`}
+                onClick={() => setFilter(key)}
               >
-                {item === 'all' ? tCommon('all') : statusLabels[item]}
+                {label}
               </button>
             ))}
           </div>
         </div>
+
         {visiblePayouts.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#718091', margin: '10px 0' }}>{t('noPayoutsYet')}</p>
+          <p style={{ fontSize: 13, color: '#718091', margin: '12px 0' }}>{t('noPayoutsYet')}</p>
         ) : (
-          visiblePayouts.map((item) => (
-            <div className={styles.row} key={item.id}>
-              <div>
-                <b>{item.eventTitle}</b>
-                <small>
-                  {item.channel === 'mtn' ? tCommon('mtnMomo') : tCommon('orangeMoney')} · ••••{' '}
-                  {item.phoneLast4}
-                </small>
-              </div>
-              <span className={styles.rowMeta}>
-                {item.createdAt ? formatShortDate(item.createdAt, locale) : tCommon('justNow')}
-              </span>
-              <div className={styles.rowRight}>
-                <b style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-                  {formatNumber(item.amountFcfa, locale)} FCFA
-                </b>
-                <span
-                  className={`${styles.badge} ${
-                    item.status === 'on_hold'
-                      ? styles.badgeDanger
-                      : item.status === 'pending' || item.status === 'approved'
-                        ? styles.badgePending
-                        : ''
-                  }`}
-                >
-                  {statusLabels[item.status]}
-                </span>
-              </div>
-            </div>
-          ))
+          <div className={styles.payoutHistoryList}>
+            {visiblePayouts.map((item) => {
+              const stepIdx = stepIndexForStatus(item.status);
+              const isReturned = item.status === 'rejected' || item.status === 'failed';
+              return (
+                <article className={styles.payoutHistoryCard} key={item.id}>
+                  <div className={styles.payoutHistoryTop}>
+                    <div>
+                      <b>{formatNumber(item.amountFcfa, locale)} FCFA</b>
+                      <small>
+                        {item.eventTitle} ·{' '}
+                        {item.channel === 'orange' ? tCommon('orangeMoney') : tCommon('mtnMomo')} (
+                        {item.phoneMasked})
+                      </small>
+                      {item.createdAt && (
+                        <small>{formatShortDate(item.createdAt, locale)}</small>
+                      )}
+                    </div>
+                    <span
+                      className={`${styles.badge} ${
+                        item.status === 'settled'
+                          ? ''
+                          : isReturned
+                            ? styles.badgeDanger
+                            : item.status === 'on_hold'
+                              ? styles.badgePending
+                              : styles.badgeMuted
+                      }`}
+                    >
+                      {statusLabels[item.status]}
+                    </span>
+                  </div>
+
+                  {!isReturned ? (
+                    <div className={styles.payoutTracker} aria-label={statusLabels[item.status]}>
+                      {[
+                        t('trackerRequested'),
+                        t('trackerApproved'),
+                        t('trackerSending'),
+                        t('trackerSettled'),
+                      ].map((label, idx) => {
+                        const done = stepIdx >= idx + 1;
+                        return (
+                          <div
+                            key={label}
+                            className={`${styles.trackerStep} ${done ? styles.trackerStepDone : ''}`}
+                          >
+                            <i />
+                            <span>{label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className={styles.payoutReturnedNote}>
+                      {t('payoutFundsReturned')}
+                      {item.failureReason ? ` — ${item.failureReason}` : ''}
+                    </p>
+                  )}
+
+                  {item.settlementRef && (
+                    <small className={styles.payoutRefLine}>
+                      {t('settlementRefLabel')}: <b>{item.settlementRef}</b>
+                    </small>
+                  )}
+                  {item.note && !isReturned && (
+                    <small style={{ color: '#64748b' }}>{item.note}</small>
+                  )}
+                </article>
+              );
+            })}
+          </div>
         )}
       </section>
     </main>

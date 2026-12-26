@@ -635,3 +635,225 @@
     gap: 14px;
   }
 }
+
+/* ---------- Dual-Mode Admin Payout Queue & Fapshi Wallet ---------- */
+
+.walletBar {
+  margin-top: 18px;
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: #0e1624;
+  color: #f8fafc;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.walletMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.walletIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(32, 201, 166, 0.16);
+  color: #5eead4;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.walletMain b {
+  display: block;
+  font-size: 18px;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.walletMain small {
+  display: block;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.payoutQueueGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.payoutQueueCard {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  background: #f8fafc;
+  display: grid;
+  gap: 10px;
+}
+
+.payoutQueueHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.payoutQueueHead b {
+  display: block;
+  font-size: 18px;
+  color: #0e1624;
+  font-variant-numeric: tabular-nums;
+}
+
+.payoutQueueHead small {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.riskRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.riskPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.destBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.destBox span {
+  display: block;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.destBox b {
+  display: block;
+  font-family: var(--font-space-mono), monospace;
+  font-size: 13.5px;
+  color: #0e1624;
+  margin-top: 2px;
+}
+
+.payoutBtnStack {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.payoutBtnRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.disburseBtn {
+  border: 0;
+  background: #20c9a6;
+  color: #0b1623;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 0 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.disburseBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnDangerOutline {
+  border-color: #fecaca !important;
+  color: #b91c1c !important;
+  background: #ffffff !important;
+}
+
+.btnDangerSolid {
+  border: 0 !important;
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+.inlineActionBox,
+.inlineRejectBox {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+.inlineRejectBox {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.inlineActionBox label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.inlineActionBox input,
+.inlineRejectBox input {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 11px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.chipBtn {
+  border: 1px solid #fca5a5;
+  background: #fff;
+  color: #991b1b;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 860px) {
+  .payoutQueueGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
