@@ -38,6 +38,7 @@ import {
   formatContestantNumber,
   formatOrdinalRank,
 } from '@/lib/utils/ranking';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import {
   EVENT_TEMPLATE_LIST,
@@ -46,6 +47,7 @@ import {
 } from '@/features/event-templates/registry';
 import { TemplatePreviewStudio } from '@/features/event-templates/template-preview-studio';
 import { OrganizerApplicationsQueue } from '@/features/events/organizer-applications-queue';
+import { OrganizerWinnersPanel } from '@/features/events/organizer-winners-panel';
 import { ImageUploadField } from '@/components/shared/image-upload-field';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
 
@@ -157,7 +159,7 @@ export function OrganizerEventsStudio({
   const [applicationsByEvent, setApplicationsByEvent] = useState(initialApplicationsByEvent);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft' | 'completed'>('all');
   const [activeStudioTab, setActiveStudioTab] = useState<
-    'branding' | 'theme' | 'roster' | 'applications'
+    'branding' | 'theme' | 'roster' | 'applications' | 'winners'
   >('branding');
 
   useEffect(() => {
@@ -168,7 +170,13 @@ export function OrganizerEventsStudio({
     if (targetEventId && initialEvents.some((e) => e.id === targetEventId)) {
       setSelectedEventId(targetEventId);
     }
-    if (targetTab === 'applications' || targetTab === 'roster' || targetTab === 'theme' || targetTab === 'branding') {
+    if (
+      targetTab === 'applications' ||
+      targetTab === 'roster' ||
+      targetTab === 'theme' ||
+      targetTab === 'branding' ||
+      targetTab === 'winners'
+    ) {
       setActiveStudioTab(targetTab);
     }
   }, [initialEvents]);
@@ -1610,6 +1618,21 @@ export function OrganizerEventsStudio({
                 <span className={styles.pendingPill}>{pendingApplicationsCount}</span>
               )}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStudioTab === 'winners'}
+              className={`${styles.studioTab} ${activeStudioTab === 'winners' ? styles.studioTabActive : ''}`}
+              onClick={() => setActiveStudioTab('winners')}
+            >
+              {t('tabWinners')}
+              {getEventVotingPhase(selectedEvent) === 'announced' ? (
+                <span className={styles.tabStatusDotOk} aria-hidden="true" />
+              ) : getEventVotingPhase(selectedEvent) === 'closed' &&
+                selectedEvent.status !== 'draft' ? (
+                <span className={styles.tabStatusDotWarn} aria-hidden="true" />
+              ) : null}
+            </button>
           </div>
 
           {activeStudioTab === 'branding' && (
@@ -2472,6 +2495,18 @@ export function OrganizerEventsStudio({
                     ),
                   );
                 }
+              }}
+            />
+          )}
+
+          {activeStudioTab === 'winners' && (
+            <OrganizerWinnersPanel
+              event={selectedEvent}
+              contestants={selectedContestants}
+              onEventUpdated={(updatedEvent) => {
+                setEvents((prev) =>
+                  prev.map((ev) => (ev.id === updatedEvent.id ? updatedEvent : ev)),
+                );
               }}
             />
           )}

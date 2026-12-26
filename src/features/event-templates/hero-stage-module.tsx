@@ -1,11 +1,12 @@
 'use client';
 
-import { ArrowRight, Smartphone, Trophy, Users } from 'lucide-react';
+import { ArrowRight, Crown, Lock, Smartphone, Trophy, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import type { PublicContestant, PublicEvent } from '@/lib/services/public-data';
+import { getEventVotingPhase, type EventVotingPhase } from '@/lib/utils/event-lifecycle';
 
 interface CountdownParts {
   days: number;
@@ -62,13 +63,39 @@ export function HeroLiveCountdown({
   closesAt,
   variant = 'card',
   initialDays = 0,
+  votingPhase,
+  onExpired,
 }: {
   closesAt: string | null;
   variant?: 'card' | 'inline';
   initialDays?: number;
+  votingPhase?: EventVotingPhase;
+  onExpired?: () => void;
 }) {
   const tPub = useTranslations('publicPages');
-  const parts = useCountdown(closesAt);
+  const parts = useCountdown(votingPhase === 'open' || !votingPhase ? closesAt : null);
+
+  useEffect(() => {
+    if (parts?.expired && onExpired) {
+      onExpired();
+    }
+  }, [parts?.expired, onExpired]);
+
+  const effectiveClosed =
+    votingPhase === 'closed' || votingPhase === 'announced' || Boolean(parts?.expired);
+
+  if (effectiveClosed) {
+    const label =
+      votingPhase === 'announced' ? tPub('winnersAnnouncedBadge') : tPub('votingClosedBadge');
+    return (
+      <div className="ev-cd-inline" aria-live="polite">
+        <span className="ev-cd-inline-label">
+          {votingPhase === 'announced' ? <Crown size={13} /> : <Lock size={13} />}
+          {label}
+        </span>
+      </div>
+    );
+  }
 
   if (!closesAt) return null;
 
@@ -141,6 +168,12 @@ export function HeroStageCard({
   const locale = useLocale();
   const tPub = useTranslations('publicPages');
   const tCommon = useTranslations('common');
+  const [liveExpired, setLiveExpired] = useState(false);
+
+  const serverPhase = getEventVotingPhase(event);
+  const phase: EventVotingPhase =
+    serverPhase === 'announced' ? 'announced' : liveExpired ? 'closed' : serverPhase;
+  const isOpen = phase === 'open';
 
   const previewAvatars = contestants.slice(0, 5);
   const extraCount = Math.max(0, event.contestants - previewAvatars.length);
@@ -149,8 +182,22 @@ export function HeroStageCard({
     <div className="ev-stage-card">
       <div className="ev-stage-top">
         <span className="ev-stage-live">
-          <i aria-hidden="true" />
-          {tPub('votingOpenBadge')}
+          {phase === 'open' ? (
+            <>
+              <i aria-hidden="true" />
+              {tPub('votingOpenBadge')}
+            </>
+          ) : phase === 'announced' ? (
+            <>
+              <Crown size={12} aria-hidden="true" />
+              {tPub('winnersAnnouncedBadge')}
+            </>
+          ) : (
+            <>
+              <Lock size={12} aria-hidden="true" />
+              {tPub('votingClosedBadge')}
+            </>
+          )}
         </span>
 
         <span className="ev-stage-crest" aria-hidden="true">
@@ -168,13 +215,15 @@ export function HeroStageCard({
       </div>
 
       <div className="ev-stage-center">
-        {event.closesAt ? (
+        {isOpen && event.closesAt ? (
           <>
             <p className="ev-stage-overline">{tPub('votingClosesIn')}</p>
             <HeroLiveCountdown
               closesAt={event.closesAt}
               variant="card"
               initialDays={initialDays}
+              votingPhase={phase}
+              onExpired={() => setLiveExpired(true)}
             />
             {closesLabel && (
               <p className="ev-stage-date">
@@ -185,18 +234,20 @@ export function HeroStageCard({
         ) : (
           <div className="ev-stage-open-stat">
             <span className="ev-stage-open-icon">
-              {event.resultsVisible ? <Trophy size={22} /> : <Users size={22} />}
+              {phase === 'announced' ? (
+                <Crown size={22} />
+              ) : event.resultsVisible ? (
+                <Trophy size={22} />
+              ) : (
+                <Users size={22} />
+              )}
             </span>
             <b>
               {event.resultsVisible
                 ? formatNumber(event.totalVotes, locale)
                 : formatNumber(event.contestants, locale)}
             </b>
-            <span>
-              {event.resultsVisible
-                ? tPub('votesCast')
-                : termPlural}
-            </span>
+            <span>{event.resultsVisible ? tPub('votesCast') : termPlural}</span>
           </div>
         )}
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Check, Search, Share2, Trophy, X } from 'lucide-react';
+import { ArrowRight, Check, Crown, Search, Share2, Trophy, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
@@ -27,10 +27,14 @@ export function ContestantCard({
   contestant,
   eventSlug = 'miss-cameroon-2026',
   resultsVisible = true,
+  votingOpen = true,
+  winnerIds,
 }: {
   contestant: PublicContestant;
   eventSlug?: string;
   resultsVisible?: boolean;
+  votingOpen?: boolean;
+  winnerIds?: readonly string[];
 }) {
   const locale = useLocale();
   const tCommon = useTranslations('common');
@@ -39,6 +43,7 @@ export function ContestantCard({
 
   const profileHref = `/events/${eventSlug}/contestants/${contestant.slug}`;
   const voteHref = `/vote/${contestant.id}`;
+  const isWinner = Boolean(winnerIds?.includes(contestant.id));
   const metaParts = [
     contestant.category?.trim() || tPub('contestantCardLabel', { number: contestant.number }),
     contestant.city?.trim() || null,
@@ -108,10 +113,18 @@ export function ContestantCard({
           )}
         </Link>
 
-        {resultsVisible && contestant.rank !== null && contestant.rank <= 3 && (
-          <small>
-            <Trophy size={12} /> {formatOrdinalRank(contestant.rank, locale)}
+        {isWinner ? (
+          <small style={{ background: '#f59e0b', color: '#1b1102' }}>
+            <Crown size={12} /> {tPub('officialWinnerBadge')}
           </small>
+        ) : (
+          resultsVisible &&
+          contestant.rank !== null &&
+          contestant.rank <= 3 && (
+            <small>
+              <Trophy size={12} /> {formatOrdinalRank(contestant.rank, locale)}
+            </small>
+          )
         )}
       </div>
 
@@ -128,10 +141,18 @@ export function ContestantCard({
             : tCommon('resultsHidden')}
         </span>
         <div className="contestant-actions">
-          <Link href={profileHref}>{tCommon('profile')}</Link>
-          <Link className="card-vote" href={voteHref}>
-            {tCommon('vote')} <ArrowRight size={14} />
-          </Link>
+          {votingOpen ? (
+            <>
+              <Link href={profileHref}>{tCommon('profile')}</Link>
+              <Link className="card-vote" href={voteHref}>
+                {tCommon('vote')} <ArrowRight size={14} />
+              </Link>
+            </>
+          ) : (
+            <Link className="card-vote" href={profileHref} style={{ gridColumn: '1 / -1' }}>
+              {tPub('viewProfile')} <ArrowRight size={14} />
+            </Link>
+          )}
         </div>
       </div>
     </article>
@@ -142,10 +163,14 @@ export function ContestantDirectory({
   contestants,
   eventSlug,
   resultsVisible = true,
+  votingOpen = true,
+  winnerIds,
 }: {
   contestants: PublicContestant[];
   eventSlug: string;
   resultsVisible?: boolean;
+  votingOpen?: boolean;
+  winnerIds?: readonly string[];
 }) {
   const tPub = useTranslations('publicPages');
   const allKey = '__ALL__';
@@ -213,6 +238,8 @@ export function ContestantDirectory({
               contestant={x}
               eventSlug={eventSlug}
               resultsVisible={resultsVisible}
+              votingOpen={votingOpen}
+              winnerIds={winnerIds}
             />
           ))}
         </div>

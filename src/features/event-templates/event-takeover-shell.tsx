@@ -15,6 +15,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { PublicEvent } from '@/lib/services/public-data';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import type { UserRole } from '@/types/domain';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
@@ -80,6 +81,15 @@ export function EventTakeoverLayout({
   const termPlural = tTpl('contestantPlural');
   const hasRules = event.rules.length > 0;
   const isLightHeader = event.template === 'church';
+  const phase = getEventVotingPhase(event);
+  const ctaHref =
+    phase === 'announced' ? '/#winners' : phase === 'closed' ? '/leaderboard' : '/#finalists';
+  const ctaLabel =
+    phase === 'announced'
+      ? tNav('winnersShort')
+      : phase === 'closed'
+        ? tNav('standingsShort')
+        : tNav('voteShort');
 
   useEffect(() => {
     let active = true;
@@ -210,8 +220,8 @@ export function EventTakeoverLayout({
               </Link>
             )}
 
-            <Link className="btn btn-primary ev-vote-cta" href="/#finalists">
-              <span>{tNav('voteShort')}</span>
+            <Link className="btn btn-primary ev-vote-cta" href={ctaHref}>
+              <span>{ctaLabel}</span>
               <ArrowRight size={14} />
             </Link>
 

@@ -4,14 +4,21 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  Crown,
+  Lock,
   Smartphone,
   Trophy,
   Users,
 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ContestantDirectory } from '@/components/public/contestants';
+import { OfficialWinnersShowcase } from '@/components/public/official-winners-showcase';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber, type AppLocale } from '@/lib/i18n/locale';
+import {
+  getEventVotingPhase,
+  isEventAcceptingApplications,
+} from '@/lib/utils/event-lifecycle';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import {
   daysUntilClose,
@@ -40,8 +47,24 @@ export async function EventTakeoverHome({
   ]);
 
   const spec = getEventTemplate(event.template);
-  const kicker = event.heroKicker?.trim() || tTpl('defaultKicker');
-  const cta = event.ctaLabel?.trim() || tTpl('defaultCta');
+  const phase = getEventVotingPhase(event);
+  const votingOpen = phase === 'open';
+  const acceptingApplications = isEventAcceptingApplications(event);
+  const winnerIds = phase === 'announced' ? event.announcedWinnerIds : undefined;
+  const kicker =
+    phase === 'announced'
+      ? tPub('officialWinnersOverline')
+      : phase === 'closed'
+        ? tPub('votingClosedBadge')
+        : event.heroKicker?.trim() || tTpl('defaultKicker');
+  const cta =
+    phase === 'announced'
+      ? tPub('viewOfficialWinners')
+      : phase === 'closed'
+        ? tPub('viewFinalStandings')
+        : event.ctaLabel?.trim() || tTpl('defaultCta');
+  const primaryHeroHref =
+    phase === 'announced' ? '#winners' : phase === 'closed' ? '#standings' : '#finalists';
   const term = tTpl('contestantTerm');
   const termLower = term.toLowerCase();
   const termPlural = tTpl('contestantPlural');
@@ -94,7 +117,7 @@ export async function EventTakeoverHome({
             <p className="tpl-hero-desc">{event.description}</p>
 
             <div className="hero-buttons ev-hero-centered-actions">
-              <a className="btn btn-primary" href="#finalists">
+              <a className="btn btn-primary" href={primaryHeroHref}>
                 {cta} <ArrowRight size={17} />
               </a>
               <a
@@ -112,6 +135,7 @@ export async function EventTakeoverHome({
                     closesAt={event.closesAt}
                     variant="card"
                     initialDays={initialDays}
+                    votingPhase={phase}
                   />
                 </div>
               )}
@@ -186,7 +210,7 @@ export async function EventTakeoverHome({
             <p className="tpl-hero-desc">{event.description}</p>
 
             <div className="hero-buttons ev-hero-centered-actions">
-              <a className="btn btn-primary" href="#finalists">
+              <a className="btn btn-primary" href={primaryHeroHref}>
                 {cta} <ArrowRight size={17} />
               </a>
               <a
@@ -204,6 +228,7 @@ export async function EventTakeoverHome({
                     closesAt={event.closesAt}
                     variant="card"
                     initialDays={initialDays}
+                    votingPhase={phase}
                   />
                 </div>
               )}
@@ -264,7 +289,7 @@ export async function EventTakeoverHome({
             <h1>{event.title}</h1>
             <p className="tpl-hero-desc">{event.description}</p>
             <div className="hero-buttons ev-hero-centered-actions">
-              <a className="btn btn-primary" href="#finalists">
+              <a className="btn btn-primary" href={primaryHeroHref}>
                 {cta} <ArrowRight size={17} />
               </a>
               <a
@@ -279,6 +304,7 @@ export async function EventTakeoverHome({
                 closesAt={event.closesAt}
                 variant="inline"
                 initialDays={initialDays}
+                votingPhase={phase}
               />
             )}
           </div>
@@ -289,7 +315,7 @@ export async function EventTakeoverHome({
               <h1>{event.title}</h1>
               <p className="tpl-hero-desc">{event.description}</p>
               <div className="hero-buttons">
-                <a className="btn btn-primary" href="#finalists">
+                <a className="btn btn-primary" href={primaryHeroHref}>
                   {cta} <ArrowRight size={17} />
                 </a>
                 <a
@@ -346,10 +372,28 @@ export async function EventTakeoverHome({
       <div className="tpl-stats-band">
         <div className="tpl-stats site-wrap">
           <div>
-            <Clock3 />
+            {phase === 'announced' ? (
+              <Crown />
+            ) : phase === 'closed' ? (
+              <Lock />
+            ) : (
+              <Clock3 />
+            )}
             <span>
-              <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
-              {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
+              {phase === 'announced' ? (
+                <>
+                  <b>{tPub('winnersAnnouncedStatus')}</b> {tPub('results')}
+                </>
+              ) : phase === 'closed' ? (
+                <>
+                  <b>{tPub('votingClosedStatus')}</b> {tPub('finalStandingsTitle')}
+                </>
+              ) : (
+                <>
+                  <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
+                  {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
+                </>
+              )}
             </span>
           </div>
           <div>
@@ -386,6 +430,19 @@ export async function EventTakeoverHome({
         </div>
       </div>
 
+      {phase === 'announced' && (
+        <OfficialWinnersShowcase event={event} contestants={contestants} />
+      )}
+
+      {phase === 'closed' && (
+        <div className="site-wrap" style={{ paddingTop: 28 }}>
+          <div className="hidden-results-banner" style={{ marginTop: 0 }}>
+            <strong>{tPub('votingClosedBannerTitle')}</strong>{' '}
+            {tPub('votingClosedBannerBody', { organizer: event.organizer })}
+          </div>
+        </div>
+      )}
+
       <section className="ev-section site-wrap" id="finalists">
         <div className="ev-section-head">
           <div>
@@ -399,7 +456,7 @@ export async function EventTakeoverHome({
           </Link>
         </div>
 
-        {event.contestantRegistrationMode === 'self_apply' && (
+        {acceptingApplications && (
           <div className="ev-apply-banner">
             <div>
               <b>{tPub('applyBannerTitle')}</b>
@@ -418,6 +475,8 @@ export async function EventTakeoverHome({
             contestants={contestants}
             eventSlug={event.slug}
             resultsVisible={event.resultsVisible}
+            votingOpen={votingOpen}
+            winnerIds={winnerIds}
           />
         )}
       </section>
@@ -498,9 +557,18 @@ export async function EventTakeoverHome({
                       />
                     </div>
                   </div>
-                  <Link className="btn btn-primary btn-sm" href={`/vote/${item.id}`}>
-                    {tCommon('vote')}
-                  </Link>
+                  {votingOpen ? (
+                    <Link className="btn btn-primary btn-sm" href={`/vote/${item.id}`}>
+                      {tCommon('vote')}
+                    </Link>
+                  ) : (
+                    <Link
+                      className="btn btn-ghost btn-sm"
+                      href={`/events/${event.slug}/contestants/${item.slug}`}
+                    >
+                      {tCommon('profile')}
+                    </Link>
+                  )}
                 </article>
                 );
               })}

@@ -9,9 +9,11 @@ import type { SessionUser } from '@/lib/auth/session';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
+import { isStopDatePassed, resolveOfficialWinners } from '@/lib/utils/event-lifecycle';
 import type {
   createContestantSchema,
   createEventSchema,
+  eventWinnersActionSchema,
   updateContestantSchema,
   updateEventSchema,
 } from '@/validations/schemas';
@@ -43,6 +45,13 @@ function toEventDocument(id: string, data: Record<string, unknown>): EventDocume
     ...(data as Omit<EventDocument, 'id'>),
     contestantRegistrationMode: mode,
     applicationWhatsappPhone: (data.applicationWhatsappPhone as string | null | undefined) ?? null,
+    votingClosedAt: (data.votingClosedAt as string | null | undefined) ?? null,
+    winnersAnnouncedAt: (data.winnersAnnouncedAt as string | null | undefined) ?? null,
+    winnerAnnouncementNote: (data.winnerAnnouncementNote as string | null | undefined) ?? null,
+    winnerDisplayMode: data.winnerDisplayMode === 'champion' ? 'champion' : 'podium',
+    announcedWinnerIds: Array.isArray(data.announcedWinnerIds)
+      ? data.announcedWinnerIds.map(String)
+      : [],
     id,
   });
 }
@@ -394,6 +403,141 @@ export async function closeCompetition(
       ...eventData,
       status: 'completed',
       updatedAt: new Date().toISOString(),
+    });
+  });
+
+  revalidatePublicCompetitionCache();
+  return result;
+}
+
+/**
+ * Counts pending Mobile Money transactions for an event using a single-field query
+ * to avoid requiring a Firestore composite index.
+ */
+export async function countPendingEventTransactions(eventId: string): Promise<number> {
+  const db = getFirebaseAdminFirestore();
+  const snapshot = await db
+    .collection('paymentTransactions')
+    .where('eventId', '==', eventId)
+    .get();
+  let count = 0;
+  for (const doc of snapshot.docs) {
+    if (doc.data()?.status === 'pending') {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * Manages voting close/reopen and official winner announcement transitions transactionally.
+ */
+export async function manageEventWinnersAndClosing(
+  eventId: string,
+  input: z.infer<typeof eventWinnersActionSchema>,
+  actor: SessionUser,
+): Promise<EventDocument> {
+  const db = getFirebaseAdminFirestore();
+  const eventRef = db.collection('events').doc(eventId);
+  const auditRef = db.collection('auditLogs').doc();
+
+  // Pre-load contestants outside the transaction only for announce_winners.
+  const preloadedContestants =
+    input.action === 'announce_winners' ? await listEventContestants(eventId) : [];
+
+  const result = await db.runTransaction(async (transaction) => {
+    const eventSnap = await transaction.get(eventRef);
+    if (!eventSnap.exists) {
+      throw new Error('EVENT_NOT_FOUND');
+    }
+
+    const existing = eventSnap.data() ?? {};
+    const ownerId = String(existing.organizerId ?? '');
+    if (actor.role !== 'super_admin' && ownerId !== actor.uid) {
+      throw new Error('FORBIDDEN');
+    }
+
+    const existingSerialized = toEventDocument(eventId, existing);
+    const updates: Record<string, unknown> = {
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    const nowIso = new Date().toISOString();
+    let auditAction = 'event.updated';
+    const auditDetails: Record<string, unknown> = {};
+
+    if (input.action === 'close_voting') {
+      updates.votingClosedAt = FieldValue.serverTimestamp();
+      auditAction = 'event.voting_closed';
+    } else if (input.action === 'reopen_voting') {
+      if (existingSerialized.winnersAnnouncedAt) {
+        throw new Error('ALREADY_ANNOUNCED');
+      }
+      if (existingSerialized.status === 'completed') {
+        throw new Error('EVENT_COMPLETED');
+      }
+      if (isStopDatePassed(existingSerialized.closesAt)) {
+        throw new Error('STOP_DATE_PASSED');
+      }
+      updates.votingClosedAt = null;
+      auditAction = 'event.voting_reopened';
+    } else if (input.action === 'announce_winners') {
+      if (preloadedContestants.length === 0) {
+        throw new Error('NO_CONTESTANTS');
+      }
+      const { champions } = resolveOfficialWinners(preloadedContestants);
+      const championIds = champions.map((c) => c.id);
+      updates.winnersAnnouncedAt = FieldValue.serverTimestamp();
+      if (!existingSerialized.votingClosedAt) {
+        updates.votingClosedAt = FieldValue.serverTimestamp();
+      }
+      updates.resultVisibility = 'live';
+      updates.winnerAnnouncementNote = input.note?.trim() || null;
+      updates.winnerDisplayMode = input.displayMode;
+      updates.announcedWinnerIds = championIds;
+      auditAction = 'event.winners_announced';
+      auditDetails.announcedWinnerIds = championIds;
+      auditDetails.displayMode = input.displayMode;
+    } else if (input.action === 'update_announcement') {
+      if (!existingSerialized.winnersAnnouncedAt) {
+        throw new Error('NOT_ANNOUNCED');
+      }
+      updates.winnerAnnouncementNote = input.note?.trim() || null;
+      updates.winnerDisplayMode = input.displayMode;
+      auditAction = 'event.announcement_updated';
+      auditDetails.displayMode = input.displayMode;
+    } else if (input.action === 'retract_announcement') {
+      updates.winnersAnnouncedAt = null;
+      updates.announcedWinnerIds = [];
+      auditAction = 'event.announcement_retracted';
+    }
+
+    transaction.update(eventRef, updates);
+    transaction.set(auditRef, {
+      action: auditAction,
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      targetType: 'event',
+      targetId: eventId,
+      details: auditDetails,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return toEventDocument(eventId, {
+      ...existing,
+      ...updates,
+      votingClosedAt:
+        updates.votingClosedAt === null
+          ? null
+          : updates.votingClosedAt
+            ? nowIso
+            : existingSerialized.votingClosedAt,
+      winnersAnnouncedAt:
+        updates.winnersAnnouncedAt === null
+          ? null
+          : updates.winnersAnnouncedAt
+            ? nowIso
+            : existingSerialized.winnersAnnouncedAt,
+      updatedAt: nowIso,
     });
   });
 

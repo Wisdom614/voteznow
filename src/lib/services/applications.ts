@@ -6,6 +6,7 @@ import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { getEventById, getEventBySlug } from '@/lib/services/competitions';
 import { getOrganizerSettings } from '@/lib/services/organizer-settings';
 import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
+import { isEventAcceptingApplications } from '@/lib/utils/event-lifecycle';
 import type {
   ApplicationStatus,
   ContestantApplicationDocument,
@@ -115,10 +116,7 @@ export async function submitContestantApplication(
   if (!event) {
     throw new Error('EVENT_NOT_FOUND');
   }
-  if (
-    event.status === 'completed' ||
-    (event.contestantRegistrationMode ?? 'manual') !== 'self_apply'
-  ) {
+  if (!isEventAcceptingApplications(event)) {
     throw new Error('APPLICATIONS_CLOSED');
   }
 

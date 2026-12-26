@@ -5,7 +5,10 @@ import type {
   EventDefaultLanguage,
   EventHeroVisualMode,
   EventLogoMode,
+  EventStatus,
   EventTemplateKey,
+  EventVotingPhase,
+  WinnerDisplayMode,
 } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatShortDate } from '@/lib/i18n/locale';
@@ -16,6 +19,10 @@ import {
 } from '@/lib/services/competitions';
 import { getOrganizerSettings } from '@/lib/services/organizer-settings';
 import { PUBLIC_COMPETITION_TAG } from '@/lib/services/public-cache';
+import {
+  getEventVotingPhase,
+  isEventAcceptingApplications,
+} from '@/lib/utils/event-lifecycle';
 import { computeCompetitionRanks, sortContestantsByVotes } from '@/lib/utils/ranking';
 
 export interface PublicEvent {
@@ -24,7 +31,14 @@ export interface PublicEvent {
   title: string;
   organizer: string;
   description: string;
+  status: EventStatus;
   closesAt: string | null;
+  votingClosedAt: string | null;
+  winnersAnnouncedAt: string | null;
+  winnerAnnouncementNote: string | null;
+  winnerDisplayMode: WinnerDisplayMode;
+  announcedWinnerIds: string[];
+  votingPhase: EventVotingPhase;
   template: EventTemplateKey;
   contestants: number;
   totalVotes: number;
@@ -64,7 +78,8 @@ function mapLiveEventAndContestants(
   eventDoc: NonNullable<Awaited<ReturnType<typeof getEventBySlug>>>,
   contestantDocs: Awaited<ReturnType<typeof listEventContestants>>,
 ): { event: PublicEvent; contestants: PublicContestant[] } {
-  const resultsVisible = eventDoc.resultVisibility === 'live';
+  const resultsVisible =
+    eventDoc.resultVisibility === 'live' || Boolean(eventDoc.winnersAnnouncedAt);
   const sorted = sortContestantsByVotes(contestantDocs);
   const ranks = computeCompetitionRanks(sorted);
   const totalVotes =
@@ -77,7 +92,16 @@ function mapLiveEventAndContestants(
       title: eventDoc.title,
       organizer: eventDoc.organizerName,
       description: eventDoc.description,
+      status: eventDoc.status,
       closesAt: eventDoc.closesAt ?? null,
+      votingClosedAt: eventDoc.votingClosedAt ?? null,
+      winnersAnnouncedAt: eventDoc.winnersAnnouncedAt ?? null,
+      winnerAnnouncementNote: eventDoc.winnerAnnouncementNote ?? null,
+      winnerDisplayMode: eventDoc.winnerDisplayMode === 'champion' ? 'champion' : 'podium',
+      announcedWinnerIds: Array.isArray(eventDoc.announcedWinnerIds)
+        ? eventDoc.announcedWinnerIds.map(String)
+        : [],
+      votingPhase: getEventVotingPhase(eventDoc),
       template: eventDoc.template,
       contestants: Math.max(eventDoc.contestantCount || 0, sorted.length),
       totalVotes,
@@ -165,7 +189,15 @@ export const getPublicActiveData = cache(
     contestants: PublicContestant[];
   }> => {
     try {
-      return await loadActiveDataCached();
+      const data = await loadActiveDataCached();
+      if (!data.event) return data;
+      return {
+        ...data,
+        event: {
+          ...data.event,
+          votingPhase: getEventVotingPhase(data.event),
+        },
+      };
     } catch (error) {
       console.error('Unable to load active competition from Firestore:', error);
       return { event: null, contestants: [] };
@@ -181,7 +213,15 @@ export const getPublicEventBySlug = cache(
     contestants: PublicContestant[];
   }> => {
     try {
-      return await loadEventBySlugCached(slug);
+      const data = await loadEventBySlugCached(slug);
+      if (!data.event) return data;
+      return {
+        ...data,
+        event: {
+          ...data.event,
+          votingPhase: getEventVotingPhase(data.event),
+        },
+      };
     } catch (error) {
       console.error('Unable to fetch event by slug:', error);
       return { event: null, contestants: [] };
@@ -222,9 +262,7 @@ export const getApplyEventBySlug = cache(
       }
       const contestants = await listEventContestants(liveEvent.id);
       const { event } = mapLiveEventAndContestants(liveEvent, contestants);
-      const isOpen =
-        liveEvent.status !== 'completed' &&
-        (liveEvent.contestantRegistrationMode ?? 'manual') === 'self_apply';
+      const isOpen = isEventAcceptingApplications(liveEvent);
 
       const categories = Array.from(
         new Set(contestants.map((c) => c.category?.trim()).filter(Boolean) as string[]),

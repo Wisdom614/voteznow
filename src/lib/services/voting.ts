@@ -21,6 +21,7 @@ import {
 } from '@/lib/fapshi/client';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
+import { isEventAcceptingVotes } from '@/lib/utils/event-lifecycle';
 import type { initializeVoteSchema } from '@/validations/schemas';
 
 export type PaymentMethod = 'mtn' | 'orange';
@@ -194,6 +195,17 @@ export async function initializeVoteTransaction(
 
     if (pointer?.eventId !== input.eventId || eventData.status !== 'active') {
       throw new Error('EVENT_NOT_ACTIVE');
+    }
+
+    if (
+      !isEventAcceptingVotes({
+        status: String(eventData.status ?? ''),
+        closesAt: toIso(eventData.closesAt),
+        votingClosedAt: toIso(eventData.votingClosedAt),
+        winnersAnnouncedAt: toIso(eventData.winnersAnnouncedAt),
+      })
+    ) {
+      throw new Error('VOTING_CLOSED');
     }
 
     if (!contestantSnap.exists) throw new Error('CONTESTANT_NOT_FOUND');

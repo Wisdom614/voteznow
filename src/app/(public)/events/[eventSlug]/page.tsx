@@ -11,6 +11,7 @@ import {
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { ContestantCard } from '@/components/public/contestants';
+import { OfficialWinnersShowcase } from '@/components/public/official-winners-showcase';
 import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
 import { Breadcrumbs, EventHero, EventStats } from '@/components/public/page-parts';
 import styles from '@/components/public/event-subpages.module.css';
@@ -22,6 +23,10 @@ import { resolveEventLocale } from '@/i18n/server-locale';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import { formatClosesAt, getPublicEventBySlug } from '@/lib/services/public-data';
+import {
+  getEventVotingPhase,
+  isEventAcceptingApplications,
+} from '@/lib/utils/event-lifecycle';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,6 +65,10 @@ export default async function EventPage({
   const termPlural = tTpl('contestantPlural');
   const monogram = eventMonogram(event.title, event.logoLetters);
   const featured = contestants.slice(0, 6);
+  const phase = getEventVotingPhase(event);
+  const votingOpen = phase === 'open';
+  const acceptingApplications = isEventAcceptingApplications(event);
+  const winnerIds = phase === 'announced' ? event.announcedWinnerIds : undefined;
 
   return (
     <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
@@ -83,6 +92,19 @@ export default async function EventPage({
           />
           <EventStats event={event} locale={eventLocale} />
           <Breadcrumbs items={[[event.title]]} locale={eventLocale} />
+
+          {phase === 'announced' && (
+            <OfficialWinnersShowcase event={event} contestants={contestants} />
+          )}
+
+          {phase === 'closed' && (
+            <div className="site-wrap" style={{ paddingTop: 24 }}>
+              <div className="hidden-results-banner" style={{ marginTop: 0 }}>
+                <strong>{tPub('votingClosedBannerTitle')}</strong>{' '}
+                {tPub('votingClosedBannerBody', { organizer: event.organizer })}
+              </div>
+            </div>
+          )}
 
           <section className={styles.section} id="details">
             <div className={`site-wrap ${styles.overviewGrid}`}>
@@ -190,14 +212,23 @@ export default async function EventPage({
                   <Link
                     className="btn btn-primary"
                     style={{ width: '100%' }}
-                    href={`/events/${event.slug}/contestants`}
+                    href={
+                      phase === 'announced'
+                        ? `#winners`
+                        : `/events/${event.slug}/contestants`
+                    }
                   >
-                    {event.ctaLabel?.trim() || tTpl('defaultCta')} <ArrowRight size={16} />
+                    {phase === 'announced'
+                      ? tPub('viewOfficialWinners')
+                      : phase === 'closed'
+                        ? tPub('viewFinalStandings')
+                        : event.ctaLabel?.trim() || tTpl('defaultCta')}{' '}
+                    <ArrowRight size={16} />
                   </Link>
                   <Link className={styles.secondaryBtn} href="/leaderboard">
                     <Trophy size={15} /> {tPub('fullLeaderboard')}
                   </Link>
-                  {event.contestantRegistrationMode === 'self_apply' && (
+                  {acceptingApplications && (
                     <Link className={styles.secondaryBtn} href={`/events/${event.slug}/apply`}>
                       {tPub('applyBannerCta')} <ArrowRight size={15} />
                     </Link>
@@ -231,6 +262,8 @@ export default async function EventPage({
                         contestant={item}
                         eventSlug={event.slug}
                         resultsVisible={event.resultsVisible}
+                        votingOpen={votingOpen}
+                        winnerIds={winnerIds}
                       />
                     ))}
                   </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Trophy } from 'lucide-react';
+import { ArrowRight, Crown, Lock, Trophy } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { Breadcrumbs } from '@/components/public/page-parts';
@@ -13,6 +13,7 @@ import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { getPublicEventBySlug } from '@/lib/services/public-data';
 
@@ -91,9 +92,17 @@ export default async function ContestantPage({
   ]);
   const term = tTpl('contestantTerm');
   const termPlural = tTpl('contestantPlural');
+  const phase = getEventVotingPhase(event);
+  const votingOpen = phase === 'open';
+  const winnerIds = phase === 'announced' ? event.announcedWinnerIds : undefined;
+  const isOfficialWinner =
+    phase === 'announced' &&
+    Boolean(event.announcedWinnerIds.includes(contestant.id) || contestant.rank === 1);
   const firstName = contestant.name.split(' ')[0] || contestant.name;
   const votePath = `/vote/${contestant.id}`;
   const profilePath = `/events/${event.slug}/contestants/${contestant.slug}`;
+  const resultsHref =
+    phase === 'announced' ? `/events/${event.slug}#winners` : '/leaderboard';
 
   const leaderVotes = contestants[0]?.votes ?? 0;
   const myVotes = contestant.votes ?? 0;
@@ -135,11 +144,18 @@ export default async function ContestantPage({
                   <span className={styles.numberBadge}>
                     {formatContestantNumber(contestant.number, locale)}
                   </span>
-                  {event.resultsVisible && contestant.rank !== null && (
+                  {isOfficialWinner ? (
                     <span className={styles.rankBadge}>
-                      <Trophy size={13} /> {formatOrdinalRank(contestant.rank, locale)}
-                      {contestant.rank === 1 && myVotes > 0 ? ` ${tCand('leading')}` : ''}
+                      <Crown size={13} /> {tCommon('officialWinnerShort')}
                     </span>
+                  ) : (
+                    event.resultsVisible &&
+                    contestant.rank !== null && (
+                      <span className={styles.rankBadge}>
+                        <Trophy size={13} /> {formatOrdinalRank(contestant.rank, locale)}
+                        {contestant.rank === 1 && myVotes > 0 ? ` ${tCand('leading')}` : ''}
+                      </span>
+                    )
                   )}
                 </div>
 
@@ -246,9 +262,23 @@ export default async function ContestantPage({
               </div>
 
               <div className={styles.ctaRow}>
-                <Link className={`btn btn-primary ${styles.ctaPrimary}`} href={votePath}>
-                  {tCand('voteFor', { name: firstName })} <ArrowRight size={17} />
-                </Link>
+                {votingOpen ? (
+                  <Link className={`btn btn-primary ${styles.ctaPrimary}`} href={votePath}>
+                    {tCand('voteFor', { name: firstName })} <ArrowRight size={17} />
+                  </Link>
+                ) : (
+                  <Link className={`btn btn-primary ${styles.ctaPrimary}`} href={resultsHref}>
+                    {phase === 'announced' ? (
+                      <>
+                        <Crown size={16} /> {tCommon('viewWinnersShort')}
+                      </>
+                    ) : (
+                      <>
+                        <Lock size={16} /> {tCommon('votingClosedShort')}
+                      </>
+                    )}
+                  </Link>
+                )}
                 <QuickShareTrigger
                   contestantName={contestant.name}
                   contestantNumber={contestant.number}
@@ -282,6 +312,8 @@ export default async function ContestantPage({
                     contestant={x}
                     eventSlug={event.slug}
                     resultsVisible={event.resultsVisible}
+                    votingOpen={votingOpen}
+                    winnerIds={winnerIds}
                     key={x.id}
                   />
                 ))}
@@ -291,9 +323,16 @@ export default async function ContestantPage({
         </main>
 
         <div className={styles.mobileBar}>
-          <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={votePath}>
-            {tCand('voteFor', { name: firstName })} <ArrowRight size={16} />
-          </Link>
+          {votingOpen ? (
+            <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={votePath}>
+              {tCand('voteFor', { name: firstName })} <ArrowRight size={16} />
+            </Link>
+          ) : (
+            <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={resultsHref}>
+              {phase === 'announced' ? tCommon('viewWinnersShort') : tCommon('votingClosedShort')}{' '}
+              <ArrowRight size={16} />
+            </Link>
+          )}
         </div>
       </EventTakeoverLayout>
     </EventLocaleProvider>

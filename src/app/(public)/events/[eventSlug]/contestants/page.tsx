@@ -12,6 +12,7 @@ import { ThemeHeroArt } from '@/features/event-templates/theme-art';
 import { resolveEventLocale } from '@/i18n/server-locale';
 import { formatFcfa } from '@/lib/i18n/locale';
 import { getPublicEventBySlug } from '@/lib/services/public-data';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,9 @@ export default async function ContestantsPage({
   ]);
   const term = tTpl('contestantTerm');
   const termPlural = tTpl('contestantPlural');
+  const phase = getEventVotingPhase(event);
+  const votingOpen = phase === 'open';
+  const winnerIds = phase === 'announced' ? event.announcedWinnerIds : undefined;
   const countLabel =
     event.contestants === 1 ? term.toLowerCase() : termPlural.toLowerCase();
 
@@ -89,6 +93,8 @@ export default async function ContestantsPage({
                 contestants={contestants}
                 eventSlug={event.slug}
                 resultsVisible={event.resultsVisible}
+                votingOpen={votingOpen}
+                winnerIds={winnerIds}
               />
             )}
           </main>

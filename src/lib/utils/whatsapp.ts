@@ -129,3 +129,54 @@ export function buildInviteToApplyMessage({
   }
   return `Applications are open for ${eventTitle}! Submit your profile in minutes: ${applyUrl}`;
 }
+
+/**
+ * Concise WhatsApp share text for announcing official event winners (handles ties cleanly).
+ */
+export function buildWinnerAnnouncementWhatsappMessage({
+  locale,
+  eventTitle,
+  winnerNames,
+  note,
+  eventUrl,
+}: {
+  locale: AppLocale;
+  eventTitle: string;
+  winnerNames: string[];
+  note?: string | null;
+  eventUrl: string;
+}): string {
+  const cleanNames = winnerNames.map((n) => n.trim()).filter(Boolean);
+  const formattedNames =
+    cleanNames.length <= 1
+      ? cleanNames[0] ?? ''
+      : cleanNames.length === 2
+        ? locale === 'fr'
+          ? `${cleanNames[0]} et ${cleanNames[1]}`
+          : `${cleanNames[0]} & ${cleanNames[1]}`
+        : `${cleanNames.slice(0, -1).join(', ')} ${locale === 'fr' ? 'et' : '&'} ${cleanNames[cleanNames.length - 1]}`;
+  const isTie = cleanNames.length > 1;
+  const cleanNote = note?.trim();
+
+  if (locale === 'fr') {
+    const lines = [
+      `🏆 Résultats officiels — ${eventTitle}`,
+      isTie
+        ? `Félicitations aux co-vainqueurs : ${formattedNames} !`
+        : `Félicitations à notre vainqueur officiel : ${formattedNames} !`,
+    ];
+    if (cleanNote) lines.push(`« ${cleanNote} »`);
+    lines.push(`Voir le classement final : ${eventUrl}`);
+    return lines.join('\n');
+  }
+
+  const lines = [
+    `🏆 Official Results — ${eventTitle}`,
+    isTie
+      ? `Congratulations to our tied co-winners: ${formattedNames}!`
+      : `Congratulations to our official winner: ${formattedNames}!`,
+  ];
+  if (cleanNote) lines.push(`"${cleanNote}"`);
+  lines.push(`View the final standings: ${eventUrl}`);
+  return lines.join('\n');
+}

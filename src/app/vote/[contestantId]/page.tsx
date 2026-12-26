@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { ArrowLeft, Crown, Lock } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { VoteCheckout } from '@/components/public/interactions';
@@ -10,7 +10,10 @@ import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
 import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
 import { isSandboxVotingAllowed } from '@/lib/fapshi/client';
+import { formatShortDate } from '@/lib/i18n/locale';
 import { getPublicContestantById } from '@/lib/services/public-data';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
+import { formatContestantNumber } from '@/lib/utils/ranking';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,6 +86,70 @@ export default async function VotePage({
   const firstName = contestant.name.split(' ')[0] || contestant.name;
   const sandboxMode = isSandboxVotingAllowed();
   const profileHref = `/events/${event.slug}/contestants/${contestant.slug}`;
+  const phase = getEventVotingPhase(event);
+
+  if (phase !== 'open') {
+    const isAnnounced = phase === 'announced';
+    const closedDate = event.votingClosedAt ?? event.closesAt;
+    const resultsHref = isAnnounced ? `/events/${event.slug}#winners` : '/leaderboard';
+    return (
+      <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
+        <EventTakeoverLayout event={event}>
+          <main className={voteStyles.shell}>
+            <div className={voteStyles.topBar}>
+              <Link href={profileHref} className={voteStyles.backLink}>
+                <ArrowLeft size={15} />
+                <span>{tCheckout('backToProfile', { name: firstName })}</span>
+              </Link>
+              <span className={voteStyles.secureCue}>
+                {isAnnounced ? <Crown size={13} /> : <Lock size={13} />}
+                <span>{event.title}</span>
+              </span>
+            </div>
+
+            <div className={voteStyles.receipt} style={{ textAlign: 'center', padding: '32px 22px' }}>
+              <div className={voteStyles.receiptHero}>
+                <span className={voteStyles.receiptCheck}>
+                  {isAnnounced ? <Crown size={28} /> : <Lock size={26} />}
+                </span>
+                <h1 className={voteStyles.receiptHeroAmount} style={{ fontSize: 26 }}>
+                  {isAnnounced
+                    ? tCheckout('winnersAnnouncedTitle')
+                    : tCheckout('votingClosedTitle')}
+                </h1>
+                <p className={voteStyles.receiptSubtitle} style={{ maxWidth: 420, margin: '8px auto 0' }}>
+                  {isAnnounced
+                    ? tCheckout('winnersAnnouncedBody', { event: event.title })
+                    : tCheckout('votingClosedBody', {
+                        event: event.title,
+                        date: closedDate ? formatShortDate(closedDate, locale) : event.title,
+                      })}
+                </p>
+              </div>
+
+              <div className={voteStyles.summaryBox} style={{ textAlign: 'left', marginTop: 18 }}>
+                <div className={voteStyles.summaryRow}>
+                  <span>{term}</span>
+                  <b>
+                    {contestant.name} · {formatContestantNumber(contestant.number, locale)}
+                  </b>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
+                <Link className="btn btn-primary" href={resultsHref} style={{ width: '100%' }}>
+                  {isAnnounced ? tCheckout('viewWinnersCta') : tCheckout('viewStandingsCta')}
+                </Link>
+                <Link className="btn btn-secondary" href={profileHref} style={{ width: '100%' }}>
+                  {tCheckout('backToProfile', { name: firstName })}
+                </Link>
+              </div>
+            </div>
+          </main>
+        </EventTakeoverLayout>
+      </EventLocaleProvider>
+    );
+  }
 
   return (
     <EventLocaleProvider defaultLanguage={event.defaultLanguage}>

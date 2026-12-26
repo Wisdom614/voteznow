@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, EyeOff, Search, Smartphone, Trophy, Users } from 'lucide-react';
+import { ArrowRight, Crown, EyeOff, Lock, Search, Smartphone, Trophy, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { OfficialWinnersShowcase } from '@/components/public/official-winners-showcase';
 import { ThemeHeroArt } from '@/features/event-templates/theme-art';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import {
   formatContestantNumber,
   formatOrdinalRank,
@@ -77,6 +79,8 @@ export function LeaderboardBoard({
   );
   const leaderVotes = contestants[0]?.votes ?? 0;
 
+  const phase = getEventVotingPhase(event);
+  const votingOpen = phase === 'open';
   const isFiltered = query.trim().length > 0 || category !== allKey;
   const showPodium = event.resultsVisible && contestants.length >= 2 && !isFiltered;
   const podium = showPodium ? contestants.slice(0, 3) : [];
@@ -92,11 +96,19 @@ export function LeaderboardBoard({
           <div className={styles.heroTop}>
             <p className={styles.heroKicker}>
               {event.title} ·{' '}
-              {event.resultsVisible
-                ? tPub('liveStandingsOverline')
-                : tPub('resultStatusOverline')}
+              {phase === 'announced'
+                ? tPub('officialWinnersOverline')
+                : phase === 'closed'
+                  ? tPub('votingClosedBadge')
+                  : event.resultsVisible
+                    ? tPub('liveStandingsOverline')
+                    : tPub('resultStatusOverline')}
             </p>
-            <h1 className={styles.heroTitle}>{tPub('theLeaderboard')}</h1>
+            <h1 className={styles.heroTitle}>
+              {phase === 'closed' || phase === 'announced'
+                ? tPub('finalStandingsTitle')
+                : tPub('theLeaderboard')}
+            </h1>
             <p className={styles.heroLead}>
               {event.resultsVisible
                 ? tPub('leaderboardLiveDesc', { termPlural: termPlural.toLowerCase() })
@@ -127,9 +139,23 @@ export function LeaderboardBoard({
                 </span>
               </div>
               <div className={styles.statChip}>
-                <Smartphone size={15} />
+                {phase === 'announced' ? (
+                  <Crown size={15} />
+                ) : phase === 'closed' ? (
+                  <Lock size={15} />
+                ) : (
+                  <Smartphone size={15} />
+                )}
                 <span>
-                  <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
+                  {phase === 'announced' ? (
+                    <b>{tPub('winnersAnnouncedBadge')}</b>
+                  ) : phase === 'closed' ? (
+                    <b>{tPub('votingClosedBadge')}</b>
+                  ) : (
+                    <>
+                      <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
+                    </>
+                  )}
                 </span>
               </div>
             </div>
@@ -142,7 +168,23 @@ export function LeaderboardBoard({
       </section>
 
       <main className={`site-wrap ${styles.body}`}>
-        {!event.resultsVisible && (
+        {phase === 'announced' && (
+          <OfficialWinnersShowcase event={event} contestants={contestants} compact />
+        )}
+
+        {phase === 'closed' && (
+          <div className={`${styles.sealedBanner} profile-surface-card`}>
+            <span className={styles.sealedIcon}>
+              <Lock size={20} />
+            </span>
+            <div>
+              <h2>{tPub('votingClosedBannerTitle')}</h2>
+              <p>{tPub('votingClosedBannerBody', { organizer: event.organizer })}</p>
+            </div>
+          </div>
+        )}
+
+        {!event.resultsVisible && phase !== 'announced' && (
           <div className={`${styles.sealedBanner} profile-surface-card`}>
             <span className={styles.sealedIcon}>
               <EyeOff size={20} />
@@ -223,12 +265,18 @@ export function LeaderboardBoard({
                   </div>
 
                   <div className={styles.podiumActions}>
-                    <Link className={styles.profileBtn} href={profileHref}>
+                    <Link
+                      className={styles.profileBtn}
+                      href={profileHref}
+                      style={!votingOpen ? { gridColumn: '1 / -1' } : undefined}
+                    >
                       {tPub('viewProfile')}
                     </Link>
-                    <Link className={styles.voteBtn} href={`/vote/${item.id}`}>
-                      {tCommon('vote')} <ArrowRight size={14} />
-                    </Link>
+                    {votingOpen && (
+                      <Link className={styles.voteBtn} href={`/vote/${item.id}`}>
+                        {tCommon('vote')} <ArrowRight size={14} />
+                      </Link>
+                    )}
                   </div>
                 </article>
               );
@@ -394,14 +442,16 @@ export function LeaderboardBoard({
                       )}
                     </div>
                     <Link
-                      className={`${styles.profileBtn} ${styles.rowProfileDesktop}`}
+                      className={`${styles.profileBtn} ${votingOpen ? styles.rowProfileDesktop : ''}`}
                       href={profileHref}
                     >
                       {tPub('viewProfile')}
                     </Link>
-                    <Link className={styles.rowVoteBtn} href={`/vote/${item.id}`}>
-                      {tCommon('vote')} <ArrowRight size={14} />
-                    </Link>
+                    {votingOpen && (
+                      <Link className={styles.rowVoteBtn} href={`/vote/${item.id}`}>
+                        {tCommon('vote')} <ArrowRight size={14} />
+                      </Link>
+                    )}
                   </div>
                 </article>
               );

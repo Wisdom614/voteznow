@@ -14,6 +14,8 @@ export type EventHeroVisualMode = 'stage' | 'minimal' | 'poster';
 export type EventLogoMode = 'letter' | 'image';
 export type EventDefaultLanguage = 'auto' | 'en' | 'fr';
 export type EventStatus = 'draft' | 'active' | 'completed';
+export type EventVotingPhase = 'open' | 'closed' | 'announced';
+export type WinnerDisplayMode = 'podium' | 'champion';
 export type ContestantRegistrationMode = 'manual' | 'self_apply';
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 
@@ -69,6 +71,11 @@ export interface EventDocument {
   heroKicker?: string | null;
   ctaLabel?: string | null;
   closesAt?: string | null;
+  votingClosedAt?: string | null;
+  winnersAnnouncedAt?: string | null;
+  winnerAnnouncementNote?: string | null;
+  winnerDisplayMode?: WinnerDisplayMode;
+  announcedWinnerIds?: string[];
   rules: string[];
   contestantCount: number;
   totalVotes: number;

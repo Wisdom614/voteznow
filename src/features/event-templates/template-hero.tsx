@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Clock3, Smartphone, Trophy, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock3, Crown, Lock, Smartphone, Trophy, Users } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { formatNumber, type AppLocale } from '@/lib/i18n/locale';
 import { daysUntilClose, formatClosesAt, type PublicEvent } from '@/lib/services/public-data';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import { getEventTemplate } from './registry';
 import { ThemeHeroArt } from './theme-art';
 
@@ -19,8 +20,23 @@ export async function TemplateEventHero({
     getTranslations({ locale, namespace: `templates.${event.template}` }),
   ]);
   const spec = getEventTemplate(event.template);
-  const kicker = event.heroKicker?.trim() || tTpl('defaultKicker');
-  const cta = event.ctaLabel?.trim() || tTpl('defaultCta');
+  const phase = getEventVotingPhase(event);
+  const kicker =
+    phase === 'announced'
+      ? tPub('officialWinnersOverline')
+      : phase === 'closed'
+        ? tPub('votingClosedBadge')
+        : event.heroKicker?.trim() || tTpl('defaultKicker');
+  const cta =
+    phase === 'announced'
+      ? tPub('viewOfficialWinners')
+      : phase === 'closed'
+        ? tPub('viewFinalStandings')
+        : event.ctaLabel?.trim() || tTpl('defaultCta');
+  const primaryHref =
+    phase === 'announced'
+      ? `/events/${event.slug}#winners`
+      : `/events/${event.slug}/contestants`;
 
   return (
     <section className="tpl-hero">
@@ -31,7 +47,7 @@ export async function TemplateEventHero({
           <h1>{event.title}</h1>
           <p className="tpl-hero-desc">{event.description}</p>
           <div className="hero-buttons">
-            <Link className="btn btn-primary" href={`/events/${event.slug}/contestants`}>
+            <Link className="btn btn-primary" href={primaryHref}>
               {cta} <ArrowRight size={17} />
             </Link>
             <a className="btn btn-ghost" href="#details">
@@ -64,6 +80,7 @@ export async function TemplateEventStats({
     getTranslations({ locale, namespace: 'common' }),
     getTranslations({ locale, namespace: `templates.${event.template}` }),
   ]);
+  const phase = getEventVotingPhase(event);
   const hasCloseDate = Boolean(event.closesAt);
   const countLabel =
     event.contestants === 1
@@ -74,10 +91,28 @@ export async function TemplateEventStats({
     <div className="tpl-stats-band">
       <div className="tpl-stats site-wrap">
         <div>
-          <Clock3 />
+          {phase === 'announced' ? (
+            <Crown />
+          ) : phase === 'closed' ? (
+            <Lock />
+          ) : (
+            <Clock3 />
+          )}
           <span>
-            <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
-            {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
+            {phase === 'announced' ? (
+              <>
+                <b>{tPub('winnersAnnouncedStatus')}</b> {tPub('results')}
+              </>
+            ) : phase === 'closed' ? (
+              <>
+                <b>{tPub('votingClosedStatus')}</b> {tPub('finalStandingsTitle')}
+              </>
+            ) : (
+              <>
+                <b>{hasCloseDate ? daysUntilClose(event.closesAt) : tCommon('open')}</b>{' '}
+                {hasCloseDate ? tPub('daysLeft') : tPub('votingActive')}
+              </>
+            )}
           </span>
         </div>
         <div>

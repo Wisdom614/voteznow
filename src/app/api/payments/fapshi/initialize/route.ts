@@ -58,6 +58,12 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
+      if (error.message === 'VOTING_CLOSED') {
+        return NextResponse.json(
+          { error: 'Voting has closed for this competition.' },
+          { status: 409 },
+        );
+      }
       if (error.message === 'EVENT_NOT_FOUND' || error.message === 'EVENT_NOT_ACTIVE') {
         return NextResponse.json(
           { error: 'This competition is not currently accepting votes.' },

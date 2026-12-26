@@ -366,6 +366,40 @@ export const platformSettingsSchema = z.object({
   maintenanceMessage: z.string().trim().max(200).optional().nullable(),
 });
 
+export const winnerDisplayModeSchema = z.enum(['podium', 'champion']);
+
+export const eventWinnersActionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('close_voting'),
+  }),
+  z.object({
+    action: z.literal('reopen_voting'),
+  }),
+  z.object({
+    action: z.literal('announce_winners'),
+    note: z
+      .string()
+      .trim()
+      .max(400, 'Announcement note cannot exceed 400 characters.')
+      .optional()
+      .nullable(),
+    displayMode: winnerDisplayModeSchema.default('podium'),
+  }),
+  z.object({
+    action: z.literal('update_announcement'),
+    note: z
+      .string()
+      .trim()
+      .max(400, 'Announcement note cannot exceed 400 characters.')
+      .optional()
+      .nullable(),
+    displayMode: winnerDisplayModeSchema.default('podium'),
+  }),
+  z.object({
+    action: z.literal('retract_announcement'),
+  }),
+]);
+
 export const contactTopicSchema = z.enum(['host_event', 'voter_support', 'partnership', 'other']);
 
 export const contactInquirySchema = z.object({

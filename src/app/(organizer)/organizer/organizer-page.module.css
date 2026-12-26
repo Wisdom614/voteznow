@@ -1834,6 +1834,138 @@
   }
 }
 
+/* ---------- Official Winners & Closing Studio Panel ---------- */
+
+.tabStatusDotOk,
+.tabStatusDotWarn {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-left: 7px;
+  vertical-align: middle;
+}
+
+.tabStatusDotOk {
+  background: #0e8a73;
+}
+
+.tabStatusDotWarn {
+  background: #d97706;
+}
+
+.winnerStatusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.winnerStatusGrid > div {
+  padding: 12px 13px;
+  border-radius: 10px;
+  background: #faf8f4;
+  border: 1px solid #e8e3d9;
+}
+
+.winnerStatusGrid span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #647182;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.winnerStatusGrid b {
+  display: block;
+  margin-top: 4px;
+  font-size: 17px;
+  color: #101827;
+  font-variant-numeric: tabular-nums;
+}
+
+.winnerControlRow {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.winnerConfirmBox {
+  width: 100%;
+  padding: 14px 15px;
+  border-radius: 11px;
+  background: #fff9e6;
+  border: 1px solid #eed995;
+  display: grid;
+  gap: 10px;
+}
+
+.winnerConfirmBox p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5a4408;
+}
+
+.winnerPreviewList {
+  display: grid;
+  gap: 9px;
+}
+
+.winnerPreviewRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid #e8e3d9;
+  background: #faf8f4;
+}
+
+.winnerPreviewChamp {
+  border-color: #eab308;
+  background: #fefce8;
+}
+
+.winnerPreviewAvatar {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  flex: none;
+}
+
+.winnerPreviewAvatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.winnerPreviewRow b {
+  display: block;
+  font-size: 14px;
+  color: #101827;
+}
+
+.winnerPreviewRow small {
+  display: block;
+  font-size: 12px;
+  color: #5b6778;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (min-width: 640px) {
   .page {
     padding: 36px 28px 56px;
