@@ -16,11 +16,19 @@ import {
   type PosterFormat,
 } from '@/lib/promo/poster-themes';
 import {
+  renderWinnerPosterElement,
+  type WinnerPosterMember,
+} from '@/lib/promo/winner-poster-template';
+import {
   checkRateLimit,
   getClientIp,
   rateLimitResponse,
 } from '@/lib/security/rate-limit';
-import type { EventTemplateKey } from '@/types/domain';
+import {
+  getEventVotingPhase,
+  resolveOfficialWinners,
+} from '@/lib/utils/event-lifecycle';
+import type { EventTemplateKey, WinnerDisplayMode } from '@/types/domain';
 
 export const runtime = 'nodejs';
 
@@ -70,7 +78,13 @@ export async function GET(
   }
 
   const sp = request.nextUrl.searchParams;
-  const variant: EventPosterVariant = sp.get('variant') === 'venue-a4' ? 'venue-a4' : 'launch';
+  const rawVariant = sp.get('variant');
+  const variant: EventPosterVariant =
+    rawVariant === 'venue-a4'
+      ? 'venue-a4'
+      : rawVariant === 'winner'
+        ? 'winner'
+        : 'launch';
   const format: PosterFormat = sp.get('format') === 'square' ? 'square' : 'story';
   const shouldDownload = sp.get('download') === '1';
 
@@ -86,13 +100,28 @@ export async function GET(
 
   const eventData = eventSnap.data() as Record<string, unknown>;
   const isPublic = Boolean(eventData.published) || eventData.status === 'active';
+  const closesAtIso = toIso(eventData.closesAt);
+  const votingClosedAtIso = toIso(eventData.votingClosedAt);
+  const winnersAnnouncedAtIso = toIso(eventData.winnersAnnouncedAt);
+  const phase = getEventVotingPhase({
+    status: String(eventData.status ?? ''),
+    closesAt: closesAtIso,
+    votingClosedAt: votingClosedAtIso,
+    winnersAnnouncedAt: winnersAnnouncedAtIso,
+  });
 
-  // Protect unpublished drafts: only owner organizer or admin can render them.
-  if (!isPublic) {
+  // Protect unpublished drafts and unannounced winner posters.
+  const needsOwnerAuth = !isPublic || (variant === 'winner' && phase !== 'announced');
+  if (needsOwnerAuth) {
     const session = await getServerSession();
     const organizerId = String(eventData.organizerId ?? '');
     if (!session || (session.role !== 'super_admin' && session.uid !== organizerId)) {
-      return new Response('Event poster is not published yet.', { status: 403 });
+      return new Response(
+        variant === 'winner'
+          ? 'Winners have not been announced yet.'
+          : 'Event poster is not published yet.',
+        { status: 403 },
+      );
     }
   }
 
@@ -120,51 +149,22 @@ export async function GET(
     typeof eventData.logoLetters === 'string' ? eventData.logoLetters : null;
   const rawPrice = Number(eventData.pricePerVoteFcfa ?? 100);
   const pricePerVoteFcfa = Number.isFinite(rawPrice) && rawPrice > 0 ? Math.round(rawPrice) : 100;
-  const closesAtIso = toIso(eventData.closesAt);
   const closesAtLabel = closesAtIso ? formatShortDate(closesAtIso, locale) : null;
-
-  let contestants: EventPosterContestant[] = [];
-  let totalContestants = 0;
-
-  if (variant === 'launch') {
-    const cSnap = await db
-      .collection('events')
-      .doc(eventId)
-      .collection('contestants')
-      .orderBy('number', 'asc')
-      .limit(12)
-      .get();
-    totalContestants = cSnap.size;
-    contestants = cSnap.docs.slice(0, 3).map((doc) => {
-      const c = doc.data() as Record<string, unknown>;
-      return {
-        name: String(c.name ?? 'Finalist'),
-        number: String(c.number ?? '00'),
-        photoUrl: toPosterPhotoUrl(
-          typeof c.photoUrl === 'string' ? c.photoUrl : null,
-          360,
-          440,
-        ),
-      };
-    });
-  }
 
   const baseOrigin = (
     process.env.NEXT_PUBLIC_APP_URL ||
     request.nextUrl.origin ||
     'https://voteznow.vercel.app'
   ).replace(/\/+$/, '');
-  const eventUrl = `${baseOrigin}/events/${encodeURIComponent(eventSlug)}`;
   const shortHost = displayHost(baseOrigin);
-
+  const filename = safeEventPosterFilename(eventSlug, variant, format);
   const width = variant === 'venue-a4' ? 1240 : 1080;
   const height = variant === 'venue-a4' ? 1754 : format === 'square' ? 1080 : 1920;
-  const filename = safeEventPosterFilename(eventSlug, variant, format);
 
   const headers: Record<string, string> = {
-    'Cache-Control': isPublic
-      ? 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600'
-      : 'private, no-store',
+    'Cache-Control': needsOwnerAuth
+      ? 'private, no-store'
+      : 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
     'X-Content-Type-Options': 'nosniff',
   };
   if (shouldDownload) {
@@ -172,6 +172,117 @@ export async function GET(
   }
 
   try {
+    if (variant === 'winner') {
+      const cSnap = await db
+        .collection('events')
+        .doc(eventId)
+        .collection('contestants')
+        .orderBy('votes', 'desc')
+        .limit(25)
+        .get();
+
+      const rawList = cSnap.docs.map((doc) => {
+        const c = doc.data() as Record<string, unknown>;
+        return {
+          id: doc.id,
+          name: String(c.name ?? 'Finalist'),
+          number: String(c.number ?? '00'),
+          category: typeof c.category === 'string' ? c.category : null,
+          city: typeof c.city === 'string' ? c.city : null,
+          votes: Number(c.votes ?? 0),
+          photoUrl: typeof c.photoUrl === 'string' ? c.photoUrl : null,
+        };
+      });
+
+      const announcedIds = Array.isArray(eventData.announcedWinnerIds)
+        ? (eventData.announcedWinnerIds as string[])
+        : undefined;
+      const { champions, runnersUp } = resolveOfficialWinners(
+        rawList,
+        phase === 'announced' ? announcedIds : undefined,
+      );
+
+      if (champions.length === 0) {
+        return new Response('No finalists available for winner poster.', { status: 404 });
+      }
+
+      const toMember = (
+        c: (typeof rawList)[number] & { rank?: number },
+        fallbackRank: number,
+        w: number,
+        h: number,
+      ): WinnerPosterMember => ({
+        id: c.id,
+        name: c.name,
+        number: c.number,
+        category: c.category,
+        city: c.city,
+        votes: c.votes,
+        rank: c.rank ?? fallbackRank,
+        photoUrl: toPosterPhotoUrl(c.photoUrl, w, h),
+      });
+
+      const totalVotes = Math.max(
+        Number(eventData.totalVotes ?? 0),
+        rawList.reduce((sum, item) => sum + item.votes, 0),
+      );
+      const displayMode: WinnerDisplayMode =
+        eventData.winnerDisplayMode === 'champion' ? 'champion' : 'podium';
+      const winnersUrl = `${baseOrigin}/events/${encodeURIComponent(eventSlug)}#winners`;
+      const announcedDateLabel = winnersAnnouncedAtIso
+        ? formatShortDate(winnersAnnouncedAtIso, locale)
+        : null;
+
+      const element = renderWinnerPosterElement({
+        template,
+        format,
+        locale,
+        eventTitle,
+        eventSlug,
+        announcedDateLabel,
+        displayMode,
+        totalVotes,
+        champions: champions.map((c) => toMember(c, 1, 520, 600)),
+        runnersUp: runnersUp.map((r, i) => toMember(r, i + champions.length + 1, 140, 140)),
+        eventUrl: winnersUrl,
+        shortHost,
+      });
+
+      return new ImageResponse(element, {
+        width,
+        height,
+        headers,
+        fonts: fonts.length > 0 ? fonts : undefined,
+      });
+    }
+
+    let contestants: EventPosterContestant[] = [];
+    let totalContestants = 0;
+
+    if (variant === 'launch') {
+      const cSnap = await db
+        .collection('events')
+        .doc(eventId)
+        .collection('contestants')
+        .orderBy('number', 'asc')
+        .limit(12)
+        .get();
+      totalContestants = cSnap.size;
+      contestants = cSnap.docs.slice(0, 3).map((doc) => {
+        const c = doc.data() as Record<string, unknown>;
+        return {
+          name: String(c.name ?? 'Finalist'),
+          number: String(c.number ?? '00'),
+          photoUrl: toPosterPhotoUrl(
+            typeof c.photoUrl === 'string' ? c.photoUrl : null,
+            360,
+            440,
+          ),
+        };
+      });
+    }
+
+    const eventUrl = `${baseOrigin}/events/${encodeURIComponent(eventSlug)}`;
     const input = {
       template,
       format,

@@ -9,6 +9,7 @@ import {
   CircleAlert,
   Copy,
   Crown,
+  Download,
   Lock,
   MessageCircle,
   RefreshCw,
@@ -635,6 +636,20 @@ export function OrganizerWinnersPanel({
               {copiedLink ? <Check size={14} /> : <Copy size={14} />}
               {copiedLink ? tCommon('linkCopied') : t('copyLink')}
             </button>
+            <a
+              href={`/api/promo/event/${encodeURIComponent(event.id)}?variant=winner&format=story&lang=${locale}&download=1`}
+              className={styles.secondaryBtn}
+              download
+            >
+              <Download size={14} /> {t('downloadWinnerStory')}
+            </a>
+            <a
+              href={`/api/promo/event/${encodeURIComponent(event.id)}?variant=winner&format=square&lang=${locale}&download=1`}
+              className={styles.secondaryBtn}
+              download
+            >
+              <Download size={14} /> {t('downloadWinnerSquare')}
+            </a>
           </div>
         </section>
       )}

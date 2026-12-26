@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Check, Copy, Crown, MessageCircle, Trophy } from 'lucide-react';
+import { ArrowRight, Check, Copy, Crown, Download, MessageCircle, Trophy } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
@@ -204,6 +204,14 @@ export function OfficialWinnersShowcase({
             {copied ? <Check size={15} /> : <Copy size={15} />}
             {copied ? tCommon('linkCopied') : tPub('copyWinnersLink')}
           </button>
+          <a
+            href={`/api/promo/event/${encodeURIComponent(event.id)}?variant=winner&format=story&lang=${locale}&download=1`}
+            className={styles.copyBtn}
+            download
+          >
+            <Download size={15} />
+            {tPub('downloadWinnerPoster')}
+          </a>
         </div>
       </div>
     </section>

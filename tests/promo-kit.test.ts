@@ -177,6 +177,12 @@ describe('promo kit QR and caption helpers', () => {
     expect(safeEventPosterFilename('Miss Fonakeukeu!', 'venue-a4')).toBe(
       'voteznow-miss-fonakeukeu-venue-a4.png',
     );
+    expect(safeEventPosterFilename('Miss Fonakeukeu!', 'winner', 'story')).toBe(
+      'voteznow-miss-fonakeukeu-winner-story.png',
+    );
+    expect(safeEventPosterFilename('Miss Fonakeukeu!', 'winner', 'square')).toBe(
+      'voteznow-miss-fonakeukeu-winner-square.png',
+    );
 
     const en = buildEventBroadcastCaptions({
       locale: 'en',
