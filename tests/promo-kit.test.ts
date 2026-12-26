@@ -104,9 +104,18 @@ describe('promo kit QR and caption helpers', () => {
           theme.layoutStyle,
         ),
       ).toBe(true);
+      expect(
+        ['gala-spiral', 'polaroid-podium', 'ribbon-crest', 'sunburst-gallery'].includes(
+          theme.winnerLayoutStyle,
+        ),
+      ).toBe(true);
     }
     const distinctLayouts = new Set(keys.map((k) => POSTER_THEMES[k].layoutStyle));
     expect(distinctLayouts.size).toBe(4);
+    const distinctWinnerLayouts = new Set(
+      keys.map((k) => POSTER_THEMES[k].winnerLayoutStyle),
+    );
+    expect(distinctWinnerLayouts.size).toBe(4);
 
     const fonts = await loadPosterFonts();
     expect(fonts).toHaveLength(4);

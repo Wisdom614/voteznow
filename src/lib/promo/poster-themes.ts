@@ -10,6 +10,11 @@ export type PosterLayoutStyle =
   | 'ribbon-bracket'
   | 'pop-starburst'
   | 'wave-medallion';
+export type WinnerLayoutStyle =
+  | 'gala-spiral'
+  | 'polaroid-podium'
+  | 'ribbon-crest'
+  | 'sunburst-gallery';
 
 export interface PosterThemeSpec {
   bg: string;
@@ -34,6 +39,7 @@ export interface PosterThemeSpec {
   motif: PosterMotif;
   displayFont: PosterDisplayFont;
   layoutStyle: PosterLayoutStyle;
+  winnerLayoutStyle: WinnerLayoutStyle;
   isLight?: boolean;
 }
 
@@ -61,6 +67,7 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
     motif: 'arch',
     displayFont: 'Playfair Display',
     layoutStyle: 'ribbon-bracket',
+    winnerLayoutStyle: 'gala-spiral',
   },
   spotlight: {
     bg: 'linear-gradient(160deg, #0b061d 0%, #1c0f4d 52%, #3a1482 100%)',
@@ -85,6 +92,7 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
     motif: 'rings',
     displayFont: 'Barlow Condensed',
     layoutStyle: 'pop-starburst',
+    winnerLayoutStyle: 'polaroid-podium',
   },
   champion: {
     bg: 'linear-gradient(160deg, #03130c 0%, #062b1a 54%, #0c472c 100%)',
@@ -109,6 +117,7 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
     motif: 'lanes',
     displayFont: 'Barlow Condensed',
     layoutStyle: 'pop-starburst',
+    winnerLayoutStyle: 'polaroid-podium',
   },
   campus: {
     bg: 'linear-gradient(160deg, #0e2564 0%, #1d3ca6 56%, #1e4ed8 100%)',
@@ -133,6 +142,7 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
     motif: 'grid',
     displayFont: 'Barlow Condensed',
     layoutStyle: 'split-ballot',
+    winnerLayoutStyle: 'ribbon-crest',
   },
   prestige: {
     bg: 'linear-gradient(160deg, #07090e 0%, #10141e 56%, #1d1912 100%)',
@@ -157,6 +167,7 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
     motif: 'deco',
     displayFont: 'Playfair Display',
     layoutStyle: 'ribbon-bracket',
+    winnerLayoutStyle: 'gala-spiral',
   },
   traditional: {
     bg: 'linear-gradient(160deg, #1b0904 0%, #3d1208 54%, #66190f 100%)',
@@ -181,6 +192,7 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
     motif: 'kente',
     displayFont: 'Playfair Display',
     layoutStyle: 'split-ballot',
+    winnerLayoutStyle: 'ribbon-crest',
   },
   church: {
     bg: 'linear-gradient(160deg, #faf7f1 0%, #f1ebdf 58%, #e6dccb 100%)',
@@ -205,6 +217,7 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
     motif: 'sanctuary',
     displayFont: 'Playfair Display',
     layoutStyle: 'wave-medallion',
+    winnerLayoutStyle: 'sunburst-gallery',
     isLight: true,
   },
 };

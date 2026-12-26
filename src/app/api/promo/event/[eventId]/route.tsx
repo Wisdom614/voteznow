@@ -243,7 +243,7 @@ export async function GET(
         displayMode,
         totalVotes,
         champions: champions.map((c) => toMember(c, 1, 520, 600)),
-        runnersUp: runnersUp.map((r, i) => toMember(r, i + champions.length + 1, 140, 140)),
+        runnersUp: runnersUp.map((r, i) => toMember(r, i + champions.length + 1, 360, 420)),
         eventUrl: winnersUrl,
         shortHost,
       });
