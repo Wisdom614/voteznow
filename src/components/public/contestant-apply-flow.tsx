@@ -5,17 +5,17 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
-  CheckCircle2,
   Copy,
   Loader2,
   MessageCircle,
-  Sparkles,
+  UserRound,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
-import { ImageUploadField } from '@/components/shared/image-upload-field';
+import { uploadImageToCloudinary } from '@/lib/cloudinary/upload';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import type { PublicEvent } from '@/lib/services/public-data';
 import { buildApplicationWhatsappMessage, buildWhatsappUrl } from '@/lib/utils/whatsapp';
@@ -73,11 +73,15 @@ export function ContestantApplyFlow({
   const [city, setCity] = useState('');
   const [applicantPhone, setApplicantPhone] = useState('');
   const [applicantEmail, setApplicantEmail] = useState('');
+  const [showEmail, setShowEmail] = useState(false);
   const [tagline, setTagline] = useState('');
+  const [showTagline, setShowTagline] = useState(false);
   const [bio, setBio] = useState('');
   const [color, setColor] = useState(SWATCH_COLORS[0]);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoPublicId, setPhotoPublicId] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -98,15 +102,21 @@ export function ContestantApplyFlow({
         if (saved.category) setCategory(saved.category);
         if (saved.city) setCity(saved.city);
         if (saved.applicantPhone) setApplicantPhone(saved.applicantPhone);
-        if (saved.applicantEmail) setApplicantEmail(saved.applicantEmail);
-        if (saved.tagline) setTagline(saved.tagline);
+        if (saved.applicantEmail) {
+          setApplicantEmail(saved.applicantEmail);
+          setShowEmail(true);
+        }
+        if (saved.tagline) {
+          setTagline(saved.tagline);
+          setShowTagline(true);
+        }
         if (saved.bio) setBio(saved.bio);
         if (saved.color) setColor(saved.color);
         if (saved.photoUrl) setPhotoUrl(saved.photoUrl);
         if (saved.photoPublicId) setPhotoPublicId(saved.photoPublicId);
       }
     } catch {
-      // Ignore corrupt or blocked localStorage.
+      // Ignore blocked or invalid localStorage.
     } finally {
       setHydrated(true);
     }
@@ -156,6 +166,28 @@ export function ContestantApplyFlow({
     });
   };
 
+  const handlePhotoSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoError(null);
+    setUploadingPhoto(true);
+    try {
+      const result = await uploadImageToCloudinary(
+        file,
+        'applications',
+        undefined,
+        `/api/events/${encodeURIComponent(event.slug)}/applications/upload-signature`,
+      );
+      setPhotoUrl(result.secureUrl);
+      setPhotoPublicId(result.publicId);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : t('networkError'));
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = '';
+    }
+  };
+
   const validateStep1 = (): Record<string, string> => {
     const errs: Record<string, string> = {};
     if (name.trim().length < 2) errs.name = t('errName');
@@ -179,6 +211,7 @@ export function ContestantApplyFlow({
     const stepErrors = step === 1 ? validateStep1() : validateStep2();
     if (Object.keys(stepErrors).length > 0) {
       setErrors(stepErrors);
+      if (stepErrors.applicantEmail) setShowEmail(true);
       return;
     }
     setErrors({});
@@ -288,7 +321,7 @@ export function ContestantApplyFlow({
     const ok = await copyTextReliable(whatsappMessage);
     if (ok) {
       setCopiedMsg(true);
-      window.setTimeout(() => setCopiedMsg(false), 2400);
+      window.setTimeout(() => setCopiedMsg(false), 2200);
     }
   };
 
@@ -297,7 +330,7 @@ export function ContestantApplyFlow({
       <main className={`site-wrap ${styles.page}`}>
         <div className={`${styles.card} ${styles.successCard}`}>
           <div className={styles.successIcon}>
-            <CheckCircle2 size={30} />
+            <Check size={28} strokeWidth={2.8} />
           </div>
           <h2>{t('successTitle')}</h2>
           <span className={styles.refPill}>#{submitted.application.refCode}</span>
@@ -314,7 +347,7 @@ export function ContestantApplyFlow({
                 className={styles.whatsappBtn}
                 onClick={() => setWhatsappClicked(true)}
               >
-                <MessageCircle size={20} /> {t('sendWhatsappCta')}
+                <MessageCircle size={19} /> {t('sendWhatsappCta')}
               </a>
               <p className={styles.whatsappHint}>
                 {whatsappClicked ? t('whatsappOpenedHint') : t('whatsappMicrocopy')}
@@ -325,16 +358,12 @@ export function ContestantApplyFlow({
           <div className={styles.messageBox}>{whatsappMessage}</div>
 
           <div className={styles.safetyActions}>
-            <button
-              type="button"
-              className={styles.btnSecondaryFull}
-              onClick={handleCopyMessage}
-            >
-              {copiedMsg ? <Check size={16} /> : <Copy size={16} />}
+            <button type="button" className={styles.btnSecondaryFull} onClick={handleCopyMessage}>
+              {copiedMsg ? <Check size={15} /> : <Copy size={15} />}
               {copiedMsg ? t('messageCopied') : t('copyMessage')}
             </button>
             <Link href={`/events/${event.slug}`} className={styles.btnSecondaryFull}>
-              <ArrowLeft size={16} /> {t('backToEvent')}
+              <ArrowLeft size={15} /> {t('backToEvent')}
             </Link>
           </div>
         </div>
@@ -342,276 +371,333 @@ export function ContestantApplyFlow({
     );
   }
 
-  const progressPct = step === 1 ? 33 : step === 2 ? 66 : 100;
   const bioLen = bio.trim().length;
 
   return (
     <main className={`site-wrap ${styles.page}`}>
-      <Link href={`/events/${event.slug}`} className={styles.backLink}>
-        <ArrowLeft size={15} /> {event.title}
-      </Link>
+      <div className={styles.topBar}>
+        <Link href={`/events/${event.slug}`} className={styles.backLink}>
+          <ArrowLeft size={15} /> {t('back')}
+        </Link>
+        <span className={styles.stepBadge}>{t('stepOf', { step, total: 3 })}</span>
+      </div>
 
-      <header className={styles.heroHeader}>
-        <p className={styles.kicker}>
-          <Sparkles size={13} /> {t('kicker')}
-        </p>
-        <h1>{t('heading', { event: event.title })}</h1>
-        <p>{t('subtitle')}</p>
-      </header>
+      <h1 className={styles.title}>{t('heading', { event: event.title })}</h1>
 
       <div className={styles.card}>
-        <div className={styles.stepper}>
-          <div className={styles.stepperMeta}>
-            <span>{t('stepOf', { step, total: 3 })}</span>
-            <span>{t(step === 1 ? 'step1Label' : step === 2 ? 'step2Label' : 'step3Label')}</span>
-          </div>
-          <div className={styles.progressTrack} aria-hidden="true">
-            <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
-          </div>
-          <p className={styles.autoSaveNote}>{t('autoSaveHint')}</p>
+        <div className={styles.stepBars} aria-hidden="true">
+          {[1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className={`${styles.stepSegment} ${
+                idx < step
+                  ? styles.stepSegmentDone
+                  : idx === step
+                    ? styles.stepSegmentActive
+                    : ''
+              }`}
+            >
+              <span className={styles.stepSegmentFill} />
+            </div>
+          ))}
         </div>
 
         {submitError && (
-          <div className={styles.errorAlert} role="alert" style={{ marginBottom: 16 }}>
-            <AlertCircle size={17} />
+          <div className={styles.errorAlert} role="alert">
+            <AlertCircle size={16} />
             <span>{submitError}</span>
           </div>
         )}
 
-        {step === 1 && (
-          <div className={styles.stepBody}>
-            <div>
-              <h2 className={styles.stepTitle}>{t('step1Title')}</h2>
-              <p className={styles.stepDesc}>{t('step1Desc')}</p>
-            </div>
+        <div key={step} className={styles.stepPane}>
+          <h2 className={styles.stepHeading}>
+            {step === 1 ? t('step1Title') : step === 2 ? t('step2Title') : t('step3Title')}
+          </h2>
 
-            <label className={`${styles.field} ${errors.name ? styles.fieldInvalid : ''}`}>
-              <span>{t('fullName')} *</span>
-              <input
-                type="text"
-                autoComplete="name"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  clearError('name');
-                }}
-                placeholder="Amara Ngono"
-              />
-              {errors.name && <span className={styles.fieldError}>{errors.name}</span>}
-            </label>
+          {step === 1 && (
+            <>
+              <label className={`${styles.field} ${errors.name ? styles.fieldInvalid : ''}`}>
+                <span>{t('fullName')}</span>
+                <input
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    clearError('name');
+                  }}
+                  placeholder="Amara Ngono"
+                />
+                {errors.name && <span className={styles.fieldError}>{errors.name}</span>}
+              </label>
 
-            <label className={`${styles.field} ${errors.category ? styles.fieldInvalid : ''}`}>
-              <span>{t('category')} *</span>
-              {suggestedCategories.length > 0 && (
-                <div className={styles.chipRow}>
-                  {suggestedCategories.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      className={`${styles.chip} ${category === cat ? styles.chipActive : ''}`}
-                      onClick={() => {
-                        setCategory(cat);
-                        clearError('category');
-                      }}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+              <label className={`${styles.field} ${errors.category ? styles.fieldInvalid : ''}`}>
+                <span>{t('category')}</span>
+                {suggestedCategories.length > 0 && (
+                  <div className={styles.chipRow}>
+                    {suggestedCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`${styles.chip} ${category === cat ? styles.chipActive : ''}`}
+                        onClick={() => {
+                          setCategory(cat);
+                          clearError('category');
+                        }}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <input
+                  type="text"
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    clearError('category');
+                  }}
+                  placeholder={t('categoryPlaceholder')}
+                />
+                {errors.category && <span className={styles.fieldError}>{errors.category}</span>}
+              </label>
+
+              <label className={styles.field}>
+                <span>
+                  {t('city')} <span className={styles.fieldOpt}>({t('optional')})</span>
+                </span>
+                <input
+                  type="text"
+                  autoComplete="address-level2"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Douala"
+                />
+              </label>
+
+              <label
+                className={`${styles.field} ${errors.applicantPhone ? styles.fieldInvalid : ''}`}
+              >
+                <span>{t('whatsappPhone')}</span>
+                <div
+                  className={`${styles.phoneWrap} ${
+                    errors.applicantPhone ? styles.phoneWrapInvalid : ''
+                  }`}
+                >
+                  <span className={styles.phonePrefix}>+237</span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel-national"
+                    value={applicantPhone}
+                    onChange={(e) => {
+                      setApplicantPhone(e.target.value);
+                      clearError('applicantPhone');
+                    }}
+                    placeholder="670 123 456"
+                  />
+                </div>
+                {errors.applicantPhone ? (
+                  <span className={styles.fieldError}>{errors.applicantPhone}</span>
+                ) : (
+                  <span className={styles.fieldHint}>{t('whatsappPhoneHint')}</span>
+                )}
+              </label>
+
+              {showEmail ? (
+                <label
+                  className={`${styles.field} ${errors.applicantEmail ? styles.fieldInvalid : ''}`}
+                >
+                  <span>
+                    {t('email')} <span className={styles.fieldOpt}>({t('optional')})</span>
+                  </span>
+                  <input
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={applicantEmail}
+                    onChange={(e) => {
+                      setApplicantEmail(e.target.value);
+                      clearError('applicantEmail');
+                    }}
+                    placeholder="you@example.com"
+                  />
+                  {errors.applicantEmail && (
+                    <span className={styles.fieldError}>{errors.applicantEmail}</span>
+                  )}
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.optionalToggle}
+                  onClick={() => setShowEmail(true)}
+                >
+                  {t('addEmail')}
+                </button>
+              )}
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <div className={styles.photoPickerWrap}>
+                <label
+                  className={`${styles.photoPickerBtn} ${photoUrl ? styles.photoPickerFilled : ''}`}
+                >
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className={styles.hiddenInput}
+                    disabled={uploadingPhoto}
+                    onChange={handlePhotoSelect}
+                  />
+                  {uploadingPhoto ? (
+                    <Loader2 size={26} className={styles.photoSpinner} />
+                  ) : photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={optimizeCloudinaryUrl(photoUrl, 'thumb')} alt={name || 'Portrait'} />
+                  ) : (
+                    <UserRound size={36} strokeWidth={1.6} />
+                  )}
+                  <span className={styles.photoCamBadge} aria-hidden="true">
+                    <Camera size={14} />
+                  </span>
+                </label>
+
+                <label className={styles.photoLabelText}>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className={styles.hiddenInput}
+                    disabled={uploadingPhoto}
+                    onChange={handlePhotoSelect}
+                  />
+                  {uploadingPhoto
+                    ? t('photoUploading')
+                    : photoUrl
+                      ? t('photoChange')
+                      : t('photoTap')}
+                </label>
+                {photoError ? (
+                  <span className={styles.fieldError}>{photoError}</span>
+                ) : (
+                  <span className={styles.photoHint}>{t('photoHint')}</span>
+                )}
+              </div>
+
+              <label className={`${styles.field} ${errors.bio ? styles.fieldInvalid : ''}`}>
+                <span className={styles.metaRow}>
+                  <span>{t('bio')}</span>
+                  <span className={`${styles.charCount} ${bioLen >= 10 ? styles.charCountOk : ''}`}>
+                    {bioLen} / 10+
+                  </span>
+                </span>
+                <textarea
+                  rows={4}
+                  value={bio}
+                  onChange={(e) => {
+                    setBio(e.target.value);
+                    clearError('bio');
+                  }}
+                  placeholder={t('bioPlaceholder')}
+                />
+                {errors.bio && <span className={styles.fieldError}>{errors.bio}</span>}
+              </label>
+
+              {showTagline ? (
+                <label className={styles.field}>
+                  <span>
+                    {t('tagline')} <span className={styles.fieldOpt}>({t('optional')})</span>
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={160}
+                    value={tagline}
+                    onChange={(e) => setTagline(e.target.value)}
+                    placeholder={t('taglinePlaceholder')}
+                  />
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.optionalToggle}
+                  onClick={() => setShowTagline(true)}
+                >
+                  {t('addTagline')}
+                </button>
+              )}
+
+              {!photoUrl && (
+                <div className={styles.field}>
+                  <span>{t('accentColor')}</span>
+                  <div className={styles.colorRow}>
+                    {SWATCH_COLORS.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={hex}
+                        className={`${styles.colorSwatch} ${
+                          color === hex ? styles.colorSwatchActive : ''
+                        }`}
+                        style={{ background: hex }}
+                        onClick={() => setColor(hex)}
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
-              <input
-                type="text"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  clearError('category');
-                }}
-                placeholder={t('categoryPlaceholder')}
-              />
-              {errors.category && <span className={styles.fieldError}>{errors.category}</span>}
-            </label>
+            </>
+          )}
 
-            <label className={styles.field}>
-              <span>
-                {t('city')} <span className={styles.fieldOptional}>({t('optional')})</span>
-              </span>
-              <input
-                type="text"
-                autoComplete="address-level2"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Douala, Yaoundé, Buea..."
-              />
-            </label>
-
-            <label className={`${styles.field} ${errors.applicantPhone ? styles.fieldInvalid : ''}`}>
-              <span>{t('whatsappPhone')} *</span>
-              <div
-                className={`${styles.phoneWrap} ${errors.applicantPhone ? styles.phoneWrapInvalid : ''}`}
-              >
-                <span className={styles.phonePrefix}>+237</span>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  value={applicantPhone}
-                  onChange={(e) => {
-                    setApplicantPhone(e.target.value);
-                    clearError('applicantPhone');
-                  }}
-                  placeholder="670 123 456"
-                />
-              </div>
-              <span className={styles.fieldHint}>{t('whatsappPhoneHint')}</span>
-              {errors.applicantPhone && (
-                <span className={styles.fieldError}>{errors.applicantPhone}</span>
-              )}
-            </label>
-
-            <label
-              className={`${styles.field} ${errors.applicantEmail ? styles.fieldInvalid : ''}`}
-            >
-              <span>
-                {t('email')} <span className={styles.fieldOptional}>({t('optional')})</span>
-              </span>
-              <input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={applicantEmail}
-                onChange={(e) => {
-                  setApplicantEmail(e.target.value);
-                  clearError('applicantEmail');
-                }}
-                placeholder="you@example.com"
-              />
-              {errors.applicantEmail && (
-                <span className={styles.fieldError}>{errors.applicantEmail}</span>
-              )}
-            </label>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className={styles.stepBody}>
-            <div>
-              <h2 className={styles.stepTitle}>{t('step2Title')}</h2>
-              <p className={styles.stepDesc}>{t('step2Desc')}</p>
-            </div>
-
-            <label className={styles.field}>
-              <span>
-                {t('tagline')} <span className={styles.fieldOptional}>({t('optional')})</span>
-              </span>
-              <input
-                type="text"
-                maxLength={160}
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                placeholder={t('taglinePlaceholder')}
-              />
-            </label>
-
-            <label className={`${styles.field} ${errors.bio ? styles.fieldInvalid : ''}`}>
-              <span className={styles.metaRow}>
-                <span>{t('bio')} *</span>
-                <span className={`${styles.charCount} ${bioLen >= 10 ? styles.charCountOk : ''}`}>
-                  {bioLen} / 10+
-                </span>
-              </span>
-              <textarea
-                rows={4}
-                value={bio}
-                onChange={(e) => {
-                  setBio(e.target.value);
-                  clearError('bio');
-                }}
-                placeholder={t('bioPlaceholder')}
-              />
-              {errors.bio && <span className={styles.fieldError}>{errors.bio}</span>}
-            </label>
-
-            <ImageUploadField
-              label={t('photoLabel')}
-              folder="applications"
-              currentUrl={photoUrl}
-              hint={t('photoHint')}
-              signatureEndpoint={`/api/events/${encodeURIComponent(event.slug)}/applications/upload-signature`}
-              onUploaded={(result) => {
-                setPhotoUrl(result.secureUrl);
-                setPhotoPublicId(result.publicId);
-              }}
-            />
-
-            <div className={styles.field}>
-              <span>
-                {t('accentColor')} <span className={styles.fieldOptional}>({t('optional')})</span>
-              </span>
-              <div className={styles.colorRow}>
-                {SWATCH_COLORS.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    aria-label={hex}
-                    className={`${styles.colorSwatch} ${color === hex ? styles.colorSwatchActive : ''}`}
-                    style={{ background: hex }}
-                    onClick={() => setColor(hex)}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className={styles.stepBody}>
-            <div>
-              <h2 className={styles.stepTitle}>{t('step3Title')}</h2>
-              <p className={styles.stepDesc}>{t('step3Desc')}</p>
-            </div>
-
-            <div className={styles.previewCard}>
-              <div className={styles.previewTop}>
-                <div className={styles.previewAvatar} style={{ background: color }}>
+          {step === 3 && (
+            <>
+              <div className={styles.previewCard}>
+                <div className={styles.previewVisual} style={{ background: color }}>
+                  <span className={styles.previewBadge}>#{t('newBadge')}</span>
                   {photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={optimizeCloudinaryUrl(photoUrl, 'thumb')} alt={name} />
+                    <img src={optimizeCloudinaryUrl(photoUrl, 'card')} alt={name} />
                   ) : (
                     initialsOf(name)
                   )}
                 </div>
-                <div className={styles.previewMeta}>
-                  <b>{name.trim() || '—'}</b>
-                  <span>
-                    {category.trim() || '—'}
+                <div className={styles.previewBody}>
+                  <span className={styles.previewCat}>
+                    {category.trim()}
                     {city.trim() ? ` · ${city.trim()}` : ''}
                   </span>
-                  {tagline.trim() && <small>“{tagline.trim()}”</small>}
+                  <b>{name.trim()}</b>
+                  {tagline.trim() && <span className={styles.previewTagline}>“{tagline.trim()}”</span>}
+                  <p className={styles.previewBio}>{bio.trim()}</p>
                 </div>
               </div>
-              <p className={styles.previewBio}>{bio.trim()}</p>
-            </div>
 
-            <p className={styles.previewNote}>{t('reviewNote')}</p>
-          </div>
-        )}
+              <p className={styles.reviewNote}>{t('reviewNote')}</p>
+            </>
+          )}
+        </div>
 
         <div className={styles.actions}>
           {step > 1 && (
             <button
               type="button"
               className={styles.btnBack}
-              disabled={submitting}
+              disabled={submitting || uploadingPhoto}
               onClick={() => {
                 setErrors({});
                 setStep((prev) => (prev === 3 ? 2 : 1));
               }}
             >
-              <ArrowLeft size={16} /> {t('back')}
+              <ArrowLeft size={16} />
             </button>
           )}
           {step < 3 ? (
-            <button type="button" className={styles.btnNext} onClick={handleNext}>
+            <button
+              type="button"
+              className={styles.btnNext}
+              disabled={uploadingPhoto}
+              onClick={handleNext}
+            >
               {t('continue')} <ArrowRight size={16} />
             </button>
           ) : (
@@ -623,7 +709,7 @@ export function ContestantApplyFlow({
             >
               {submitting ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" /> {t('submitting')}
+                  <Loader2 size={16} className={styles.photoSpinner} /> {t('submitting')}
                 </>
               ) : (
                 <>
