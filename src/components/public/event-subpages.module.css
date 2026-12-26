@@ -9,6 +9,7 @@
 
 .overviewGrid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -255,6 +256,7 @@
   position: relative;
   z-index: 2;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -292,7 +294,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid var(--tpl-hero-line, rgba(255, 255, 255, 0.16));
 }
 
 .galleryChips {
@@ -307,14 +309,14 @@
   gap: 7px;
   padding: 8px 12px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--tpl-hero-chip-bg, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--tpl-hero-chip-border, rgba(255, 255, 255, 0.18));
   font-size: 12px;
   color: var(--tpl-hero-muted);
 }
 
 .galleryChip b {
-  color: #ffffff;
+  color: var(--tpl-hero-ink, #ffffff);
 }
 
 .galleryChip svg {
@@ -328,16 +330,16 @@
   min-height: 40px;
   padding: 0 14px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  border: 1px solid var(--tpl-hero-chip-border, rgba(255, 255, 255, 0.34));
+  background: var(--tpl-hero-chip-bg, rgba(255, 255, 255, 0.08));
+  color: var(--tpl-hero-ink, #ffffff);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .galleryLink:hover {
-  background: rgba(255, 255, 255, 0.18);
+  border-color: var(--tpl-accent);
 }
 
 @media (min-width: 820px) {

@@ -72,6 +72,7 @@ export function EventTakeoverLayout({
   const accountRef = useRef<HTMLDivElement>(null);
   const termPlural = tTpl('contestantPlural');
   const hasRules = event.rules.length > 0;
+  const isLightHeader = event.template === 'church';
 
   useEffect(() => {
     let active = true;
@@ -138,7 +139,11 @@ export function EventTakeoverLayout({
 
           <div className="ev-header-actions">
             <div className="ev-desktop-utils">
-              <LanguageSwitcher variant="event" mode="dropdown" align="right" />
+              <LanguageSwitcher
+                variant={isLightHeader ? 'light' : 'event'}
+                mode="dropdown"
+                align="right"
+              />
               <span className="ev-header-divider" aria-hidden="true" />
               {user && dashboardHref ? (
                 <div className="ev-account" ref={accountRef}>
@@ -261,7 +266,10 @@ export function EventTakeoverLayout({
 
               <div className="ev-mobile-lang">
                 <span>{tNav('language')}</span>
-                <LanguageSwitcher variant="event" mode="segmented" />
+                <LanguageSwitcher
+                  variant={isLightHeader ? 'light' : 'event'}
+                  mode="segmented"
+                />
               </div>
 
               <Link

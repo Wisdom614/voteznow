@@ -18,6 +18,7 @@
   position: relative;
   z-index: 2;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 
@@ -61,7 +62,7 @@
   justify-content: space-between;
   gap: 14px;
   padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid var(--tpl-hero-line, rgba(255, 255, 255, 0.16));
 }
 
 .statChips {
@@ -76,15 +77,15 @@
   gap: 8px;
   padding: 9px 13px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--tpl-hero-chip-bg, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--tpl-hero-chip-border, rgba(255, 255, 255, 0.18));
   font-size: 12px;
   color: var(--tpl-hero-muted);
   backdrop-filter: blur(8px);
 }
 
 .statChip b {
-  color: #ffffff;
+  color: var(--tpl-hero-ink, #ffffff);
   font-variant-numeric: tabular-nums;
 }
 
@@ -102,16 +103,16 @@
   border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--tpl-hero-ink, #ffffff);
+  border: 1px solid var(--tpl-hero-chip-border, rgba(255, 255, 255, 0.34));
+  background: var(--tpl-hero-chip-bg, rgba(255, 255, 255, 0.08));
   white-space: nowrap;
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .heroAction:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.55);
+  background: var(--tpl-hero-chip-bg, rgba(255, 255, 255, 0.18));
+  border-color: var(--tpl-accent);
 }
 
 /* ---------- Main Board ---------- */
@@ -163,7 +164,7 @@
 .podiumGrid {
   display: grid;
   gap: 14px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .podiumCard {

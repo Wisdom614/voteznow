@@ -12,7 +12,7 @@ export const alt = 'VotezNow Contestant Card';
 
 const THEME_PALETTES: Record<
   EventTemplateKey,
-  { bg: string; accent: string; accentInk: string; muted: string; ring: string }
+  { bg: string; ink?: string; accent: string; accentInk: string; muted: string; ring: string }
 > = {
   royal: {
     bg: 'linear-gradient(135deg, #24091b 0%, #52143a 58%, #7a2650 100%)',
@@ -57,11 +57,12 @@ const THEME_PALETTES: Record<
     ring: 'rgba(244,185,66,0.85)',
   },
   church: {
-    bg: 'linear-gradient(135deg, #08142c 0%, #112754 58%, #1d3f7d 100%)',
-    accent: '#e0b44c',
-    accentInk: '#091630',
-    muted: '#e5ecf8',
-    ring: 'rgba(224,180,76,0.78)',
+    bg: 'linear-gradient(135deg, #fdfaf2 0%, #f1f4fb 58%, #e4ecf8 100%)',
+    ink: '#0e224e',
+    accent: '#0e224e',
+    accentInk: '#f7e1a0',
+    muted: '#42567a',
+    ring: '#c89b32',
   },
 };
 
@@ -142,7 +143,7 @@ export default async function ContestantOpenGraphImage({
             height: '100%',
             display: 'flex',
             background: palette.bg,
-            color: '#ffffff',
+            color: palette.ink ?? '#ffffff',
             padding: '48px 56px',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -195,7 +196,7 @@ export default async function ContestantOpenGraphImage({
                   fontWeight: 800,
                   lineHeight: 1.02,
                   letterSpacing: -2,
-                  color: '#ffffff',
+                  color: palette.ink ?? '#ffffff',
                   display: 'flex',
                 }}
               >
@@ -230,7 +231,7 @@ export default async function ContestantOpenGraphImage({
               <div
                 style={{
                   fontSize: 20,
-                  color: 'rgba(255,255,255,0.75)',
+                  color: palette.ink ? 'rgba(14,34,78,0.68)' : 'rgba(255,255,255,0.75)',
                   fontWeight: 700,
                   display: 'flex',
                 }}

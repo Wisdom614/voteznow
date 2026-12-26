@@ -133,6 +133,9 @@
   --tpl-nav-border: rgba(255, 255, 255, 0.1);
   --tpl-nav-ink: #ffffff;
   --tpl-nav-muted: #c9d4e0;
+  --tpl-hero-chip-bg: rgba(255, 255, 255, 0.1);
+  --tpl-hero-chip-border: rgba(255, 255, 255, 0.18);
+  --tpl-hero-line: rgba(255, 255, 255, 0.16);
   --tpl-footer-bg: #0f1726;
   --tpl-footer-border: rgba(255, 255, 255, 0.1);
   --tpl-font-display: 'DM Sans', Arial, sans-serif;
@@ -363,41 +366,46 @@
   --tpl-font-display: 'Cinzel', Georgia, serif;
 }
 
-/* ---------- 7. CHURCH — Cathedral Light ---------- */
+/* ---------- 7. CHURCH — Sunlit Daylight Sanctuary ---------- */
 .tpl-scope[data-template='church'] {
   --tpl-hero-bg:
-    radial-gradient(circle at 76% 18%, rgba(254, 243, 199, 0.2), transparent 44%),
-    linear-gradient(155deg, #08142c 0%, #112754 55%, #193770 100%);
-  --tpl-hero-muted: #e2e9f6;
-  --tpl-accent: #e0b44c;
-  --tpl-accent-hover: #ecc972;
-  --tpl-accent-ink: #091630;
-  --tpl-link: #173a7a;
+    radial-gradient(circle at 50% 24%, rgba(254, 243, 199, 0.65), transparent 52%),
+    linear-gradient(180deg, #fdfaf2 0%, #f5f2e9 56%, #e7eef9 100%);
+  --tpl-hero-ink: #0e224e;
+  --tpl-hero-muted: #3f5378;
+  --tpl-hero-chip-bg: rgba(14, 34, 78, 0.06);
+  --tpl-hero-chip-border: rgba(184, 136, 34, 0.42);
+  --tpl-hero-line: rgba(184, 136, 34, 0.3);
+  --tpl-accent: #c89a2c;
+  --tpl-accent-hover: #b4871e;
+  --tpl-accent-ink: #ffffff;
+  --tpl-link: #122c63;
   --tpl-soft: #eef2fa;
-  --tpl-border: #d8d1bf;
+  --tpl-border: #dcd3be;
   --tpl-card-bg: #ffffff;
-  --tpl-card-ink: #101e3b;
+  --tpl-card-ink: #0e224e;
   --tpl-card-radius: 14px;
-  --tpl-btn-bg: #102552;
-  --tpl-btn-ink: #f5df9c;
-  --tpl-stat-bg: #f8f5ec;
-  --tpl-stat-ink: #101e3b;
-  --tpl-stat-muted: #5a647a;
-  --tpl-emblem-bg: radial-gradient(circle at 30% 25%, #fef0c3, #b88b26);
-  --tpl-emblem-ring: rgba(224, 180, 76, 0.56);
-  --tpl-poster-bg: linear-gradient(145deg, #1b3d80, #08142c);
-  --tpl-badge-bg: rgba(9, 22, 48, 0.9);
-  --tpl-badge-ink: #f5df9c;
-  --tpl-kicker-ink: #f3d789;
+  --tpl-btn-bg: #0e224e;
+  --tpl-btn-ink: #f7e1a0;
+  --tpl-stat-bg: #fcf9f2;
+  --tpl-stat-ink: #0e224e;
+  --tpl-stat-muted: #52607a;
+  --tpl-emblem-bg: radial-gradient(circle at 30% 25%, #fff3cf, #c89a2c);
+  --tpl-emblem-ring: rgba(200, 154, 44, 0.56);
+  --tpl-poster-bg: linear-gradient(145deg, #1b3d80, #0b1b3d);
+  --tpl-badge-bg: rgba(14, 34, 78, 0.92);
+  --tpl-badge-ink: #f7e1a0;
+  --tpl-kicker-ink: #9d7116;
   --tpl-page-bg: #fcfaf5;
-  --tpl-page-ink: #101e3b;
-  --tpl-muted-ink: #515d75;
-  --tpl-section-alt: #f3efe4;
-  --tpl-nav-bg: rgba(8, 20, 44, 0.94);
-  --tpl-nav-border: rgba(224, 180, 76, 0.36);
-  --tpl-nav-muted: #d7e0f2;
-  --tpl-footer-bg: #071226;
-  --tpl-footer-border: rgba(224, 180, 76, 0.32);
+  --tpl-page-ink: #0e224e;
+  --tpl-muted-ink: #4e5b73;
+  --tpl-section-alt: #0b1b3d;
+  --tpl-nav-bg: rgba(253, 250, 242, 0.95);
+  --tpl-nav-border: rgba(200, 154, 44, 0.42);
+  --tpl-nav-ink: #0e224e;
+  --tpl-nav-muted: #3c5076;
+  --tpl-footer-bg: #081533;
+  --tpl-footer-border: rgba(200, 154, 44, 0.45);
   --tpl-font-display: 'Cormorant Garamond', Georgia, serif;
 }
 
@@ -1195,9 +1203,25 @@
   border-radius: 999px;
 }
 
+.tpl-scope[data-template='church'] .btn-primary {
+  background: #0e224e;
+  color: #f7e1a0;
+  box-shadow: 0 10px 24px rgba(14, 34, 78, 0.22);
+}
+
+.tpl-scope[data-template='church'] .btn-primary:hover {
+  background: #173470;
+}
+
 .tpl-scope[data-template='church'] .btn-ghost {
-  border-color: rgba(224, 180, 76, 0.52);
-  color: #fef3c7;
+  border-color: rgba(14, 34, 78, 0.3);
+  background: rgba(255, 255, 255, 0.65);
+  color: #0e224e;
+}
+
+.tpl-scope[data-template='church'] .btn-ghost:hover {
+  background: #ffffff;
+  border-color: #c89a2c;
 }
 
 .tpl-scope .text-action,
@@ -1744,7 +1768,7 @@
 }
 
 .tpl-scope[data-template='church'] .contestant-photo {
-  border-radius: 170px 170px 10px 10px;
+  border-radius: 50% 50% 10px 10px / 34% 34% 10px 10px;
 }
 
 .tpl-scope[data-template='church'] .contestant-photo > span {
@@ -2182,9 +2206,88 @@
   border-radius: 6px;
 }
 
+.tpl-scope[data-template='church'] .ev-header {
+  border-bottom: 3px solid transparent;
+  background-image:
+    linear-gradient(rgba(253, 250, 242, 0.96), rgba(253, 250, 242, 0.96)),
+    linear-gradient(90deg, #1d4ed8 0%, #c89a2c 26%, #e11d48 52%, #059669 78%, #7c3aed 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
 .tpl-scope[data-template='church'] .ev-brand-mark {
   border-radius: 50% 50% 6px 6px;
-  border: 1.5px solid rgba(224, 180, 76, 0.65);
+  background: #0e224e;
+  color: #f7e1a0;
+  border: 1.5px solid #c89a2c;
+}
+
+.tpl-scope[data-template='church'] .ev-nav a:hover,
+.tpl-scope[data-template='church'] .ev-auth-link:hover {
+  color: #0e224e;
+}
+
+.tpl-scope[data-template='church'] .ev-header-divider {
+  background: rgba(14, 34, 78, 0.16);
+}
+
+.tpl-scope[data-template='church'] .ev-account-trigger {
+  color: #0e224e;
+}
+
+.tpl-scope[data-template='church'] .ev-account-trigger:hover {
+  background: rgba(14, 34, 78, 0.06);
+}
+
+.tpl-scope[data-template='church'] .ev-account-menu {
+  background: #fdfaf2;
+  border-color: rgba(200, 154, 44, 0.42);
+  box-shadow: 0 18px 36px rgba(14, 34, 78, 0.16);
+}
+
+.tpl-scope[data-template='church'] .ev-account-item {
+  color: #0e224e;
+}
+
+.tpl-scope[data-template='church'] .ev-account-item:hover {
+  background: rgba(14, 34, 78, 0.06);
+}
+
+.tpl-scope[data-template='church'] .ev-mobile-auth-icon,
+.tpl-scope[data-template='church'] .ev-menu-btn {
+  color: #0e224e;
+  border-color: rgba(14, 34, 78, 0.22);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.tpl-scope[data-template='church'] .ev-mobile-auth-initials {
+  background: #0e224e;
+  border-color: #0e224e;
+  color: #f7e1a0;
+}
+
+.tpl-scope[data-template='church'] .ev-mobile-nav {
+  background: #fcfaf5;
+  border-bottom: 2px solid #c89a2c;
+}
+
+.tpl-scope[data-template='church'] .ev-mobile-nav-group > a,
+.tpl-scope[data-template='church'] .ev-mobile-signout {
+  color: #0e224e;
+}
+
+.tpl-scope[data-template='church'] .ev-mobile-nav-group > a:hover,
+.tpl-scope[data-template='church'] .ev-mobile-signout:hover {
+  background: rgba(14, 34, 78, 0.06);
+}
+
+.tpl-scope[data-template='church'] .ev-mobile-divider {
+  background: rgba(200, 154, 44, 0.28);
+}
+
+.tpl-scope[data-template='church'] .ev-vote-cta {
+  background: #0e224e;
+  color: #f7e1a0;
 }
 
 .tpl-scope[data-template='campus'] .ev-brand-mark {
@@ -2221,9 +2324,11 @@
 }
 
 .tpl-scope[data-template='royal'] .ev-brand-text b,
-.tpl-scope[data-template='prestige'] .ev-brand-text b {
+.tpl-scope[data-template='prestige'] .ev-brand-text b,
+.tpl-scope[data-template='traditional'] .ev-brand-text b,
+.tpl-scope[data-template='church'] .ev-brand-text b {
   font-family: var(--tpl-font-display);
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .ev-brand-text small {
@@ -2524,69 +2629,363 @@
   color: var(--tpl-hero-ink);
   position: relative;
   overflow: hidden;
-  padding: 58px 0 64px;
+  padding: 38px 0 46px;
 }
 
 .ev-hero-grid {
   position: relative;
   z-index: 2;
   display: grid;
-  gap: 34px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .ev-hero-copy {
   max-width: 600px;
+  min-width: 0;
   animation: tplHeroReveal 0.65s ease both;
 }
 
 .ev-hero-copy h1 {
   font-family: var(--tpl-font-display);
-  font-size: clamp(42px, 9.5vw, 76px);
+  font-size: clamp(36px, 9.2vw, 76px);
   line-height: 0.96;
-  letter-spacing: -2.2px;
-  margin: 0 0 18px;
+  letter-spacing: -1.8px;
+  margin: 0 0 16px;
+  overflow-wrap: break-word;
 }
 
 .tpl-scope[data-template='royal'] .ev-hero-copy h1 {
   font-weight: 700;
-  font-size: clamp(48px, 10vw, 88px);
+  font-size: clamp(44px, 10vw, 88px);
   letter-spacing: -1px;
   line-height: 0.92;
 }
 
 .tpl-scope[data-template='spotlight'] .ev-hero-copy h1 {
   font-weight: 800;
-  letter-spacing: -2.6px;
+  letter-spacing: -2.4px;
 }
 
 .tpl-scope[data-template='champion'] .ev-hero-copy h1 {
   font-weight: 800;
   font-style: italic;
   text-transform: uppercase;
-  font-size: clamp(50px, 11vw, 92px);
+  font-size: clamp(44px, 11vw, 92px);
   letter-spacing: -0.5px;
   line-height: 0.9;
 }
 
 .tpl-scope[data-template='campus'] .ev-hero-copy h1 {
   font-weight: 700;
-  letter-spacing: -2px;
+  letter-spacing: -1.8px;
   text-shadow: 3px 3px 0 rgba(17, 17, 17, 0.35);
 }
 
 .tpl-scope[data-template='prestige'] .ev-hero-copy h1 {
   font-weight: 700;
-  font-size: clamp(44px, 9.2vw, 78px);
+  font-size: clamp(38px, 9.2vw, 78px);
   letter-spacing: -0.8px;
   line-height: 0.98;
 }
 
+.tpl-scope[data-template='traditional'] .ev-hero-copy h1 {
+  font-weight: 700;
+  font-size: clamp(32px, 8vw, 66px);
+  letter-spacing: 0.02em;
+  line-height: 1.04;
+}
+
+.tpl-scope[data-template='church'] .ev-hero-copy h1 {
+  font-weight: 700;
+  font-size: clamp(40px, 9.2vw, 82px);
+  letter-spacing: -0.8px;
+  line-height: 0.96;
+  color: #0e224e;
+}
+
 .ev-hero-visual {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
+  min-width: 0;
   position: relative;
   animation: tplHeroReveal 0.8s ease 0.12s both;
+}
+
+@media (max-width: 440px) {
+  .ev-hero .hero-buttons {
+    width: 100%;
+  }
+
+  .ev-hero .hero-buttons .btn {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- Traditional: Centered Ceremonial Palace Canopy Hero ---------- */
+
+.trad-hero-canopy {
+  position: relative;
+  z-index: 2;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 0 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  gap: 16px;
+  animation: tplHeroReveal 0.65s ease both;
+}
+
+.trad-crest-diamond {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  transform: rotate(45deg);
+  background: linear-gradient(145deg, #2a1009, #6e180d);
+  border: 2px solid #f4b942;
+  box-shadow:
+    0 0 0 6px rgba(244, 185, 66, 0.18),
+    0 14px 32px rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin: 10px 0 8px;
+}
+
+.trad-crest-diamond img,
+.trad-crest-diamond b {
+  transform: rotate(-45deg);
+}
+
+.trad-crest-diamond img {
+  width: 140%;
+  height: 140%;
+  object-fit: cover;
+}
+
+.trad-crest-diamond b {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: #f9d47a;
+}
+
+.trad-kicker-ruled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  color: #f7cb67;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.trad-hero-canopy h1 {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(32px, 8.2vw, 66px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  margin: 0;
+  color: #fff6e6;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.trad-hero-canopy .tpl-hero-desc {
+  max-width: 580px;
+  margin: 0 auto;
+  color: #f2dfc8;
+}
+
+.trad-courtyard-bar {
+  margin-top: 12px;
+  width: 100%;
+  max-width: 760px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(20, 9, 5, 0.84);
+  border: 1.5px solid rgba(244, 185, 66, 0.62);
+  box-shadow:
+    0 0 0 5px rgba(185, 44, 28, 0.25),
+    0 22px 52px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  box-sizing: border-box;
+}
+
+.trad-courtyard-cd {
+  min-width: 0;
+}
+
+.trad-courtyard-lineup {
+  background: rgba(143, 31, 20, 0.28);
+  border-color: rgba(244, 185, 66, 0.4);
+  text-align: left;
+  min-width: 0;
+}
+
+/* ---------- Church: Centered Sunlit Cathedral Nave Hero ---------- */
+
+.church-hero-nave {
+  position: relative;
+  z-index: 2;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 0 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  gap: 16px;
+  animation: tplHeroReveal 0.65s ease both;
+}
+
+.church-crest-arch {
+  width: 66px;
+  height: 78px;
+  border-radius: 50% 50% 8px 8px / 44% 44% 8px 8px;
+  background: #0e224e;
+  border: 2px solid #c89a2c;
+  box-shadow:
+    0 0 0 6px rgba(200, 154, 44, 0.16),
+    0 16px 34px rgba(14, 34, 78, 0.22);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.church-crest-arch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.church-crest-arch b {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #f7e1a0;
+}
+
+.church-kicker-ruled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  color: #9d7116;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.church-hero-nave h1 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(38px, 9.5vw, 84px);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -1px;
+  margin: 0;
+  color: #0e224e;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.church-hero-nave .tpl-hero-desc {
+  max-width: 580px;
+  margin: 0 auto;
+  color: #3f5378;
+}
+
+.church-sanctuary-bar {
+  margin-top: 12px;
+  width: 100%;
+  max-width: 760px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1.5px solid rgba(200, 154, 44, 0.52);
+  box-shadow: 0 20px 48px rgba(14, 34, 78, 0.12);
+  backdrop-filter: blur(14px);
+  box-sizing: border-box;
+}
+
+.church-sanctuary-cd {
+  min-width: 0;
+}
+
+.church-sanctuary-cd .ev-cd-unit {
+  background: #f8f5ec;
+  border: 1px solid rgba(200, 154, 44, 0.36);
+}
+
+.church-sanctuary-cd .ev-cd-unit b {
+  color: #0e224e;
+}
+
+.church-sanctuary-cd .ev-cd-unit span {
+  color: #9d7116;
+}
+
+.church-sanctuary-lineup {
+  background: #f4f6fb;
+  border-color: rgba(14, 34, 78, 0.14);
+  text-align: left;
+  min-width: 0;
+}
+
+.church-sanctuary-lineup:hover {
+  background: #ebf0fa;
+  border-color: #c89a2c;
+}
+
+.church-sanctuary-lineup .ev-lineup-copy b {
+  color: #0e224e;
+}
+
+.church-sanctuary-lineup .ev-lineup-copy small {
+  color: #4f607d;
+}
+
+.church-sanctuary-lineup .ev-lineup-avatar {
+  border-color: #ffffff;
+}
+
+.church-sanctuary-lineup .ev-lineup-more {
+  background: #0e224e;
+  color: #f7e1a0;
+}
+
+.church-glass-ribbon {
+  height: 5px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #1d4ed8 0%,
+    #c89a2c 24%,
+    #e11d48 50%,
+    #059669 76%,
+    #7c3aed 100%
+  );
+  position: relative;
+  z-index: 3;
 }
 
 /* ---------- Centered Editorial Hero (Minimal Mode) ---------- */
@@ -2644,6 +3043,21 @@
   font-size: clamp(46px, 9.5vw, 84px);
   letter-spacing: -0.8px;
   line-height: 0.96;
+}
+
+.tpl-scope[data-template='traditional'] .ev-hero-centered h1 {
+  font-weight: 700;
+  font-size: clamp(32px, 8.2vw, 68px);
+  letter-spacing: 0.03em;
+  line-height: 1.04;
+}
+
+.tpl-scope[data-template='church'] .ev-hero-centered h1 {
+  font-weight: 700;
+  font-size: clamp(38px, 9.5vw, 84px);
+  letter-spacing: -1px;
+  line-height: 0.94;
+  color: #0e224e;
 }
 
 .ev-hero-centered .tpl-hero-desc {
@@ -2721,7 +3135,10 @@
 
 .ev-stage-card {
   width: min(100%, 420px);
-  padding: 24px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 20px 16px;
   border-radius: 16px;
   background: rgba(9, 13, 22, 0.58);
   backdrop-filter: blur(16px);
@@ -2729,7 +3146,8 @@
   box-shadow: 0 28px 65px rgba(0, 0, 0, 0.38);
   color: #ffffff;
   display: grid;
-  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 
 .ev-stage-top {
@@ -2810,7 +3228,8 @@
 }
 
 .ev-cd-unit {
-  padding: 13px 6px 11px;
+  padding: 10px 4px 9px;
+  min-width: 0;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -2822,7 +3241,7 @@
 
 .ev-cd-unit b {
   font-family: var(--tpl-font-display);
-  font-size: clamp(26px, 5vw, 34px);
+  font-size: clamp(20px, 5.5vw, 32px);
   line-height: 1;
   font-weight: 800;
   color: #ffffff;
@@ -3399,8 +3818,69 @@
   font-style: normal;
 }
 
+/* Traditional — Deep Sacred Ndop Indigo Standings Courtyard */
+.tpl-scope[data-template='traditional'] .ev-section-head h2 {
+  letter-spacing: 0.02em;
+  color: #241108;
+}
+
+.tpl-scope[data-template='traditional'] .ev-section-alt {
+  background-color: #0f1c3b;
+  background-image:
+    linear-gradient(45deg, rgba(251, 243, 228, 0.045) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(251, 243, 228, 0.045) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(251, 243, 228, 0.045) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(251, 243, 228, 0.045) 75%);
+  background-size: 38px 38px;
+  background-position: 0 0, 0 19px, 19px -19px, -19px 0;
+  border-top: 3px solid #f4b942;
+  border-bottom: 3px solid #f4b942;
+  color: #fbf5eb;
+}
+
+.tpl-scope[data-template='traditional'] .ev-section-alt .overline,
+.tpl-scope[data-template='traditional'] .ev-section-alt .text-action {
+  color: #f4b942;
+}
+
+.tpl-scope[data-template='traditional'] .ev-section-alt .ev-section-head h2 {
+  color: #fff6e6;
+}
+
+.tpl-scope[data-template='traditional'] .ev-section-alt .ev-section-head h2 em {
+  color: #f4b942;
+}
+
+/* Church — Deep Midnight Liturgical Sapphire Standings Sanctuary */
+.tpl-scope[data-template='church'] .ev-section-head h2 {
+  color: #0e224e;
+}
+
+.tpl-scope[data-template='church'] .ev-section-alt {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(200, 154, 44, 0.2), transparent 58%),
+    linear-gradient(180deg, #0b1b3d 0%, #091532 100%);
+  border-top: 2px solid #c89a2c;
+  border-bottom: 2px solid #c89a2c;
+  color: #f8f5ec;
+}
+
+.tpl-scope[data-template='church'] .ev-section-alt .overline,
+.tpl-scope[data-template='church'] .ev-section-alt .text-action {
+  color: #f2d483;
+}
+
+.tpl-scope[data-template='church'] .ev-section-alt .ev-section-head h2 {
+  color: #fcfaf5;
+}
+
+.tpl-scope[data-template='church'] .ev-section-alt .ev-section-head h2 em {
+  color: #f2d483;
+}
+
 .ev-standings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -3408,12 +3888,24 @@
   background: #fff;
   border: 1px solid var(--tpl-border);
   border-radius: var(--tpl-card-radius);
-  padding: 13px 15px;
+  padding: 12px;
   display: grid;
-  grid-template-columns: 32px 44px 1fr auto;
+  grid-template-columns: 28px 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ev-standing-info {
+  min-width: 0;
+}
+
+.ev-standing-info h3,
+.ev-standing-info p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tpl-scope[data-template='champion'] .ev-standing-row {
@@ -3441,13 +3933,77 @@
 }
 
 .tpl-scope[data-template='traditional'] .ev-standing-row {
-  border: 1px solid #d4b07e;
-  border-left: 4px solid #b92c1c;
+  background: rgba(24, 38, 72, 0.88);
+  border: 1.5px solid rgba(244, 185, 66, 0.45);
+  border-left: 4px solid #d63322;
+  color: #fff6e6;
+}
+
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-rank {
+  background: #f4b942;
+  color: #1b0c06;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  transform: rotate(45deg);
+}
+
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-rank svg {
+  transform: rotate(-45deg);
+}
+
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-info h3 {
+  color: #fff6e6;
+}
+
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-info p {
+  color: #d6c5ad;
+}
+
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-bar {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-bar i {
+  background: linear-gradient(90deg, #d63322 0%, #f4b942 100%);
 }
 
 .tpl-scope[data-template='church'] .ev-standing-row {
-  border: 1px solid rgba(201, 157, 59, 0.42);
-  border-left: 4px solid #102552;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(200, 154, 44, 0.36);
+  border-left: 4px solid #e0b44c;
+  color: #fcfaf5;
+  backdrop-filter: blur(8px);
+}
+
+.tpl-scope[data-template='church'] .ev-standing-row .ev-standing-rank {
+  background: rgba(224, 180, 76, 0.18);
+  color: #f5df9c;
+  border: 1px solid rgba(224, 180, 76, 0.45);
+  width: 30px;
+  height: 34px;
+  border-radius: 50% 50% 6px 6px / 44% 44% 6px 6px;
+}
+
+.tpl-scope[data-template='church'] .ev-standing-row .ev-standing-info h3 {
+  color: #fcfaf5;
+}
+
+.tpl-scope[data-template='church'] .ev-standing-row .ev-standing-info p {
+  color: #cbd5e8;
+}
+
+.tpl-scope[data-template='church'] .ev-standing-row .ev-standing-bar {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.tpl-scope[data-template='church'] .ev-standing-row .ev-standing-bar i {
+  background: linear-gradient(90deg, #c89a2c 0%, #fef0c3 100%);
+}
+
+.tpl-scope[data-template='church'] .ev-standing-row .btn-primary {
+  background: #e0b44c;
+  color: #0b1b3d;
 }
 
 .ev-standing-rank {
@@ -3502,6 +4058,7 @@
 
 .ev-rules-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -3515,7 +4072,9 @@
   background: #fff;
   border: 1px solid var(--tpl-border);
   border-radius: var(--tpl-card-radius);
-  padding: 26px 24px;
+  padding: 20px 16px;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .tpl-scope[data-template='campus'] .ev-rules-card,
@@ -3539,14 +4098,41 @@
 .tpl-scope[data-template='traditional'] .ev-rules-card,
 .tpl-scope[data-template='traditional'] .ev-steps-card {
   background: #fffaf2;
-  border: 1.5px solid #d4b07e;
-  border-top: 4px solid #b92c1c;
+  border: 2px solid #d4b07e;
+  border-top: 5px solid #b92c1c;
+  box-shadow: 0 12px 28px rgba(36, 17, 8, 0.08);
+}
+
+.tpl-scope[data-template='traditional'] .ev-step {
+  background: #f6e7cf;
+  border: 1px solid #e0c39a;
+}
+
+.tpl-scope[data-template='traditional'] .ev-step span {
+  background: #2a1009;
+  color: #f4b942;
+  border: 1.5px solid #f4b942;
 }
 
 .tpl-scope[data-template='church'] .ev-rules-card,
 .tpl-scope[data-template='church'] .ev-steps-card {
-  border: 1px solid rgba(201, 157, 59, 0.45);
-  border-top: 3px solid #e0b44c;
+  background: #ffffff;
+  border: 1.5px solid rgba(200, 154, 44, 0.45);
+  border-top: 4px solid #0e224e;
+  box-shadow:
+    inset 0 0 0 4px rgba(252, 249, 242, 0.9),
+    0 12px 30px rgba(14, 34, 78, 0.07);
+}
+
+.tpl-scope[data-template='church'] .ev-step {
+  background: #f6f8fc;
+  border: 1px solid rgba(14, 34, 78, 0.1);
+}
+
+.tpl-scope[data-template='church'] .ev-step span {
+  background: #0e224e;
+  color: #f7e1a0;
+  border-radius: 50% 50% 5px 5px / 44% 44% 5px 5px;
 }
 
 .ev-rules-card h2,
@@ -3660,7 +4246,23 @@
 }
 
 .tpl-scope[data-template='church'] .ev-footer {
-  border-top: 2px solid rgba(224, 180, 76, 0.5);
+  border-top: 4px solid transparent;
+  background-image:
+    linear-gradient(#081533, #081533),
+    linear-gradient(90deg, #1d4ed8 0%, #c89a2c 26%, #e11d48 52%, #059669 78%, #7c3aed 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.tpl-scope[data-template='church'] .ev-footer .ev-brand-text b,
+.tpl-scope[data-template='church'] .ev-footer .ev-footer-col b {
+  color: #fcfaf5;
+}
+
+.tpl-scope[data-template='church'] .ev-footer .ev-brand-text small,
+.tpl-scope[data-template='church'] .ev-footer .ev-footer-brand p,
+.tpl-scope[data-template='church'] .ev-footer .ev-footer-col {
+  color: #cdd8ed;
 }
 
 .ev-footer-inner {
@@ -3784,11 +4386,11 @@
 }
 
 .tpl-scope[data-template='church'] .profile-portrait-frame {
-  border-radius: 220px 220px 16px 16px;
-  border: 2px solid rgba(224, 180, 76, 0.7);
+  border-radius: 50% 50% 16px 16px / 32% 32% 16px 16px;
+  border: 2px solid #c89a2c;
   box-shadow:
-    0 0 0 6px rgba(23, 54, 109, 0.08),
-    0 24px 52px rgba(16, 30, 59, 0.16);
+    0 0 0 6px rgba(14, 34, 78, 0.08),
+    0 24px 52px rgba(14, 34, 78, 0.16);
 }
 
 .tpl-scope[data-template='church'] .profile-surface-card {
@@ -3975,6 +4577,23 @@
 
   .ev-hero-grid {
     grid-template-columns: 1.12fr 0.88fr;
+  }
+
+  .trad-courtyard-bar,
+  .church-sanctuary-bar {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: stretch;
+    padding: 16px;
+  }
+
+  .ev-rules-card,
+  .ev-steps-card {
+    padding: 26px 24px;
+  }
+
+  .ev-stage-card {
+    padding: 24px;
+    gap: 22px;
   }
 
   .ev-section {

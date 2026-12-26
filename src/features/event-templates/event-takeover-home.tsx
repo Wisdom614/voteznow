@@ -58,11 +58,176 @@ export async function EventTakeoverHome({
       ? 'stage'
       : event.heroVisualMode ?? 'stage';
 
+  const isTraditionalStage = event.template === 'traditional' && visualMode === 'stage';
+  const isChurchStage = event.template === 'church' && visualMode === 'stage';
+  const previewAvatars = contestants.slice(0, 5);
+  const extraCount = Math.max(0, event.contestants - previewAvatars.length);
+
   return (
     <main>
       <section className="ev-hero">
         <ThemeHeroArt template={event.template} />
-        {visualMode === 'minimal' ? (
+        {isTraditionalStage ? (
+          <div className="site-wrap trad-hero-canopy">
+            <div className="trad-crest-diamond" aria-hidden="true">
+              {event.logoMode === 'image' && event.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={event.logoUrl} alt="" />
+              ) : (
+                <b>{monogram}</b>
+              )}
+            </div>
+
+            <p className="tpl-kicker trad-kicker-ruled">
+              <span aria-hidden="true">◆</span>
+              <span>{kicker}</span>
+              <span aria-hidden="true">◆</span>
+            </p>
+
+            <h1>{event.title}</h1>
+            <p className="tpl-hero-desc">{event.description}</p>
+
+            <div className="hero-buttons ev-hero-centered-actions">
+              <a className="btn btn-primary" href="#finalists">
+                {cta} <ArrowRight size={17} />
+              </a>
+              <a
+                className="btn btn-ghost"
+                href={event.resultsVisible ? '#standings' : '#how-to-vote'}
+              >
+                {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
+              </a>
+            </div>
+
+            <div className="trad-courtyard-bar">
+              {hasCloseDate && (
+                <div className="trad-courtyard-cd">
+                  <HeroLiveCountdown
+                    closesAt={event.closesAt}
+                    variant="card"
+                    initialDays={initialDays}
+                  />
+                </div>
+              )}
+
+              <a href="#finalists" className="ev-lineup-strip trad-courtyard-lineup">
+                {previewAvatars.length > 0 && (
+                  <div className="ev-lineup-avatars" aria-hidden="true">
+                    {previewAvatars.map((item) => (
+                      <span
+                        key={item.id}
+                        className="ev-lineup-avatar"
+                        style={{ background: item.color }}
+                      >
+                        {item.photoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.photoUrl} alt="" />
+                        ) : (
+                          item.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')
+                        )}
+                      </span>
+                    ))}
+                    {extraCount > 0 && (
+                      <span className="ev-lineup-avatar ev-lineup-more">+{extraCount}</span>
+                    )}
+                  </div>
+                )}
+                <div className="ev-lineup-copy">
+                  <b>
+                    {tPub('competingCount', {
+                      count: event.contestants,
+                      termPlural: termPlural.toLowerCase(),
+                    })}
+                  </b>
+                  <small>
+                    {formatFcfa(event.pricePerVoteFcfa, locale)} / {tCommon('voteSingular')}
+                  </small>
+                </div>
+                <ArrowRight size={16} className="ev-lineup-arrow" />
+              </a>
+            </div>
+          </div>
+        ) : isChurchStage ? (
+          <div className="site-wrap church-hero-nave">
+            <div className="church-crest-arch" aria-hidden="true">
+              {event.logoMode === 'image' && event.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={event.logoUrl} alt="" />
+              ) : (
+                <b>{monogram}</b>
+              )}
+            </div>
+
+            <p className="tpl-kicker church-kicker-ruled">
+              <span aria-hidden="true">✦</span>
+              <span>{kicker}</span>
+              <span aria-hidden="true">✦</span>
+            </p>
+
+            <h1>{event.title}</h1>
+            <p className="tpl-hero-desc">{event.description}</p>
+
+            <div className="hero-buttons ev-hero-centered-actions">
+              <a className="btn btn-primary" href="#finalists">
+                {cta} <ArrowRight size={17} />
+              </a>
+              <a
+                className="btn btn-ghost"
+                href={event.resultsVisible ? '#standings' : '#how-to-vote'}
+              >
+                {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
+              </a>
+            </div>
+
+            <div className="church-sanctuary-bar">
+              {hasCloseDate && (
+                <div className="church-sanctuary-cd">
+                  <HeroLiveCountdown
+                    closesAt={event.closesAt}
+                    variant="card"
+                    initialDays={initialDays}
+                  />
+                </div>
+              )}
+
+              <a href="#finalists" className="ev-lineup-strip church-sanctuary-lineup">
+                {previewAvatars.length > 0 && (
+                  <div className="ev-lineup-avatars" aria-hidden="true">
+                    {previewAvatars.map((item) => (
+                      <span
+                        key={item.id}
+                        className="ev-lineup-avatar"
+                        style={{ background: item.color }}
+                      >
+                        {item.photoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.photoUrl} alt="" />
+                        ) : (
+                          item.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')
+                        )}
+                      </span>
+                    ))}
+                    {extraCount > 0 && (
+                      <span className="ev-lineup-avatar ev-lineup-more">+{extraCount}</span>
+                    )}
+                  </div>
+                )}
+                <div className="ev-lineup-copy">
+                  <b>
+                    {tPub('competingCount', {
+                      count: event.contestants,
+                      termPlural: termPlural.toLowerCase(),
+                    })}
+                  </b>
+                  <small>
+                    {formatFcfa(event.pricePerVoteFcfa, locale)} / {tCommon('voteSingular')}
+                  </small>
+                </div>
+                <ArrowRight size={16} className="ev-lineup-arrow" />
+              </a>
+            </div>
+          </div>
+        ) : visualMode === 'minimal' ? (
           <div className="site-wrap ev-hero-centered">
             <p className="tpl-kicker">{kicker}</p>
             <h1>{event.title}</h1>
@@ -125,6 +290,8 @@ export async function EventTakeoverHome({
           </div>
         )}
       </section>
+
+      {event.template === 'church' && <div className="church-glass-ribbon" aria-hidden="true" />}
 
       <ThemeTicker
         template={event.template}
