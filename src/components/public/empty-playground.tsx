@@ -13,8 +13,7 @@ import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { EVENT_TEMPLATE_LIST } from '@/features/event-templates/registry';
 import { TemplateScope } from '@/features/event-templates/template-shell';
-import { ThemeHeroArt } from '@/features/event-templates/theme-art';
-import { EditorialPortraitArt } from './empty-art';
+import { EditorialPortraitArt, ThemeStageBackdrop } from './empty-art';
 import styles from './empty-state.module.css';
 
 const SAMPLE_RATE = 100;
@@ -114,7 +113,6 @@ export function HeroThemeShowcase() {
 
   return (
     <div className={styles.showcaseWrap}>
-      {/* Theme selector placed ABOVE the stage frame for instant mobile discovery */}
       <div className={styles.themeTabsRail}>
         <div className={styles.themeTabs} role="tablist" aria-label={tEmpty('previewThemesAria')}>
           {EVENT_TEMPLATE_LIST.map((tpl) => {
@@ -140,7 +138,6 @@ export function HeroThemeShowcase() {
         </div>
       </div>
 
-      {/* Clean architectural stage frame (no Mac traffic lights, no rounded pill URL) */}
       <div className={styles.stageFrame}>
         <div className={styles.stageFrameBar}>
           <span className={styles.stageRoute}>voteznow.cm/{sample.slug}</span>
@@ -157,7 +154,7 @@ export function HeroThemeShowcase() {
           </div>
 
           <div className="tpl-hero" style={{ minHeight: 0 }}>
-            <ThemeHeroArt template={active} compact />
+            <ThemeStageBackdrop template={active} />
             <div className={styles.miniHeroInner}>
               <div className={styles.miniHeroCopy}>
                 <p className="tpl-kicker" style={{ marginBottom: 8 }}>
@@ -218,21 +215,7 @@ export function BentoVoteSimulator() {
     return (
       <div className={styles.simBox}>
         <div className={styles.simReceiptCard} aria-live="polite">
-          <svg
-            viewBox="0 0 360 120"
-            className={styles.simReceiptRays}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <g stroke="#0e8a73" strokeOpacity="0.14" strokeWidth="1">
-              <line x1="180" y1="60" x2="20" y2="0" />
-              <line x1="180" y1="60" x2="100" y2="0" />
-              <line x1="180" y1="60" x2="260" y2="0" />
-              <line x1="180" y1="60" x2="340" y2="0" />
-              <line x1="180" y1="60" x2="0" y2="80" />
-              <line x1="180" y1="60" x2="360" y2="80" />
-            </g>
-          </svg>
+          <div className={styles.simReceiptRaysCss} aria-hidden="true" />
 
           <div className={styles.simReceiptTop}>
             <span className={styles.simReceiptLabel}>

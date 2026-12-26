@@ -13,6 +13,7 @@ import {
   BentoVoteSimulator,
   HeroThemeShowcase,
 } from '@/components/public/empty-playground';
+import { ScrollProgressBar, ScrollReveal } from '@/components/public/scroll-reveal';
 import { FAQ } from '@/components/public/interactions';
 import styles from '@/components/public/empty-state.module.css';
 import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
@@ -66,11 +67,11 @@ export default async function HomePage({
     getTranslations('common'),
   ]);
 
-  const proofIndex = [
-    { num: '01', title: tEmpty('trust1Title'), desc: tEmpty('trust1Desc') },
-    { num: '02', title: tEmpty('trust2Title'), desc: tEmpty('trust2Desc') },
-    { num: '03', title: tEmpty('trust3Title'), desc: tEmpty('trust3Desc') },
-    { num: '04', title: tEmpty('trust4Title'), desc: tEmpty('trust4Desc') },
+  const facts = [
+    { val: tEmpty('fact1Val'), sub: tEmpty('fact1Sub') },
+    { val: tEmpty('fact2Val'), sub: tEmpty('fact2Sub') },
+    { val: tEmpty('fact3Val'), sub: tEmpty('fact3Sub') },
+    { val: tEmpty('fact4Val'), sub: tEmpty('fact4Sub') },
   ];
 
   const steps = [
@@ -82,7 +83,9 @@ export default async function HomePage({
   return (
     <PublicLayout emptyState>
       <main>
-        {/* 1. Editorial Hero — crisp value proposition + interactive 7-theme showcase */}
+        <ScrollProgressBar />
+
+        {/* 1. Spacious Hero — concise headline + interactive 7-theme showcase */}
         <section className={styles.hero}>
           <div className={`site-wrap ${styles.heroGrid}`}>
             <div className={styles.heroCopy}>
@@ -104,91 +107,88 @@ export default async function HomePage({
           </div>
         </section>
 
-        {/* 2. Unified Compact Editorial Proof Index (2x2 mobile, 4-col desktop) */}
-        <section className={styles.proofBand} aria-label={tEmpty('stripAria')}>
+        {/* 2. Ultra-clean 4-Fact Strip (no prose paragraphs) */}
+        <section className={styles.factBand} aria-label={tEmpty('stripAria')}>
           <div className="site-wrap">
-            <div className={styles.proofGrid}>
-              {proofIndex.map((item) => (
-                <article key={item.num} className={styles.proofItem}>
-                  <span className={styles.proofNum}>{item.num}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
-                </article>
+            <div className={styles.factGrid}>
+              {facts.map((fact, idx) => (
+                <ScrollReveal key={fact.val} delay={idx * 70} className={styles.factItem}>
+                  <span className={styles.factVal}>{fact.val}</span>
+                  <span className={styles.factSub}>{fact.sub}</span>
+                </ScrollReveal>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 3. Asymmetric Interactive Product Bento */}
+        {/* 3. Spacious Interactive Product Bento */}
         <section className={styles.bentoSection} id="how-it-works">
           <div className="site-wrap">
-            <div className={styles.bentoHead}>
+            <ScrollReveal className={styles.bentoHead}>
               <h2 className={styles.sectionTitle}>
                 {tEmpty('bentoTitleLead')} <em>{tEmpty('bentoTitleEm')}</em>
               </h2>
-              <p className={styles.sectionLead}>{tEmpty('bentoLead')}</p>
-            </div>
+            </ScrollReveal>
 
             <div className={styles.bentoGrid}>
-              <article className={`${styles.bentoCard} ${styles.span7}`}>
+              <ScrollReveal className={`${styles.bentoCard} ${styles.span7}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx1')}</span>
                   <h3>{tEmpty('simTitle')}</h3>
-                  <p>{tEmpty('simDesc')}</p>
                 </div>
                 <BentoVoteSimulator />
-              </article>
+              </ScrollReveal>
 
-              <article className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span5}`}>
+              <ScrollReveal delay={80} className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span5}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx2')}</span>
                   <h3>{tEmpty('visTitle')}</h3>
-                  <p>{tEmpty('visDesc')}</p>
                 </div>
                 <BentoVisibilityToggle />
-              </article>
+              </ScrollReveal>
 
-              <article className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span6}`}>
+              <ScrollReveal delay={40} className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span6}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx3')}</span>
                   <h3>{tEmpty('promoKitTitle')}</h3>
-                  <p>{tEmpty('promoKitDesc')}</p>
+                  <p className={styles.bentoMicro}>{tEmpty('promoKitShort')}</p>
                 </div>
                 <PromoKitShowcaseArt />
-              </article>
+              </ScrollReveal>
 
-              <article className={`${styles.bentoCard} ${styles.span6}`}>
+              <ScrollReveal delay={110} className={`${styles.bentoCard} ${styles.span6}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx4')}</span>
                   <h3>{tEmpty('studioFlowTitle')}</h3>
-                  <p>{tEmpty('studioFlowDesc')}</p>
+                  <p className={styles.bentoMicro}>{tEmpty('studioFlowShort')}</p>
                 </div>
                 <StudioWorkflowArt />
-              </article>
+              </ScrollReveal>
             </div>
           </div>
         </section>
 
-        {/* 4. Dark Editorial Centerpiece Band — Three-Step Launch Lifecycle */}
+        {/* 4. Dark Editorial Centerpiece — Three Steps + Rising CSS Podium */}
         <section className={styles.processDarkSection}>
           <div className="site-wrap">
             <div className={styles.processDarkHead}>
-              <div className={styles.processDarkCopy}>
+              <ScrollReveal className={styles.processDarkCopy}>
                 <h2 className={styles.processDarkTitle}>
                   {tEmpty('processTitleLead')} <em>{tEmpty('processTitleEm')}</em>
                 </h2>
-                <p className={styles.processDarkLead}>{tEmpty('stepsSubtitle')}</p>
-              </div>
-              <LaunchArcArt />
+              </ScrollReveal>
+              <ScrollReveal variant="scale" delay={80} className={styles.launchArcSlot}>
+                <LaunchArcArt />
+              </ScrollReveal>
             </div>
 
             <div className={styles.processDarkGrid}>
-              {steps.map((step) => (
-                <article key={step.num} className={styles.processDarkCard}>
+              {steps.map((step, idx) => (
+                <ScrollReveal key={step.num} delay={idx * 90} className={styles.processDarkCard}>
                   <span className={styles.processDarkNum}>{step.num}</span>
                   <h3>{step.title}</h3>
                   <p>{step.desc}</p>
-                </article>
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -197,30 +197,28 @@ export default async function HomePage({
         {/* 5. FAQ Accordion */}
         <section className={styles.faqSection} id="faq">
           <div className={`site-wrap ${styles.faqGrid}`}>
-            <div className={styles.faqAside}>
+            <ScrollReveal className={styles.faqAside}>
               <h2 className={styles.sectionTitle}>
                 {tEmpty('faqTitleLead')} <em>{tEmpty('faqTitleEm')}</em>
               </h2>
-              <p className={styles.sectionLead}>{tEmpty('faqLead')}</p>
               <Link className={styles.faqLink} href="/contact">
                 {tEmpty('faqMoreHelp')} <ArrowRight size={15} />
               </Link>
-            </div>
-            <div className={styles.faqListWrap}>
+            </ScrollReveal>
+            <ScrollReveal delay={70} className={styles.faqListWrap}>
               <FAQ />
-            </div>
+            </ScrollReveal>
           </div>
         </section>
 
-        {/* 6. Architectural Closing Studio CTA */}
+        {/* 6. Architectural Closing CTA */}
         <section className={styles.closingWrap}>
           <div className="site-wrap">
-            <div className={styles.closingCard}>
+            <ScrollReveal variant="scale" className={styles.closingCard}>
               <div className={styles.closingCopy}>
                 <h2 className={styles.closingTitle}>
                   {tEmpty('closingTitleLead')} <em>{tEmpty('closingTitleEm')}</em>
                 </h2>
-                <p className={styles.closingSub}>{tEmpty('closingSub')}</p>
               </div>
               <div className={styles.closingActions}>
                 <Link className="btn btn-primary" href="/contact">
@@ -230,7 +228,7 @@ export default async function HomePage({
                   {tEmpty('openStudio')}
                 </Link>
               </div>
-            </div>
+            </ScrollReveal>
           </div>
         </section>
       </main>
