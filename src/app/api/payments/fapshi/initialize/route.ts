@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from '@/lib/auth/session';
+import { FAPSHI_MIN_AMOUNT_FCFA } from '@/lib/fapshi/client';
 import { initializeVoteTransaction } from '@/lib/services/voting';
 import { initializeVoteSchema } from '@/validations/schemas';
 
@@ -19,12 +20,18 @@ export async function POST(request: NextRequest) {
     const { transaction, providerMessage } = await initializeVoteTransaction(
       parsed.data,
       session?.uid ?? null,
+      {
+        voterEmail: session?.email ?? null,
+        origin: request.nextUrl.origin,
+      },
     );
 
     return NextResponse.json({
       transactionId: transaction.id,
       status: transaction.status,
       mode: transaction.mode,
+      paymentFlow: transaction.paymentFlow ?? transaction.mode,
+      checkoutUrl: transaction.checkoutUrl ?? null,
       amountFcfa: transaction.amountFcfa,
       unitPriceFcfa: transaction.unitPriceFcfa ?? null,
       votes: transaction.votes,
@@ -42,6 +49,12 @@ export async function POST(request: NextRequest) {
             error:
               'Enter an MTN MoMo (67X, 650–654, 680–683) or Orange Money (69X, 655–659, 686–689) number.',
           },
+          { status: 400 },
+        );
+      }
+      if (error.message === 'AMOUNT_BELOW_MINIMUM') {
+        return NextResponse.json(
+          { error: `Minimum Mobile Money payment is ${FAPSHI_MIN_AMOUNT_FCFA} FCFA.` },
           { status: 400 },
         );
       }
@@ -64,6 +77,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           { error: 'Voting is temporarily paused by platform administration.' },
           { status: 503 },
+        );
+      }
+      if (error.message.startsWith('PAYMENT_PROVIDER_ERROR:')) {
+        const providerErr = error.message.slice('PAYMENT_PROVIDER_ERROR:'.length).trim();
+        return NextResponse.json(
+          { error: providerErr || 'Payment provider could not initialize this transaction.' },
+          { status: 502 },
         );
       }
     }

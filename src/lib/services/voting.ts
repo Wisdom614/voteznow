@@ -12,7 +12,10 @@ import {
   PLATFORM_COMMISSION_RATE,
 } from '@/lib/constants/voting-packages';
 import {
+  FAPSHI_MIN_AMOUNT_FCFA,
+  getFapshiPaymentStatus,
   initiateFapshiDirectPay,
+  initiateFapshiHostedCheckout,
   isFapshiConfigured,
   isSandboxVotingAllowed,
 } from '@/lib/fapshi/client';
@@ -22,6 +25,7 @@ import type { initializeVoteSchema } from '@/validations/schemas';
 export type PaymentMethod = 'mtn' | 'orange';
 export type TransactionStatus = 'pending' | 'fulfilled' | 'failed';
 export type PaymentMode = 'fapshi' | 'sandbox';
+export type PaymentFlow = 'direct_pay' | 'hosted_checkout' | 'sandbox';
 
 export interface PaymentTransactionDoc {
   id: string;
@@ -41,11 +45,28 @@ export interface PaymentTransactionDoc {
   voterName: string | null;
   voterUid: string | null;
   mode: PaymentMode;
+  paymentFlow?: PaymentFlow;
+  checkoutUrl?: string | null;
+  failureReason?: string | null;
+  lastCheckedAt?: string | null;
   status: TransactionStatus;
   providerRef?: string | null;
   externalRef?: string | null;
   createdAt?: string | null;
   fulfilledAt?: string | null;
+}
+
+export interface VoteTransactionStatusView {
+  transactionId: string;
+  status: TransactionStatus;
+  mode: PaymentMode;
+  paymentFlow: PaymentFlow;
+  checkoutUrl: string | null;
+  votes: number;
+  amountFcfa: number;
+  paymentMethod: PaymentMethod;
+  contestantName: string;
+  failureReason: string | null;
 }
 
 export interface VoteRecordDoc {
@@ -118,6 +139,7 @@ function toMs(iso: string | null): number {
 export async function initializeVoteTransaction(
   input: z.infer<typeof initializeVoteSchema>,
   voterUid: string | null = null,
+  options?: { voterEmail?: string | null; origin?: string | null },
 ): Promise<{
   transaction: PaymentTransactionDoc;
   providerMessage: string | null;
@@ -182,6 +204,10 @@ export async function initializeVoteTransaction(
     const voteCount = input.voteCount;
     const amountFcfa = voteCount * unitPriceFcfa;
 
+    if (fapshiReady && amountFcfa < FAPSHI_MIN_AMOUNT_FCFA) {
+      throw new Error('AMOUNT_BELOW_MINIMUM');
+    }
+
     const doc: Omit<PaymentTransactionDoc, 'id' | 'createdAt' | 'fulfilledAt'> = {
       eventId: input.eventId,
       eventTitle: String(eventData.title ?? 'Competition'),
@@ -202,6 +228,9 @@ export async function initializeVoteTransaction(
       voterName: input.voterName?.trim() || null,
       voterUid,
       mode,
+      paymentFlow: mode === 'sandbox' ? 'sandbox' : 'direct_pay',
+      checkoutUrl: null,
+      failureReason: null,
       status: 'pending',
       providerRef: null,
       externalRef: null,
@@ -222,28 +251,212 @@ export async function initializeVoteTransaction(
   });
 
   if (mode === 'fapshi' && transaction.status === 'pending' && !transaction.providerRef) {
-    const fapshiResult = await initiateFapshiDirectPay({
-      amountFcfa: transaction.amountFcfa,
-      phoneNumber: input.phoneNumber,
-      medium: transaction.paymentMethod === 'mtn' ? 'mobile money' : 'orange money',
-      externalId: transaction.id,
-      userId: voterUid,
-      name: transaction.voterName,
-      message: `${transaction.votes} votes for ${transaction.contestantName} (${transaction.eventTitle})`,
-    });
+    const paymentMessage = `${transaction.votes} votes for ${transaction.contestantName} (${transaction.eventTitle})`;
 
-    await txRef.update({
-      providerRef: fapshiResult.transId,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+    try {
+      const fapshiResult = await initiateFapshiDirectPay({
+        amountFcfa: transaction.amountFcfa,
+        phoneNumber: input.phoneNumber,
+        medium: transaction.paymentMethod === 'mtn' ? 'mobile money' : 'orange money',
+        externalId: transaction.id,
+        userId: voterUid,
+        name: transaction.voterName,
+        message: paymentMessage,
+      });
 
-    return {
-      transaction: { ...transaction, providerRef: fapshiResult.transId },
-      providerMessage: fapshiResult.message,
-    };
+      await txRef.update({
+        providerRef: fapshiResult.transId,
+        paymentFlow: 'direct_pay',
+        checkoutUrl: null,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      return {
+        transaction: {
+          ...transaction,
+          providerRef: fapshiResult.transId,
+          paymentFlow: 'direct_pay',
+          checkoutUrl: null,
+        },
+        providerMessage: fapshiResult.message,
+      };
+    } catch (directErr) {
+      console.warn('Fapshi direct pay failed, falling back to hosted checkout:', directErr);
+
+      const baseOrigin = (
+        process.env.NEXT_PUBLIC_APP_URL ||
+        options?.origin ||
+        'https://voteznow.vercel.app'
+      ).replace(/\/+$/, '');
+      const redirectUrl = `${baseOrigin}/vote/${encodeURIComponent(
+        transaction.contestantId,
+      )}?tx=${encodeURIComponent(transaction.id)}`;
+      const fallbackEmail = options?.voterEmail?.trim() || 'voter@voteznow.app';
+
+      try {
+        const hosted = await initiateFapshiHostedCheckout({
+          amountFcfa: transaction.amountFcfa,
+          email: fallbackEmail,
+          redirectUrl,
+          externalId: transaction.id,
+          userId: voterUid,
+          message: paymentMessage,
+        });
+
+        await txRef.update({
+          providerRef: hosted.transId,
+          paymentFlow: 'hosted_checkout',
+          checkoutUrl: hosted.link,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        return {
+          transaction: {
+            ...transaction,
+            providerRef: hosted.transId,
+            paymentFlow: 'hosted_checkout',
+            checkoutUrl: hosted.link,
+          },
+          providerMessage: hosted.message,
+        };
+      } catch (hostedErr) {
+        const msg =
+          hostedErr instanceof Error
+            ? hostedErr.message
+            : 'Payment provider could not initialize this transaction.';
+        await txRef.update({
+          status: 'failed',
+          failureReason: msg,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        throw new Error(`PAYMENT_PROVIDER_ERROR:${msg}`);
+      }
+    }
   }
 
   return { transaction, providerMessage: null };
+}
+
+export async function failVoteTransaction(
+  transactionId: string,
+  reason?: string | null,
+): Promise<void> {
+  const db = getFirebaseAdminFirestore();
+  const txRef = db.collection('paymentTransactions').doc(transactionId);
+
+  await db.runTransaction(async (trx) => {
+    const snap = await trx.get(txRef);
+    if (!snap.exists) throw new Error('TRANSACTION_NOT_FOUND');
+
+    const data = snap.data() as Record<string, unknown>;
+    if (data.status === 'fulfilled') return;
+
+    trx.update(txRef, {
+      status: 'failed',
+      failureReason: reason?.trim() || 'Payment failed or cancelled.',
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
+}
+
+export async function findTransactionIdByProviderRef(
+  providerRef: string,
+): Promise<string | null> {
+  const snapshot = await getFirebaseAdminFirestore()
+    .collection('paymentTransactions')
+    .where('providerRef', '==', providerRef)
+    .limit(1)
+    .get();
+  if (snapshot.empty) return null;
+  return snapshot.docs[0].id;
+}
+
+function toStatusView(
+  id: string,
+  data: Record<string, unknown>,
+  overrideStatus?: TransactionStatus,
+  overrideReason?: string | null,
+): VoteTransactionStatusView {
+  const mode: PaymentMode = data.mode === 'fapshi' ? 'fapshi' : 'sandbox';
+  const paymentFlow: PaymentFlow =
+    data.paymentFlow === 'hosted_checkout'
+      ? 'hosted_checkout'
+      : data.paymentFlow === 'sandbox' || mode === 'sandbox'
+        ? 'sandbox'
+        : 'direct_pay';
+
+  return {
+    transactionId: id,
+    status:
+      overrideStatus ??
+      (data.status === 'fulfilled'
+        ? 'fulfilled'
+        : data.status === 'failed'
+          ? 'failed'
+          : 'pending'),
+    mode,
+    paymentFlow,
+    checkoutUrl: (data.checkoutUrl as string | null) ?? null,
+    votes: Number(data.votes ?? 0),
+    amountFcfa: Number(data.amountFcfa ?? 0),
+    paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
+    contestantName: String(data.contestantName ?? 'Contestant'),
+    failureReason:
+      overrideReason !== undefined
+        ? overrideReason
+        : ((data.failureReason as string | null) ?? null),
+  };
+}
+
+export async function syncVoteTransactionStatus(
+  transactionId: string,
+  forceRemoteCheck = false,
+): Promise<VoteTransactionStatusView> {
+  const db = getFirebaseAdminFirestore();
+  const txRef = db.collection('paymentTransactions').doc(transactionId);
+  const snap = await txRef.get();
+
+  if (!snap.exists) {
+    throw new Error('TRANSACTION_NOT_FOUND');
+  }
+
+  const data = snap.data() as Record<string, unknown>;
+  if (data.status === 'fulfilled' || data.status === 'failed') {
+    return toStatusView(snap.id, data);
+  }
+
+  const providerRef = typeof data.providerRef === 'string' ? data.providerRef : null;
+  if (data.mode === 'fapshi' && providerRef && isFapshiConfigured()) {
+    const lastCheckedIso = toIso(data.lastCheckedAt);
+    const lastCheckedMs = toMs(lastCheckedIso);
+    const shouldPollRemote = forceRemoteCheck || Date.now() - lastCheckedMs >= 9_000;
+
+    if (shouldPollRemote) {
+      await txRef.update({ lastCheckedAt: FieldValue.serverTimestamp() }).catch(() => {});
+      try {
+        const remote = await getFapshiPaymentStatus(providerRef);
+        const expectedAmount = Number(data.amountFcfa ?? 0);
+
+        if (
+          remote.status === 'SUCCESSFUL' &&
+          (remote.amount === null || remote.amount >= expectedAmount)
+        ) {
+          await fulfillVoteTransaction(snap.id, remote.financialTransId ?? remote.transId);
+          return toStatusView(snap.id, data, 'fulfilled', null);
+        }
+
+        if (remote.status === 'FAILED' || remote.status === 'EXPIRED') {
+          const reason = remote.reason ?? remote.status;
+          await failVoteTransaction(snap.id, reason);
+          return toStatusView(snap.id, data, 'failed', reason);
+        }
+      } catch (err) {
+        console.warn('Unable to sync Fapshi transaction status:', err);
+      }
+    }
+  }
+
+  return toStatusView(snap.id, data);
 }
 
 /**

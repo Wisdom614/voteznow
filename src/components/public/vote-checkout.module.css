@@ -531,6 +531,41 @@
   gap: 8px;
 }
 
+@keyframes voteSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: voteSpin 0.9s linear infinite;
+}
+
+.waitingPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--tpl-soft, #e3f8f3);
+  border: 1px solid var(--tpl-border, #dde3ea);
+  color: var(--tpl-link, #0e8a73);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.errorIcon {
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  background: #fee7e3;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
 @media (min-width: 700px) {
   .card,
   .receiptCard {

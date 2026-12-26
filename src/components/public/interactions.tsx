@@ -2,9 +2,20 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronDown, MessageCircle, Minus, Plus, Share2, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  ChevronDown,
+  ExternalLink,
+  Loader2,
+  MessageCircle,
+  Minus,
+  Plus,
+  Share2,
+  ShieldCheck,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CandidateShareKit, copyTextReliable } from '@/components/public/candidate-share-kit';
 import voteStyles from '@/components/public/vote-checkout.module.css';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
@@ -116,12 +127,15 @@ export function VoteCheckout({
   const [localPhone, setLocalPhone] = useState('');
   const [voterName, setVoterName] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => makeKey());
-  const [state, setState] = useState<'form' | 'review' | 'done'>('form');
+  const [state, setState] = useState<'form' | 'review' | 'done' | 'failed'>('form');
   const [busy, setBusy] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [initialized, setInitialized] = useState<{
     transactionId: string;
     mode: 'fapshi' | 'sandbox';
+    paymentFlow: 'direct_pay' | 'hosted_checkout' | 'sandbox';
+    checkoutUrl?: string | null;
     amountFcfa: number;
     votes: number;
     paymentMethod: CameroonCarrier;
@@ -133,8 +147,78 @@ export function VoteCheckout({
     ? Math.min(MAX_VOTES_PER_ORDER, Math.max(MIN_VOTES_PER_ORDER, parsedVotes))
     : 0;
   const totalFcfa = validVotes * pricePerVoteFcfa;
+  const belowMinOrder = !sandboxMode && totalFcfa < 100;
   const previewCarrier = detectCameroonCarrierFromPrefix(localPhone);
   const fullCarrier = detectCameroonCarrier(localPhone);
+
+  const checkTransactionStatus = useCallback(
+    async (txId: string, force = false) => {
+      if (force) setCheckingStatus(true);
+      try {
+        const res = await fetch(
+          `/api/payments/fapshi/status/${encodeURIComponent(txId)}${force ? '?force=1' : ''}`,
+          { cache: 'no-store' },
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          transactionId: string;
+          status: 'pending' | 'fulfilled' | 'failed';
+          mode: 'fapshi' | 'sandbox';
+          paymentFlow: 'direct_pay' | 'hosted_checkout' | 'sandbox';
+          checkoutUrl: string | null;
+          votes: number;
+          amountFcfa: number;
+          paymentMethod: CameroonCarrier;
+          failureReason: string | null;
+        };
+
+        setInitialized((prev) => ({
+          transactionId: data.transactionId,
+          mode: data.mode,
+          paymentFlow: data.paymentFlow,
+          checkoutUrl: data.checkoutUrl ?? prev?.checkoutUrl ?? null,
+          amountFcfa: data.amountFcfa,
+          votes: data.votes,
+          paymentMethod: data.paymentMethod,
+          providerMessage: prev?.providerMessage ?? null,
+        }));
+
+        if (data.status === 'fulfilled') {
+          setError(null);
+          setState('done');
+          router.refresh();
+        } else if (data.status === 'failed') {
+          setError(data.failureReason || t('paymentFailedBody'));
+          setState('failed');
+        } else if (force) {
+          setState('review');
+        }
+      } catch {
+        // Silently retry on next poll interval.
+      } finally {
+        if (force) setCheckingStatus(false);
+      }
+    },
+    [router, t],
+  );
+
+  // Recover transaction status when voter returns from Fapshi Hosted Checkout (?tx=...).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tx = new URLSearchParams(window.location.search).get('tx');
+    if (tx) {
+      void checkTransactionStatus(tx, true);
+    }
+  }, [checkTransactionStatus]);
+
+  // Poll live Fapshi transaction status safely (11s interval < 6 req/min limit).
+  useEffect(() => {
+    if (state !== 'review' || !initialized || initialized.mode !== 'fapshi') return;
+    const id = window.setInterval(() => {
+      void checkTransactionStatus(initialized.transactionId, false);
+    }, 11_000);
+    return () => window.clearInterval(id);
+  }, [state, initialized, checkTransactionStatus]);
 
   const updateVoteCount = (next: number) => {
     const clamped = Math.min(MAX_VOTES_PER_ORDER, Math.max(MIN_VOTES_PER_ORDER, Math.round(next)));
@@ -151,6 +235,10 @@ export function VoteCheckout({
     setError(null);
     if (!validVotes || validVotes < MIN_VOTES_PER_ORDER) {
       setError(t('errMinVotes'));
+      return;
+    }
+    if (belowMinOrder) {
+      setError(t('minOrderHint'));
       return;
     }
     if (!/^6[0-9]{8}$/.test(localPhone)) {
@@ -180,6 +268,8 @@ export function VoteCheckout({
         error?: string;
         transactionId?: string;
         mode?: 'fapshi' | 'sandbox';
+        paymentFlow?: 'direct_pay' | 'hosted_checkout' | 'sandbox';
+        checkoutUrl?: string | null;
         amountFcfa?: number;
         votes?: number;
         paymentMethod?: CameroonCarrier;
@@ -191,9 +281,12 @@ export function VoteCheckout({
         return;
       }
 
+      const mode = payload.mode ?? 'sandbox';
       setInitialized({
         transactionId: payload.transactionId,
-        mode: payload.mode ?? 'sandbox',
+        mode,
+        paymentFlow: payload.paymentFlow ?? (mode === 'sandbox' ? 'sandbox' : 'direct_pay'),
+        checkoutUrl: payload.checkoutUrl ?? null,
         amountFcfa: payload.amountFcfa ?? totalFcfa,
         votes: payload.votes ?? validVotes,
         paymentMethod: payload.paymentMethod ?? fullCarrier,
@@ -243,7 +336,7 @@ export function VoteCheckout({
       ? `/events/${eventSlug}/contestants/${contestantSlug}`
       : `/vote/${contestantId}`;
 
-  const stepIndex = state === 'form' ? 0 : state === 'review' ? 1 : 2;
+  const stepIndex = state === 'form' ? 0 : state === 'review' ? 1 : state === 'done' ? 2 : 1;
   const stepLabels = [t('stepVotes'), t('stepConfirm'), t('stepDone')];
 
   const renderSteps = () => (
@@ -318,7 +411,8 @@ export function VoteCheckout({
           <div className={voteStyles.receiptRow}>
             <span>{t('receiptCarrierLabel')}</span>
             <b>
-              {carrierLabel(initialized.paymentMethod)} · +237 {formatLocalDisplay(localPhone)}
+              {carrierLabel(initialized.paymentMethod)}
+              {localPhone ? ` · +237 ${formatLocalDisplay(localPhone)}` : ''}
             </b>
           </div>
           <div className={voteStyles.receiptRow}>
@@ -361,7 +455,33 @@ export function VoteCheckout({
     );
   }
 
+  if (state === 'failed') {
+    return (
+      <div className={voteStyles.card}>
+        {renderSteps()}
+        <div className={voteStyles.reviewPanel}>
+          <span className={voteStyles.errorIcon}>
+            <AlertCircle size={24} />
+          </span>
+          <h2>{t('paymentFailedTitle')}</h2>
+          <p>{error || t('paymentFailedBody')}</p>
+          {initialized && (
+            <p className={voteStyles.refCode}>{t('refShort', { id: initialized.transactionId })}</p>
+          )}
+          <div className={voteStyles.reviewActions}>
+            <button className="btn btn-primary" onClick={handleReset} type="button">
+              {tCommon('tryAgain')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (state === 'review' && initialized) {
+    const isHostedFallback =
+      initialized.paymentFlow === 'hosted_checkout' && Boolean(initialized.checkoutUrl);
+
     return (
       <div className={voteStyles.card}>
         {renderSteps()}
@@ -369,7 +489,11 @@ export function VoteCheckout({
           <span className={voteStyles.reviewIcon}>
             <ShieldCheck size={22} />
           </span>
-          <h2>{t('confirmTitle', { count: initialized.votes })}</h2>
+          <h2>
+            {isHostedFallback
+              ? t('fallbackTitle')
+              : t('confirmTitle', { count: initialized.votes })}
+          </h2>
           <span
             className={`${voteStyles.carrierPill} ${
               initialized.paymentMethod === 'mtn'
@@ -378,20 +502,33 @@ export function VoteCheckout({
             }`}
             style={{ margin: '0 auto' }}
           >
-            <i /> {carrierLabel(initialized.paymentMethod)} · +237 {formatLocalDisplay(localPhone)}
+            <i /> {carrierLabel(initialized.paymentMethod)}
+            {localPhone ? ` · +237 ${formatLocalDisplay(localPhone)}` : ''}
           </span>
+
+          {initialized.mode === 'fapshi' && !isHostedFallback && (
+            <span className={voteStyles.waitingPill}>
+              <Loader2 size={14} className={voteStyles.spin} />
+              {t('waitingConfirmation')}
+            </span>
+          )}
+
           <p>
-            {initialized.mode === 'sandbox'
-              ? t('sandboxReview', {
-                  votes: formatNumber(initialized.votes, locale),
+            {isHostedFallback
+              ? t('fallbackDesc', {
                   amount: formatNumber(initialized.amountFcfa, locale),
-                  name: contestantName,
                 })
-              : initialized.providerMessage ||
-                t('providerPrompt', {
-                  amount: formatNumber(initialized.amountFcfa, locale),
-                  phone: formatLocalDisplay(localPhone),
-                })}
+              : initialized.mode === 'sandbox'
+                ? t('sandboxReview', {
+                    votes: formatNumber(initialized.votes, locale),
+                    amount: formatNumber(initialized.amountFcfa, locale),
+                    name: contestantName,
+                  })
+                : initialized.providerMessage ||
+                  t('providerPrompt', {
+                    amount: formatNumber(initialized.amountFcfa, locale),
+                    phone: formatLocalDisplay(localPhone),
+                  })}
           </p>
           <p className={voteStyles.refCode}>{t('refShort', { id: initialized.transactionId })}</p>
           {error && (
@@ -400,6 +537,25 @@ export function VoteCheckout({
             </div>
           )}
           <div className={voteStyles.reviewActions}>
+            {isHostedFallback && initialized.checkoutUrl && (
+              <a
+                className="btn btn-primary"
+                href={initialized.checkoutUrl}
+                rel="noopener noreferrer"
+              >
+                {t('continueToCheckout')} <ExternalLink size={15} />
+              </a>
+            )}
+            {initialized.mode === 'fapshi' && (
+              <button
+                className={isHostedFallback ? 'btn btn-secondary' : 'btn btn-primary'}
+                onClick={() => void checkTransactionStatus(initialized.transactionId, true)}
+                disabled={checkingStatus}
+                type="button"
+              >
+                {checkingStatus ? t('checkingStatus') : t('checkStatusNow')}
+              </button>
+            )}
             {initialized.mode === 'sandbox' && (
               <button
                 className="btn btn-primary"
@@ -418,7 +574,7 @@ export function VoteCheckout({
                 setError(null);
                 setState('form');
               }}
-              disabled={busy}
+              disabled={busy || checkingStatus}
               type="button"
             >
               {tCommon('back')}
@@ -542,6 +698,12 @@ export function VoteCheckout({
         />
       </label>
 
+      {belowMinOrder && (
+        <div className={voteStyles.errorBox} role="note">
+          {t('minOrderHint')}
+        </div>
+      )}
+
       {error && (
         <div className={voteStyles.errorBox} role="alert">
           {error}
@@ -551,7 +713,7 @@ export function VoteCheckout({
       <button
         className={`btn btn-primary ${voteStyles.payBtnDesktop}`}
         onClick={handleInitialize}
-        disabled={busy || validVotes < 1}
+        disabled={busy || validVotes < 1 || belowMinOrder}
         type="button"
       >
         {busy ? t('preparingVote') : t('payAmount', { amount: formatNumber(totalFcfa, locale) })}
@@ -569,7 +731,7 @@ export function VoteCheckout({
         <button
           className="btn btn-primary"
           onClick={handleInitialize}
-          disabled={busy || validVotes < 1}
+          disabled={busy || validVotes < 1 || belowMinOrder}
           type="button"
         >
           {busy ? t('preparingVote') : t('payAmount', { amount: formatNumber(totalFcfa, locale) })}

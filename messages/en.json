@@ -526,7 +526,16 @@
     "receiptCarrierLabel": "Payment",
     "receiptEventLabel": "Event",
     "shareReceiptWhatsapp": "Share on WhatsApp",
-    "receiptWhatsappMsg": "I just sent {votes} votes to {name} (#{number}) in {event}! Join me and vote now: {url}"
+    "receiptWhatsappMsg": "I just sent {votes} votes to {name} (#{number}) in {event}! Join me and vote now: {url}",
+    "minOrderHint": "Minimum Mobile Money payment is 100 FCFA.",
+    "waitingConfirmation": "Waiting for Mobile Money confirmation…",
+    "checkStatusNow": "I've approved it — check status",
+    "checkingStatus": "Checking status…",
+    "fallbackTitle": "Continue on Fapshi Checkout",
+    "fallbackDesc": "Direct phone prompt wasn't available for this attempt. Complete your {amount} FCFA Mobile Money vote securely on Fapshi — you'll return here automatically for your receipt.",
+    "continueToCheckout": "Continue to Fapshi Checkout",
+    "paymentFailedTitle": "Payment not completed",
+    "paymentFailedBody": "The Mobile Money payment was cancelled, expired, or declined. No votes were charged."
   },
   "auth": {
     "backToVotezNow": "Back to VotezNow",
