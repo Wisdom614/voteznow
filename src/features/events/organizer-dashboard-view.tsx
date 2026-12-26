@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
 import { formatNumber } from '@/lib/i18n/locale';
+import { computeCompetitionRanks, sortContestantsByVotes } from '@/lib/utils/ranking';
 import type { OrganizerSettingsDoc } from '@/lib/services/organizer-settings';
 import type { OrganizerFinanceSummary } from '@/lib/services/payouts';
 import type { PlatformSettingsDoc } from '@/lib/services/platform-settings';
@@ -88,7 +89,8 @@ export function OrganizerDashboardView({
     eventFinance && eventFinance.transactionCount > 0
       ? Math.round(eventFinance.grossRevenueFcfa / eventFinance.transactionCount)
       : 0;
-  const topFive = [...contestants].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0)).slice(0, 5);
+  const topFive = sortContestantsByVotes(contestants).slice(0, 5);
+  const topFiveRanks = computeCompetitionRanks(topFive);
   const maxVotes = Math.max(1, topFive[0]?.votes ?? 1);
   const withPhotos = contestants.filter((c) => Boolean(c.photoUrl)).length;
 
@@ -369,7 +371,7 @@ export function OrganizerDashboardView({
                 ) : (
                   topFive.map((c, idx) => (
                     <div className={styles.standingRow} key={c.id}>
-                      <span className={styles.standingRank}>#{idx + 1}</span>
+                      <span className={styles.standingRank}>#{topFiveRanks[idx]}</span>
                       <div className={styles.standingInfo}>
                         <b>
                           {c.name}{' '}

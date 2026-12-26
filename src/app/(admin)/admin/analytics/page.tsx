@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { formatNumber } from '@/lib/i18n/locale';
+import { computeCompetitionRanks, sortContestantsByVotes } from '@/lib/utils/ranking';
 import { getActiveCompetition, listEventContestants } from '@/lib/services/competitions';
 import { getPlatformAnalyticsSummary } from '@/lib/services/voting';
 import styles from '../admin-page.module.css';
@@ -15,8 +16,12 @@ export default async function AdminAnalyticsPage() {
     getTranslations('organizer'),
     getTranslations('common'),
   ]);
-  const contestants = active.event ? await listEventContestants(active.event.id) : [];
-  const maxContestantVotes = Math.max(1, contestants[0]?.votes ?? 1);
+  const contestants = active.event
+    ? sortContestantsByVotes(await listEventContestants(active.event.id))
+    : [];
+  const topContestants = contestants.slice(0, 6);
+  const topRanks = computeCompetitionRanks(topContestants);
+  const maxContestantVotes = Math.max(1, topContestants[0]?.votes ?? 1);
 
   return (
     <main className={styles.page}>
@@ -133,12 +138,12 @@ export default async function AdminAnalyticsPage() {
           </p>
         ) : (
           <div>
-            {contestants.slice(0, 6).map((contestant, index) => {
+            {topContestants.map((contestant, index) => {
               const votes = contestant.votes ?? 0;
               const widthPct = Math.max(4, Math.round((votes / maxContestantVotes) * 100));
               return (
                 <div className={styles.leaderRow} key={contestant.id}>
-                  <span className={styles.leaderRank}>#{index + 1}</span>
+                  <span className={styles.leaderRank}>#{topRanks[index]}</span>
                   <div className={styles.leaderMain}>
                     <b>
                       {contestant.name} · #{contestant.number}

@@ -31,6 +31,7 @@ import type {
 } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatNumber } from '@/lib/i18n/locale';
+import { buildCompetitionRankMap } from '@/lib/utils/ranking';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import {
   EVENT_TEMPLATE_LIST,
@@ -253,6 +254,7 @@ export function OrganizerEventsStudio({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const selectedContestants = selectedEvent ? contestantsByEvent[selectedEvent.id] ?? [] : [];
+  const contestantRankById = buildCompetitionRankMap(selectedContestants);
   const visibleEvents = events.filter((e) => statusFilter === 'all' || e.status === statusFilter);
   const activeTemplateMeta = selectedEvent ? getEventTemplate(selectedEvent.template) : null;
 
@@ -2065,7 +2067,7 @@ export function OrganizerEventsStudio({
                       </div>
                       <span className={styles.rowMeta}>
                         {tCommon('votesCount', { count: contestant.votes ?? 0 })} ·{' '}
-                        {t('rankLabel', { rank: index + 1 })}
+                        {t('rankLabel', { rank: contestantRankById[contestant.id] ?? index + 1 })}
                       </span>
                       <div className={styles.rowActionGroup}>
                         <button

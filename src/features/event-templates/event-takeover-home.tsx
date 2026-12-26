@@ -446,10 +446,12 @@ export async function EventTakeoverHome({
             <div className="empty-state">{tPub('rankingsStartSoon')}</div>
           ) : (
             <div className="ev-standings">
-              {topFive.map((item, index) => (
+              {topFive.map((item, index) => {
+                const displayRank = item.rank ?? index + 1;
+                return (
                 <article className="ev-standing-row" key={item.id}>
                   <span className="ev-standing-rank">
-                    {index < 3 ? <Trophy size={17} /> : index + 1}
+                    {displayRank <= 3 ? <Trophy size={17} /> : <span>{displayRank}</span>}
                   </span>
                   <div className="mini-avatar" style={{ background: item.color }}>
                     {item.photoUrl ? (
@@ -471,7 +473,7 @@ export async function EventTakeoverHome({
                   <div className="ev-standing-info">
                     <h3>{item.name}</h3>
                     <p>
-                      {term} #{item.number} · {formatNumber(item.votes ?? 0, locale)}{' '}
+                      #{displayRank} · {term} #{item.number} · {formatNumber(item.votes ?? 0, locale)}{' '}
                       {tCommon('votes')}
                     </p>
                     <div className="ev-standing-bar">
@@ -486,7 +488,8 @@ export async function EventTakeoverHome({
                     {tCommon('vote')}
                   </Link>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -135,7 +135,7 @@ export default async function ContestantPage({
                   {event.resultsVisible && contestant.rank !== null && (
                     <span className={styles.rankBadge}>
                       <Trophy size={13} /> #{contestant.rank}
-                      {contestant.rank === 1 ? ` ${tCand('leading')}` : ''}
+                      {contestant.rank === 1 && myVotes > 0 ? ` ${tCand('leading')}` : ''}
                     </span>
                   )}
                 </div>

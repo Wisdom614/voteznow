@@ -158,17 +158,18 @@ export function LeaderboardBoard({
               const barPct =
                 leaderVotes > 0 ? Math.max(5, Math.round((votes / leaderVotes) * 100)) : 0;
               const orderClass =
-                rank === 1
-                  ? `${styles.podiumFirst} ${styles.podiumOrder1}`
-                  : rank === 2
+                idx === 0
+                  ? styles.podiumOrder1
+                  : idx === 1
                     ? styles.podiumOrder2
                     : styles.podiumOrder3;
+              const firstClass = rank === 1 ? styles.podiumFirst : '';
               const profileHref = `/events/${event.slug}/contestants/${item.slug}`;
 
               return (
                 <article
                   key={item.id}
-                  className={`${styles.podiumCard} ${orderClass} profile-surface-card`}
+                  className={`${styles.podiumCard} ${orderClass} ${firstClass} profile-surface-card`}
                 >
                   <div className={styles.podiumTop}>
                     <Link
@@ -194,7 +195,7 @@ export function LeaderboardBoard({
                     <div className={styles.podiumMeta}>
                       <span className={`${styles.rankPill} ${rankClass(rank)}`}>
                         <Trophy size={11} /> #{rank}
-                        {rank === 1 ? ` · ${tPub('leadingNow')}` : ''}
+                        {rank === 1 && votes > 0 ? ` · ${tPub('leadingNow')}` : ''}
                       </span>
                       <Link href={profileHref} className={styles.podiumName}>
                         {item.name}
@@ -313,7 +314,7 @@ export function LeaderboardBoard({
                     {event.resultsVisible && rank !== null ? (
                       isTopThree ? (
                         <span className={`${styles.rowRankTop} ${rankClass(rank)}`}>
-                          <Trophy size={14} />
+                          #{rank}
                         </span>
                       ) : (
                         rank

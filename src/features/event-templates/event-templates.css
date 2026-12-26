@@ -3983,7 +3983,8 @@
   transform: rotate(45deg);
 }
 
-.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-rank svg {
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-rank svg,
+.tpl-scope[data-template='traditional'] .ev-standing-row .ev-standing-rank span {
   transform: rotate(-45deg);
 }
 

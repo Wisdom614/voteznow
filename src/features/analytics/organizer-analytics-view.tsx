@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import { buildCompetitionRankMap } from '@/lib/utils/ranking';
 import type { EventAnalyticsBundle } from '@/lib/services/voting';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
 
@@ -52,7 +53,8 @@ export function OrganizerAnalyticsView({
   };
 
   const current = bundle[period];
-  const topVotes = Math.max(1, contestants[0]?.votes ?? 1);
+  const rankById = buildCompetitionRankMap(contestants);
+  const topVotes = Math.max(1, ...contestants.map((c) => c.votes ?? 0));
 
   return (
     <main className={styles.page}>
@@ -231,7 +233,7 @@ export function OrganizerAnalyticsView({
                   {formatNumber(contestant.votes ?? 0, locale)} {tCommon('votes')}
                 </small>
               </div>
-              <span className={styles.badge}>#{idx + 1}</span>
+              <span className={styles.badge}>#{rankById[contestant.id] ?? idx + 1}</span>
             </div>
           ))
         )}

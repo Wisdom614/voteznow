@@ -5,6 +5,7 @@ import {
   listEventContestants,
 } from '@/lib/services/competitions';
 import { daysUntilClose } from '@/lib/services/public-data';
+import { buildCompetitionRankMap, sortContestantsByVotes } from '@/lib/utils/ranking';
 import { listEventVotes } from '@/lib/services/voting';
 import { ContestantDashboardView } from '@/features/contestants/contestant-dashboard-view';
 
@@ -48,17 +49,20 @@ export default async function ContestantDashboardPage() {
     listEventVotes(linked.event.id, { contestantId: linked.contestant.id }),
   ]);
 
-  const sorted = [...allContestants].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
-  const rankIndex = sorted.findIndex((c) => c.id === linked!.contestant.id);
-  const rank = rankIndex >= 0 ? rankIndex + 1 : null;
+  const sorted = sortContestantsByVotes(allContestants);
+  const rankMap = buildCompetitionRankMap(sorted);
+  const rank = rankMap[linked.contestant.id] ?? null;
   const leaderVotes = sorted[0]?.votes ?? 0;
   const totalEventVotes = sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0);
 
   let rivalName: string | null = null;
   let rivalDelta = 0;
   if (rank === 1 && sorted.length > 1) {
-    rivalName = sorted[1].name;
-    rivalDelta = Math.max(0, (sorted[0].votes ?? 0) - (sorted[1].votes ?? 0));
+    const nextRival = sorted.find((c) => c.id !== linked!.contestant.id);
+    if (nextRival) {
+      rivalName = nextRival.name;
+      rivalDelta = Math.max(0, (linked.contestant.votes ?? 0) - (nextRival.votes ?? 0));
+    }
   } else if (rank && rank > 1 && sorted[0]) {
     rivalName = sorted[0].name;
     rivalDelta = Math.max(0, (sorted[0].votes ?? 0) - (linked.contestant.votes ?? 0));

@@ -14,6 +14,7 @@ import {
   listEventContestants,
 } from '@/lib/services/competitions';
 import { PUBLIC_COMPETITION_TAG } from '@/lib/services/public-cache';
+import { computeCompetitionRanks, sortContestantsByVotes } from '@/lib/utils/ranking';
 
 export interface PublicEvent {
   id: string;
@@ -60,7 +61,8 @@ function mapLiveEventAndContestants(
   contestantDocs: Awaited<ReturnType<typeof listEventContestants>>,
 ): { event: PublicEvent; contestants: PublicContestant[] } {
   const resultsVisible = eventDoc.resultVisibility === 'live';
-  const sorted = [...contestantDocs].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+  const sorted = sortContestantsByVotes(contestantDocs);
+  const ranks = computeCompetitionRanks(sorted);
   const totalVotes =
     eventDoc.totalVotes || sorted.reduce((sum, item) => sum + (item.votes ?? 0), 0);
 
@@ -109,7 +111,7 @@ function mapLiveEventAndContestants(
       city: item.city ?? null,
       tagline: item.tagline ?? null,
       votes: resultsVisible ? item.votes ?? 0 : null,
-      rank: resultsVisible ? index + 1 : null,
+      rank: resultsVisible ? ranks[index] : null,
       category: item.category,
       color: item.color,
       photoUrl: item.photoUrl ?? null,
