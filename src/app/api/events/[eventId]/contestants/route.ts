@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireApiRole } from '@/lib/auth/session';
 import { addEventContestant, listEventContestants } from '@/lib/services/competitions';
+import { formatZodValidationError } from '@/validations/format';
 import { createContestantSchema } from '@/validations/schemas';
 
 export async function GET(
@@ -28,7 +29,7 @@ export async function POST(
   const parsed = createContestantSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Invalid contestant details.', issues: parsed.error.flatten() },
+      formatZodValidationError(parsed.error, 'Please review the highlighted contestant details.'),
       { status: 400 },
     );
   }

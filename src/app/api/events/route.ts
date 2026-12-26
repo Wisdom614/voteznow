@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession, requireApiRole } from '@/lib/auth/session';
-import { createDraftEvent, getActiveCompetition, listEvents } from '@/lib/services/competitions';
+import {
+  createDraftEvent,
+  getActiveCompetition,
+  getEventBySlug,
+  listEvents,
+} from '@/lib/services/competitions';
+import { formatZodValidationError } from '@/validations/format';
 import { createEventSchema } from '@/validations/schemas';
 
 export async function GET(request: NextRequest) {
@@ -42,12 +48,25 @@ export async function POST(request: NextRequest) {
   const parsed = createEventSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Invalid event details.', issues: parsed.error.flatten() },
+      formatZodValidationError(parsed.error, 'Please review the highlighted event details.'),
       { status: 400 },
     );
   }
 
   try {
+    const existing = await getEventBySlug(parsed.data.slug);
+    if (existing) {
+      const slugMessage = 'This URL slug is already in use. Please choose another slug.';
+      return NextResponse.json(
+        {
+          error: `URL slug: ${slugMessage}`,
+          fieldErrors: { slug: slugMessage },
+          issues: { formErrors: [], fieldErrors: { slug: [slugMessage] } },
+        },
+        { status: 409 },
+      );
+    }
+
     const event = await createDraftEvent(parsed.data, auth.session);
     return NextResponse.json({ event }, { status: 201 });
   } catch (error) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireApiRole } from '@/lib/auth/session';
 import { deleteContestant, updateContestantDetails } from '@/lib/services/competitions';
+import { formatZodValidationError } from '@/validations/format';
 import { updateContestantSchema } from '@/validations/schemas';
 
 export async function PATCH(
@@ -14,7 +15,7 @@ export async function PATCH(
   const parsed = updateContestantSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Invalid contestant update payload.', issues: parsed.error.flatten() },
+      formatZodValidationError(parsed.error, 'Please review the highlighted contestant details.'),
       { status: 400 },
     );
   }

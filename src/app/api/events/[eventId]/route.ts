@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession, requireApiRole } from '@/lib/auth/session';
 import {
   getEventById,
+  getEventBySlug,
   listEventContestants,
   updateEventDetails,
 } from '@/lib/services/competitions';
+import { formatZodValidationError } from '@/validations/format';
 import { updateEventSchema } from '@/validations/schemas';
 
 export async function GET(
@@ -44,12 +46,27 @@ export async function PATCH(
   const parsed = updateEventSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Invalid event update payload.', issues: parsed.error.flatten() },
+      formatZodValidationError(parsed.error, 'Please review the highlighted event details.'),
       { status: 400 },
     );
   }
 
   try {
+    if (parsed.data.slug) {
+      const existing = await getEventBySlug(parsed.data.slug);
+      if (existing && existing.id !== eventId) {
+        const slugMessage = 'This URL slug is already in use. Please choose another slug.';
+        return NextResponse.json(
+          {
+            error: `URL slug: ${slugMessage}`,
+            fieldErrors: { slug: slugMessage },
+            issues: { formErrors: [], fieldErrors: { slug: [slugMessage] } },
+          },
+          { status: 409 },
+        );
+      }
+    }
+
     const event = await updateEventDetails(eventId, parsed.data, auth.session);
     return NextResponse.json({ event });
   } catch (error) {

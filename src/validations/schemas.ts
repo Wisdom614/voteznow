@@ -23,15 +23,27 @@ export const userRoleSchema = z.enum(['voter', 'contestant', 'organizer', 'super
 export const cloudinaryFolderSchema = z.enum(['events', 'contestants', 'profiles']);
 
 export const createEventSchema = z.object({
-  title: z.string().trim().min(3).max(120),
+  title: z
+    .string()
+    .trim()
+    .min(3, 'Competition title must be at least 3 characters.')
+    .max(120, 'Competition title cannot exceed 120 characters.'),
   slug: z
     .string()
     .trim()
-    .min(3)
-    .max(80)
-    .regex(/^[a-z0-9-]+$/, 'Slug may only contain lowercase letters, numbers, and hyphens.'),
-  description: z.string().trim().min(10).max(1000),
-  organizerName: z.string().trim().min(2).max(120),
+    .min(3, 'URL slug must be at least 3 characters (e.g. best-ce-student).')
+    .max(80, 'URL slug cannot exceed 80 characters.')
+    .regex(/^[a-z0-9-]+$/, 'URL slug may only contain lowercase letters, numbers, and hyphens.'),
+  description: z
+    .string()
+    .trim()
+    .min(10, 'Description must be at least 10 characters.')
+    .max(1000, 'Description cannot exceed 1,000 characters.'),
+  organizerName: z
+    .string()
+    .trim()
+    .min(2, 'Organiser / presenter name must be at least 2 characters.')
+    .max(120, 'Organiser name cannot exceed 120 characters.'),
   template: eventTemplateSchema.default('royal'),
   votingMode: votingModeSchema.default('paid'),
   pricePerVoteFcfa: z
@@ -42,18 +54,45 @@ export const createEventSchema = z.object({
     .default(100),
   resultVisibility: resultVisibilitySchema.default('live'),
   commercialModel: commercialModelSchema.default('revenue_share'),
-  closesAt: z.string().datetime().optional().nullable(),
-  coverImageUrl: z.string().url().optional().nullable(),
+  closesAt: z.string().datetime('Enter a valid closing date and time.').optional().nullable(),
+  coverImageUrl: z
+    .string()
+    .url('Cover poster must be a valid image URL.')
+    .optional()
+    .nullable(),
   heroVisualMode: eventHeroVisualModeSchema.default('stage'),
   logoMode: eventLogoModeSchema.default('letter'),
-  logoUrl: z.string().url().optional().nullable(),
-  logoLetters: z.string().trim().max(3).optional().nullable(),
+  logoUrl: z.string().url('Logo must be a valid image URL.').optional().nullable(),
+  logoLetters: z
+    .string()
+    .trim()
+    .max(3, 'Logo letters can be at most 3 characters.')
+    .optional()
+    .nullable(),
   defaultLanguage: eventDefaultLanguageSchema.default('auto'),
   supportEmail: z.string().trim().email('Enter a valid support email.').optional().nullable(),
-  supportPhone: z.string().trim().max(30).optional().nullable(),
-  heroKicker: z.string().trim().max(60).optional().nullable(),
-  ctaLabel: z.string().trim().max(40).optional().nullable(),
-  rules: z.array(z.string().trim().min(1).max(200)).max(12).default([]),
+  supportPhone: z
+    .string()
+    .trim()
+    .max(30, 'Support phone cannot exceed 30 characters.')
+    .optional()
+    .nullable(),
+  heroKicker: z
+    .string()
+    .trim()
+    .max(60, 'Hero kicker cannot exceed 60 characters.')
+    .optional()
+    .nullable(),
+  ctaLabel: z
+    .string()
+    .trim()
+    .max(40, 'Vote button label cannot exceed 40 characters.')
+    .optional()
+    .nullable(),
+  rules: z
+    .array(z.string().trim().min(1).max(200, 'Each rule cannot exceed 200 characters.'))
+    .max(12, 'You can add up to 12 rules.')
+    .default([]),
 });
 
 export const updateEventSchema = createEventSchema.partial().extend({
@@ -61,23 +100,44 @@ export const updateEventSchema = createEventSchema.partial().extend({
 });
 
 export const createContestantSchema = z.object({
-  name: z.string().trim().min(2).max(100),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Full name must be at least 2 characters.')
+    .max(100, 'Full name cannot exceed 100 characters.'),
   slug: z
     .string()
     .trim()
-    .min(2)
-    .max(80)
+    .min(2, 'Contestant URL slug must be at least 2 characters.')
+    .max(80, 'Contestant URL slug cannot exceed 80 characters.')
     .regex(/^[a-z0-9-]+$/, 'Slug may only contain lowercase letters, numbers, and hyphens.'),
-  number: z.string().trim().min(1).max(10),
-  category: z.string().trim().min(2).max(80),
-  bio: z.string().trim().min(10).max(1000),
-  city: z.string().trim().max(80).optional().nullable(),
-  tagline: z.string().trim().max(160).optional().nullable(),
+  number: z
+    .string()
+    .trim()
+    .min(1, 'Contestant number is required.')
+    .max(10, 'Contestant number cannot exceed 10 characters.'),
+  category: z
+    .string()
+    .trim()
+    .min(2, 'Category must be at least 2 characters.')
+    .max(80, 'Category cannot exceed 80 characters.'),
+  bio: z
+    .string()
+    .trim()
+    .min(10, 'Bio must be at least 10 characters.')
+    .max(1000, 'Bio cannot exceed 1,000 characters.'),
+  city: z.string().trim().max(80, 'City cannot exceed 80 characters.').optional().nullable(),
+  tagline: z
+    .string()
+    .trim()
+    .max(160, 'Tagline cannot exceed 160 characters.')
+    .optional()
+    .nullable(),
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex code.')
     .default('#b76e59'),
-  photoUrl: z.string().url().optional().nullable(),
+  photoUrl: z.string().url('Photo must be a valid image URL.').optional().nullable(),
   photoPublicId: z.string().trim().max(240).optional().nullable(),
   userId: z.string().trim().max(128).optional().nullable(),
 });
