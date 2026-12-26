@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { sanitizeVoterDisplayName } from '@/lib/promo/captions';
 import { renderIVotedCardElement } from '@/lib/promo/i-voted-template';
+import { parseIVotedStyle } from '@/lib/promo/i-voted-themes';
 import { loadPosterFonts } from '@/lib/promo/poster-fonts';
 import { safeIVotedFilename, toPosterPhotoUrl } from '@/lib/promo/poster-themes';
 import {
@@ -97,6 +98,7 @@ export async function GET(
   const template: EventTemplateKey = VALID_TEMPLATES.has(rawTemplate)
     ? rawTemplate
     : 'royal';
+  const styleKey = parseIVotedStyle(sp.get('style'), template);
 
   const eventTitle = String(eventData.title ?? tx.eventTitle ?? 'VotezNow');
   const contestantName = String(contestantData.name ?? tx.contestantName ?? 'Contestant');
@@ -138,6 +140,7 @@ export async function GET(
   try {
     const element = renderIVotedCardElement({
       template,
+      styleKey,
       locale,
       eventTitle,
       voterName,

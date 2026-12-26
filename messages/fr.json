@@ -637,7 +637,12 @@
     "iVotedSavePng": "Enregistrer PNG",
     "iVotedSavedPng": "Enregistré",
     "iVotedReceiptDetails": "Détails du reçu",
-    "iVotedVotesConfirmed": "+{count} {count, plural, one {vote confirmé} other {votes confirmés}}"
+    "iVotedVotesConfirmed": "+{count} {count, plural, one {vote confirmé} other {votes confirmés}}",
+    "iVotedStyleLabel": "Style de carte",
+    "iVotedStyleBlossom": "Fleur",
+    "iVotedStyleSunlit": "Soleil",
+    "iVotedStyleEmerald": "Émeraude",
+    "iVotedStyleVelvet": "Velours"
   },
   "auth": {
     "backToVotezNow": "Retour sur VotezNow",
