@@ -80,14 +80,17 @@ export async function NoOngoingEvent({
       <section className={styles.emptyStripWrap} aria-label={tEmpty('stripAria')}>
         <div className={`site-wrap ${styles.emptyStrip}`}>
           <article className={styles.emptyStripCard}>
+            <span className={styles.emptyStripNum}>01</span>
             <h3>{tEmpty('strip1Title')}</h3>
             <p>{tEmpty('strip1Desc')}</p>
           </article>
           <article className={styles.emptyStripCard}>
+            <span className={styles.emptyStripNum}>02</span>
             <h3>{tEmpty('strip2Title')}</h3>
             <p>{tEmpty('strip2Desc')}</p>
           </article>
           <article className={styles.emptyStripCard}>
+            <span className={styles.emptyStripNum}>03</span>
             <h3>{tEmpty('strip3Title')}</h3>
             <p>{tEmpty('strip3Desc')}</p>
           </article>

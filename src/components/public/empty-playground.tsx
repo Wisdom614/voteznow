@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Eye, EyeOff, Minus, Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Minus, Plus, Trophy } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { EventTemplateKey } from '@/types/domain';
@@ -14,6 +14,7 @@ import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { EVENT_TEMPLATE_LIST } from '@/features/event-templates/registry';
 import { TemplateScope } from '@/features/event-templates/template-shell';
 import { ThemeHeroArt } from '@/features/event-templates/theme-art';
+import { EditorialPortraitArt } from './empty-art';
 import styles from './empty-state.module.css';
 
 const SAMPLE_RATE = 100;
@@ -26,10 +27,8 @@ const SAMPLE_EVENTS: Record<
     title: string;
     crest: string;
     nominee: string;
-    initials: string;
     number: string;
     votes: number;
-    gradient: string;
   }
 > = {
   royal: {
@@ -37,70 +36,56 @@ const SAMPLE_EVENTS: Record<
     title: 'Miss & Master Douala',
     crest: 'MD',
     nominee: 'Amara Ngono',
-    initials: 'AN',
     number: '04',
     votes: 1420,
-    gradient: 'linear-gradient(145deg, #2d3e50, #7a4b47)',
   },
   spotlight: {
     slug: 'camer-beats',
     title: 'Camer Beats Awards',
     crest: 'CB',
     nominee: 'Kemi Sound',
-    initials: 'KS',
     number: '09',
     votes: 2180,
-    gradient: 'linear-gradient(145deg, #1b1630, #5b2d6e)',
   },
   champion: {
     slug: 'elite-cup',
     title: 'Elite Cup MVP',
     crest: 'EC',
     nominee: 'Brice Tchoupo',
-    initials: 'BT',
     number: '07',
     votes: 1865,
-    gradient: 'linear-gradient(145deg, #0d2b22, #1f5c43)',
   },
   campus: {
     slug: 'campus-face',
     title: 'Campus Face 2026',
     crest: 'CF',
     nominee: 'Nadia Eyenga',
-    initials: 'NE',
     number: '02',
     votes: 940,
-    gradient: 'linear-gradient(145deg, #1d3a8a, #b45309)',
   },
   prestige: {
     slug: 'gala-excellence',
     title: 'Gala Excellence',
     crest: 'GE',
     nominee: 'Alain Mbarga',
-    initials: 'AM',
     number: '05',
     votes: 1630,
-    gradient: 'linear-gradient(145deg, #1c1917, #6b5328)',
   },
   traditional: {
     slug: 'fonakeukeu-heritage',
     title: 'Fonakeukeu Heritage',
     crest: 'FH',
     nominee: 'Chief Ndi Paul',
-    initials: 'NP',
     number: '03',
     votes: 1790,
-    gradient: 'linear-gradient(145deg, #3a120b, #8f1f14)',
   },
   church: {
     slug: 'grace-choir-awards',
     title: 'Grace Choir Awards',
     crest: 'GC',
     nominee: 'Zion Voices',
-    initials: 'ZV',
     number: '06',
     votes: 2040,
-    gradient: 'linear-gradient(145deg, #231d17, #586051)',
   },
 };
 
@@ -129,15 +114,37 @@ export function HeroThemeShowcase() {
 
   return (
     <div className={styles.showcaseWrap}>
-      <div className={styles.browserShell}>
-        <div className={styles.browserBar}>
-          <div className={styles.browserDots} aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <span className={styles.browserUrl}>voteznow.cm/{sample.slug}</span>
-          <span className={styles.browserStyleTag}>{tTplAll(`${active}.styleTag`)}</span>
+      {/* Theme selector placed ABOVE the stage frame for instant mobile discovery */}
+      <div className={styles.themeTabsRail}>
+        <div className={styles.themeTabs} role="tablist" aria-label={tEmpty('previewThemesAria')}>
+          {EVENT_TEMPLATE_LIST.map((tpl) => {
+            const isSelected = tpl.id === active;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`${styles.themeTab} ${isSelected ? styles.themeTabActive : ''}`}
+                onClick={() => setActive(tpl.id)}
+              >
+                <span
+                  className={styles.themeTabSwatch}
+                  style={{ background: tpl.swatch }}
+                  aria-hidden="true"
+                />
+                <span>{tTplAll(`${tpl.id}.name`)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Clean architectural stage frame (no Mac traffic lights, no rounded pill URL) */}
+      <div className={styles.stageFrame}>
+        <div className={styles.stageFrameBar}>
+          <span className={styles.stageRoute}>voteznow.cm/{sample.slug}</span>
+          <span className={styles.stageStyleTag}>{tTplAll(`${active}.styleTag`)}</span>
         </div>
 
         <TemplateScope template={active} className={styles.showcaseScope}>
@@ -166,13 +173,12 @@ export function HeroThemeShowcase() {
               </div>
 
               <div className={`contestant-card ${styles.miniNomineeCard}`}>
-                <div
-                  className={`contestant-photo ${styles.miniNomineePhoto}`}
-                  style={{ background: sample.gradient }}
-                >
-                  <span>{formatContestantNumber(sample.number, locale)}</span>
-                  <div style={{ fontSize: 30, letterSpacing: -2 }}>{sample.initials}</div>
-                  <small>
+                <div className={`contestant-photo ${styles.miniNomineePhoto}`}>
+                  <EditorialPortraitArt template={active} />
+                  <span className={styles.miniPhotoNumber}>
+                    {formatContestantNumber(sample.number, locale)}
+                  </span>
+                  <small className={styles.miniPhotoRank}>
                     <Trophy size={10} /> {formatOrdinalRank(1, locale)}
                   </small>
                 </div>
@@ -184,7 +190,7 @@ export function HeroThemeShowcase() {
                   <span style={{ margin: '3px 0 8px', fontSize: 11 }}>
                     {tCommon('votesCount', { count: sample.votes })}
                   </span>
-                  <div className={styles.miniVotePill}>
+                  <div className={styles.miniVoteBtn}>
                     {tCommon('vote')} <ArrowRight size={11} />
                   </div>
                 </div>
@@ -192,29 +198,6 @@ export function HeroThemeShowcase() {
             </div>
           </div>
         </TemplateScope>
-      </div>
-
-      <div className={styles.themeTabs} role="tablist" aria-label={tEmpty('previewThemesAria')}>
-        {EVENT_TEMPLATE_LIST.map((tpl) => {
-          const isSelected = tpl.id === active;
-          return (
-            <button
-              key={tpl.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              className={`${styles.themeTab} ${isSelected ? styles.themeTabActive : ''}`}
-              onClick={() => setActive(tpl.id)}
-            >
-              <span
-                className={styles.themeTabDot}
-                style={{ background: tpl.swatch }}
-                aria-hidden="true"
-              />
-              {tTplAll(`${tpl.id}.name`)}
-            </button>
-          );
-        })}
       </div>
     </div>
   );
@@ -226,9 +209,66 @@ export function BentoVoteSimulator() {
   const tCommon = useTranslations('common');
   const [votes, setVotes] = useState(15);
   const [phone, setPhone] = useState('677120450');
+  const [showReceipt, setShowReceipt] = useState(false);
 
   const carrier = detectCameroonCarrierFromPrefix(phone);
   const total = votes * SAMPLE_RATE;
+
+  if (showReceipt) {
+    return (
+      <div className={styles.simBox}>
+        <div className={styles.simReceiptCard} aria-live="polite">
+          <svg
+            viewBox="0 0 360 120"
+            className={styles.simReceiptRays}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <g stroke="#0e8a73" strokeOpacity="0.14" strokeWidth="1">
+              <line x1="180" y1="60" x2="20" y2="0" />
+              <line x1="180" y1="60" x2="100" y2="0" />
+              <line x1="180" y1="60" x2="260" y2="0" />
+              <line x1="180" y1="60" x2="340" y2="0" />
+              <line x1="180" y1="60" x2="0" y2="80" />
+              <line x1="180" y1="60" x2="360" y2="80" />
+            </g>
+          </svg>
+
+          <div className={styles.simReceiptTop}>
+            <span className={styles.simReceiptLabel}>
+              <Check size={14} aria-hidden="true" />
+              {tEmpty('sampleReceiptBadge')}
+            </span>
+            <span className={styles.simReceiptRef}>
+              {formatContestantNumber('04', locale)}
+            </span>
+          </div>
+
+          <div className={styles.simReceiptMain}>
+            <strong>+{formatNumber(votes, locale)}</strong>
+            <div>
+              <b>Amara Ngono</b>
+              <p>{tEmpty('sampleReceiptSub')}</p>
+            </div>
+          </div>
+
+          <div className={styles.simReceiptMeta}>
+            <span>{formatFcfa(total, locale)}</span>
+            <span>{carrier ? carrierLabel(carrier) : 'MTN MoMo / OM'}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className={styles.simBackBtn}
+          onClick={() => setShowReceipt(false)}
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>{tEmpty('backToCalculator')}</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.simBox}>
@@ -303,12 +343,12 @@ export function BentoVoteSimulator() {
           </div>
           <div className={styles.simCarrierRow}>
             {carrier === 'mtn' ? (
-              <span className="carrier-pill carrier-mtn">
-                <i /> {tEmpty('carrierDetected', { carrier: carrierLabel('mtn') })}
+              <span className={`${styles.simCarrierTag} ${styles.simCarrierMtn}`}>
+                {tEmpty('carrierDetected', { carrier: carrierLabel('mtn') })}
               </span>
             ) : carrier === 'orange' ? (
-              <span className="carrier-pill carrier-orange">
-                <i /> {tEmpty('carrierDetected', { carrier: carrierLabel('orange') })}
+              <span className={`${styles.simCarrierTag} ${styles.simCarrierOrange}`}>
+                {tEmpty('carrierDetected', { carrier: carrierLabel('orange') })}
               </span>
             ) : (
               <span className={styles.simCarrierHint}>{tEmpty('carrierHint')}</span>
@@ -318,10 +358,20 @@ export function BentoVoteSimulator() {
       </div>
 
       <div className={styles.simTotalBar} aria-live="polite">
-        <span>
-          {tCommon('votesCount', { count: votes })} × {formatFcfa(SAMPLE_RATE, locale)}
-        </span>
-        <strong>{formatFcfa(total, locale)}</strong>
+        <div className={styles.simTotalMeta}>
+          <span>
+            {tCommon('votesCount', { count: votes })} × {formatFcfa(SAMPLE_RATE, locale)}
+          </span>
+          <strong>{formatFcfa(total, locale)}</strong>
+        </div>
+        <button
+          type="button"
+          className={styles.simPreviewBtn}
+          onClick={() => setShowReceipt(true)}
+        >
+          <span>{tEmpty('previewVoterCard')}</span>
+          <ArrowRight size={14} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
@@ -343,7 +393,8 @@ export function BentoVisibilityToggle() {
           className={live ? styles.visActive : ''}
           onClick={() => setLive(true)}
         >
-          <Eye size={14} /> {tEmpty('liveStandings')}
+          <Eye size={14} aria-hidden="true" />
+          <span>{tEmpty('liveStandingsShort')}</span>
         </button>
         <button
           type="button"
@@ -352,7 +403,8 @@ export function BentoVisibilityToggle() {
           className={!live ? styles.visActive : ''}
           onClick={() => setLive(false)}
         >
-          <EyeOff size={14} /> {tEmpty('hiddenUntilFinale')}
+          <EyeOff size={14} aria-hidden="true" />
+          <span>{tEmpty('hiddenUntilFinaleShort')}</span>
         </button>
       </div>
 

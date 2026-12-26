@@ -1,16 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Check,
-  Globe,
-  Layers,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
-import { SingleStageArt, TicketShareArt } from '@/components/public/empty-art';
+import {
+  LaunchArcArt,
+  PromoKitShowcaseArt,
+  StudioWorkflowArt,
+} from '@/components/public/empty-art';
 import {
   BentoVisibilityToggle,
   BentoVoteSimulator,
@@ -69,31 +66,11 @@ export default async function HomePage({
     getTranslations('common'),
   ]);
 
-  const trustPillars = [
-    {
-      icon: Smartphone,
-      title: tEmpty('trust1Title'),
-      desc: tEmpty('trust1Desc'),
-      carriers: true,
-    },
-    {
-      icon: Layers,
-      title: tEmpty('trust2Title'),
-      desc: tEmpty('trust2Desc'),
-      carriers: false,
-    },
-    {
-      icon: ShieldCheck,
-      title: tEmpty('trust3Title'),
-      desc: tEmpty('trust3Desc'),
-      carriers: false,
-    },
-    {
-      icon: Globe,
-      title: tEmpty('trust4Title'),
-      desc: tEmpty('trust4Desc'),
-      carriers: false,
-    },
+  const proofIndex = [
+    { num: '01', title: tEmpty('trust1Title'), desc: tEmpty('trust1Desc') },
+    { num: '02', title: tEmpty('trust2Title'), desc: tEmpty('trust2Desc') },
+    { num: '03', title: tEmpty('trust3Title'), desc: tEmpty('trust3Desc') },
+    { num: '04', title: tEmpty('trust4Title'), desc: tEmpty('trust4Desc') },
   ];
 
   const steps = [
@@ -105,7 +82,7 @@ export default async function HomePage({
   return (
     <PublicLayout emptyState>
       <main>
-        {/* 1. Hero — value proposition + interactive 5-theme site takeover preview */}
+        {/* 1. Editorial Hero — crisp value proposition + interactive 7-theme showcase */}
         <section className={styles.hero}>
           <div className={`site-wrap ${styles.heroGrid}`}>
             <div className={styles.heroCopy}>
@@ -121,54 +98,28 @@ export default async function HomePage({
                   {tEmpty('organiserSignIn')}
                 </Link>
               </div>
-              <ul className={styles.heroProofRow} aria-label={tEmpty('stripAria')}>
-                <li>
-                  <Check size={14} aria-hidden="true" />
-                  <span>{tEmpty('heroProof1')}</span>
-                </li>
-                <li>
-                  <Check size={14} aria-hidden="true" />
-                  <span>{tEmpty('heroProof2')}</span>
-                </li>
-                <li>
-                  <Check size={14} aria-hidden="true" />
-                  <span>{tEmpty('heroProof3')}</span>
-                </li>
-              </ul>
             </div>
 
             <HeroThemeShowcase />
           </div>
         </section>
 
-        {/* 2. Trust & Infrastructure Band */}
-        <section className={styles.trustBand} aria-label={tEmpty('stripAria')}>
+        {/* 2. Unified Compact Editorial Proof Index (2x2 mobile, 4-col desktop) */}
+        <section className={styles.proofBand} aria-label={tEmpty('stripAria')}>
           <div className="site-wrap">
-            <div className={styles.trustGrid}>
-              {trustPillars.map(({ icon: Icon, title, desc, carriers }) => (
-                <article key={title} className={styles.trustItem}>
-                  <span className={styles.trustIcon} aria-hidden="true">
-                    <Icon size={17} />
-                  </span>
-                  <div className={styles.trustBody}>
-                    <h3>
-                      {title}
-                      {carriers && (
-                        <span className={styles.carrierDots} aria-hidden="true">
-                          <i className={styles.dotMtn} />
-                          <i className={styles.dotOrange} />
-                        </span>
-                      )}
-                    </h3>
-                    <p>{desc}</p>
-                  </div>
+            <div className={styles.proofGrid}>
+              {proofIndex.map((item) => (
+                <article key={item.num} className={styles.proofItem}>
+                  <span className={styles.proofNum}>{item.num}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 3. Interactive Product Bento */}
+        {/* 3. Asymmetric Interactive Product Bento */}
         <section className={styles.bentoSection} id="how-it-works">
           <div className="site-wrap">
             <div className={styles.bentoHead}>
@@ -181,6 +132,7 @@ export default async function HomePage({
             <div className={styles.bentoGrid}>
               <article className={`${styles.bentoCard} ${styles.span7}`}>
                 <div className={styles.bentoCardHead}>
+                  <span className={styles.bentoIndex}>{tEmpty('bentoIdx1')}</span>
                   <h3>{tEmpty('simTitle')}</h3>
                   <p>{tEmpty('simDesc')}</p>
                 </div>
@@ -189,6 +141,7 @@ export default async function HomePage({
 
               <article className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span5}`}>
                 <div className={styles.bentoCardHead}>
+                  <span className={styles.bentoIndex}>{tEmpty('bentoIdx2')}</span>
                   <h3>{tEmpty('visTitle')}</h3>
                   <p>{tEmpty('visDesc')}</p>
                 </div>
@@ -197,37 +150,42 @@ export default async function HomePage({
 
               <article className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span6}`}>
                 <div className={styles.bentoCardHead}>
-                  <h3>{tEmpty('takeoverTitle')}</h3>
-                  <p>{tEmpty('takeoverDesc')}</p>
+                  <span className={styles.bentoIndex}>{tEmpty('bentoIdx3')}</span>
+                  <h3>{tEmpty('promoKitTitle')}</h3>
+                  <p>{tEmpty('promoKitDesc')}</p>
                 </div>
-                <SingleStageArt />
+                <PromoKitShowcaseArt />
               </article>
 
               <article className={`${styles.bentoCard} ${styles.span6}`}>
                 <div className={styles.bentoCardHead}>
-                  <h3>{tEmpty('whatsappTitle')}</h3>
-                  <p>{tEmpty('whatsappDesc')}</p>
+                  <span className={styles.bentoIndex}>{tEmpty('bentoIdx4')}</span>
+                  <h3>{tEmpty('studioFlowTitle')}</h3>
+                  <p>{tEmpty('studioFlowDesc')}</p>
                 </div>
-                <TicketShareArt />
+                <StudioWorkflowArt />
               </article>
             </div>
           </div>
         </section>
 
-        {/* 4. Three-Step Launch Process */}
-        <section className={styles.processSection}>
+        {/* 4. Dark Editorial Centerpiece Band — Three-Step Launch Lifecycle */}
+        <section className={styles.processDarkSection}>
           <div className="site-wrap">
-            <div className={styles.processHead}>
-              <h2 className={styles.sectionTitle}>
-                {tEmpty('processTitleLead')} <em>{tEmpty('processTitleEm')}</em>
-              </h2>
-              <p className={styles.sectionLead}>{tEmpty('stepsSubtitle')}</p>
+            <div className={styles.processDarkHead}>
+              <div className={styles.processDarkCopy}>
+                <h2 className={styles.processDarkTitle}>
+                  {tEmpty('processTitleLead')} <em>{tEmpty('processTitleEm')}</em>
+                </h2>
+                <p className={styles.processDarkLead}>{tEmpty('stepsSubtitle')}</p>
+              </div>
+              <LaunchArcArt />
             </div>
 
-            <div className={styles.processGrid}>
+            <div className={styles.processDarkGrid}>
               {steps.map((step) => (
-                <article key={step.num} className={styles.processCard}>
-                  <span className={styles.processNum}>{step.num}</span>
+                <article key={step.num} className={styles.processDarkCard}>
+                  <span className={styles.processDarkNum}>{step.num}</span>
                   <h3>{step.title}</h3>
                   <p>{step.desc}</p>
                 </article>
@@ -254,7 +212,7 @@ export default async function HomePage({
           </div>
         </section>
 
-        {/* 6. Closing Studio CTA Card */}
+        {/* 6. Architectural Closing Studio CTA */}
         <section className={styles.closingWrap}>
           <div className="site-wrap">
             <div className={styles.closingCard}>
