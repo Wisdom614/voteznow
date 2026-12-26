@@ -623,6 +623,7 @@ export function VoteCheckout({
           <input
             id="vote-count-input"
             type="text"
+            size={1}
             inputMode="numeric"
             pattern="[0-9]*"
             value={voteInput}
@@ -682,6 +683,7 @@ export function VoteCheckout({
           <input
             id="voter-phone-input"
             type="tel"
+            size={1}
             inputMode="numeric"
             autoComplete="tel-national"
             placeholder="670 123 456"
@@ -707,6 +709,7 @@ export function VoteCheckout({
             id="voter-name-input"
             className={voteStyles.textInput}
             type="text"
+            size={1}
             placeholder={t('voterNamePlaceholder')}
             value={voterName}
             onChange={(e) => setVoterName(e.target.value)}

@@ -95,6 +95,11 @@ export function QuickShareTrigger({
       }
     }
 
+    if (variant === 'icon') {
+      await handleCopy();
+      return;
+    }
+
     setMenuOpen((prev) => !prev);
   };
 

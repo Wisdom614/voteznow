@@ -14,10 +14,13 @@
 }
 
 .shell {
-  width: min(480px, calc(100% - 32px));
+  width: min(480px, calc(100% - 24px));
+  max-width: 100%;
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 20px 0 64px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -26,6 +29,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
   font-size: 13px;
 }
 
@@ -33,10 +38,22 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
   color: var(--tpl-muted-ink, #647182);
   font-weight: 600;
   min-height: 36px;
   transition: color 0.14s ease;
+}
+
+.backLink svg {
+  flex: none;
+}
+
+.backLink span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .backLink:hover {
@@ -47,6 +64,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex-shrink: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--tpl-muted-ink, #647182);
@@ -60,6 +78,9 @@
 .sandboxNote {
   margin: 0;
   padding: 10px 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   border-radius: 10px;
   background: #fff8df;
   border: 1px solid #f1db96;
@@ -73,11 +94,16 @@
 .card {
   border: 1px solid var(--tpl-border, #e2e8f0);
   border-radius: 16px;
-  padding: 24px 20px;
+  padding: 20px 16px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--tpl-card-bg, #ffffff);
   color: var(--tpl-card-ink, #101827);
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -86,7 +112,9 @@
 .recipient {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--tpl-border, #e2e8f0);
 }
@@ -157,6 +185,11 @@
 
 .fieldBlock {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 8px;
 }
 
@@ -168,7 +201,11 @@
 
 .stepper {
   display: grid;
-  grid-template-columns: 52px 1fr 52px;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   height: 54px;
   border: 1.5px solid var(--tpl-border, #cbd5e1);
   border-radius: 10px;
@@ -204,20 +241,29 @@
   font-weight: 800;
   letter-spacing: -0.6px;
   color: var(--tpl-card-ink, #101827);
+  min-width: 0;
   width: 100%;
+  max-width: 100%;
+  padding: 0 6px;
+  box-sizing: border-box;
   background: transparent;
   font-variant-numeric: tabular-nums;
 }
 
 .presets {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
 }
 
 .presets button {
   appearance: none;
+  min-width: 0;
   min-height: 42px;
+  padding: 0 4px;
   border: 1px solid var(--tpl-border, #e2e8f0);
   background: transparent;
   border-radius: 9px;
@@ -243,6 +289,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 8px;
   min-height: 24px;
 }
@@ -250,6 +298,10 @@
 .phoneGroup {
   display: flex;
   align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   border: 1.5px solid var(--tpl-border, #cbd5e1);
   border-radius: 10px;
   overflow: hidden;
@@ -265,7 +317,8 @@
 .phonePrefix {
   display: grid;
   place-items: center;
-  padding: 0 14px;
+  flex: none;
+  padding: 0 12px;
   background: var(--tpl-soft, #f1f5f9);
   border-right: 1px solid var(--tpl-border, #e2e8f0);
   font-size: 14px;
@@ -278,9 +331,12 @@
 .phoneGroup input {
   border: 0;
   outline: 0;
-  width: 100%;
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
   min-height: 50px;
-  padding: 0 14px;
+  padding: 0 12px;
+  box-sizing: border-box;
   background: transparent;
   color: var(--tpl-card-ink, #101827);
   font-size: 16px;
@@ -361,6 +417,9 @@
 .textInput {
   display: block;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 48px;
   padding: 0 14px;
   border: 1.5px solid var(--tpl-border, #cbd5e1);
@@ -381,6 +440,9 @@
   color: #9b3e2e;
   border: 1px solid #f7c9c1;
   padding: 11px 13px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   border-radius: 10px;
   font-size: 13px;
   line-height: 1.45;
@@ -388,6 +450,9 @@
 
 .payBtn {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 52px;
   border-radius: 10px;
   font-size: 15px;
@@ -419,6 +484,11 @@
 
 .statePanel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 16px;
   text-align: center;
   padding: 8px 0 2px;
@@ -483,6 +553,11 @@
 
 .stateActions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 10px;
   margin-top: 4px;
 }
@@ -507,17 +582,27 @@
 .receipt {
   border: 1px solid var(--tpl-border, #e2e8f0);
   border-radius: 16px;
-  padding: 32px 24px 24px;
+  padding: 26px 16px 20px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--tpl-card-bg, #ffffff);
   color: var(--tpl-card-ink, #101827);
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
 .receiptHero {
   text-align: center;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   justify-items: center;
   gap: 10px;
 }
@@ -577,12 +662,18 @@
   border: 1px solid var(--tpl-border, #e2e8f0);
   padding: 6px 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .summaryRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: 12px;
   padding: 12px 0;
   font-size: 13.5px;
@@ -599,6 +690,8 @@
 
 .summaryRow b {
   color: var(--tpl-card-ink, #101827);
+  min-width: 0;
+  overflow-wrap: anywhere;
   text-align: right;
   font-weight: 700;
 }
@@ -624,11 +717,19 @@
 
 .receiptFooter {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 12px;
 }
 
 .whatsappBtn {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 48px;
   border-radius: 10px;
   background: #16a34a;
@@ -650,6 +751,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 14px;
   font-size: 13px;
   font-weight: 600;
@@ -675,11 +777,24 @@
 
 @media (min-width: 700px) {
   .shell {
+    width: min(480px, calc(100% - 32px));
     padding: 36px 0 88px;
   }
 
   .card {
     padding: 30px 28px;
+  }
+
+  .stepper {
+    grid-template-columns: 52px minmax(0, 1fr) 52px;
+  }
+
+  .phonePrefix {
+    padding: 0 14px;
+  }
+
+  .phoneGroup input {
+    padding: 0 14px;
   }
 
   .receipt {

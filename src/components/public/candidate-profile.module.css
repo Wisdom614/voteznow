@@ -8,7 +8,7 @@
 
 .heroGrid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -212,6 +212,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  min-width: 0;
   margin-top: 18px;
 }
 
@@ -219,21 +220,48 @@
   position: relative;
   display: inline-flex;
   flex-direction: column;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.quickShareWrap > button {
+  width: 100%;
+  min-height: 50px;
 }
 
 .quickShareMenu {
   position: absolute;
   top: calc(100% + 8px);
+  left: 0;
   right: 0;
+  width: 100%;
   z-index: 20;
   display: flex;
   gap: 8px;
   padding: 8px;
+  box-sizing: border-box;
   border-radius: 12px;
   background: var(--tpl-card-bg);
   border: 1px solid var(--tpl-border);
   box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
   white-space: nowrap;
+}
+
+.quickShareMenu .channelBtn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .quickShareWrap {
+    flex: 0 0 auto;
+  }
+
+  .quickShareMenu {
+    left: auto;
+    right: 0;
+    width: auto;
+  }
 }
 
 .ctaPrimary {
