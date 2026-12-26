@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Save,
+  Sparkles,
   Trash2,
   UserPlus,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import {
 } from '@/lib/utils/ranking';
 import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { PromoKitSheet } from '@/components/public/promo-kit-sheet';
 import {
   EVENT_TEMPLATE_LIST,
   eventMonogram,
@@ -302,6 +304,7 @@ export function OrganizerEventsStudio({
   const [ecPhotoUrl, setEcPhotoUrl] = useState<string | null>(null);
   const [ecPhotoPublicId, setEcPhotoPublicId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [promoContestant, setPromoContestant] = useState<ContestantDocument | null>(null);
 
   const selectedContestants = selectedEvent ? contestantsByEvent[selectedEvent.id] ?? [] : [];
   const selectedApplications = selectedEvent ? applicationsByEvent[selectedEvent.id] ?? [] : [];
@@ -2276,6 +2279,15 @@ export function OrganizerEventsStudio({
                           {copiedId === contestant.id ? <Check size={13} /> : <Copy size={13} />}
                           {copiedId === contestant.id ? tCommon('copied') : t('voteLink')}
                         </button>
+                        {selectedEvent.published && (
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            onClick={() => setPromoContestant(contestant)}
+                          >
+                            <Sparkles size={13} /> {t('promoKitBtn')}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className={styles.secondaryBtn}
@@ -2510,6 +2522,24 @@ export function OrganizerEventsStudio({
               event={selectedEvent}
               contestants={selectedContestants}
               onEventUpdated={handleWinnerEventUpdated}
+            />
+          )}
+
+          {promoContestant && (
+            <PromoKitSheet
+              open={Boolean(promoContestant)}
+              onClose={() => setPromoContestant(null)}
+              contestantId={promoContestant.id}
+              contestantName={promoContestant.name}
+              contestantNumber={promoContestant.number}
+              eventSlug={selectedEvent.slug}
+              eventTitle={selectedEvent.title}
+              pricePerVoteFcfa={
+                selectedEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA
+              }
+              votePath={`/vote/${promoContestant.id}`}
+              profilePath={`/events/${selectedEvent.slug}/contestants/${promoContestant.slug}`}
+              organizerMode
             />
           )}
         </>

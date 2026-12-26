@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildContestantCaptions,
+  buildOrganizerSendKitWhatsappMessage,
+} from '@/lib/promo/captions';
+import { safeDownloadFilename, toPosterPhotoUrl } from '@/lib/promo/poster-themes';
+import { buildQrSvgData } from '@/lib/promo/qr-svg';
+
+describe('promo kit QR and caption helpers', () => {
+  it('generates valid SVG path data with quiet zone', () => {
+    const qr = buildQrSvgData('https://voteznow.vercel.app/vote/c05');
+    expect(qr.size).toBeGreaterThanOrEqual(21);
+    expect(qr.viewBoxSize).toBe(qr.size + 4);
+    expect(qr.path.startsWith('M')).toBe(true);
+    expect(qr.path).toContain('h1v1h-1z');
+  });
+
+  it('builds 3 concise bilingual captions without # ambiguity', () => {
+    const en = buildContestantCaptions({
+      locale: 'en',
+      name: 'Amara Ngono',
+      number: '05',
+      eventTitle: 'Miss Campus',
+      pricePerVoteFcfa: 100,
+      url: 'https://voteznow.vercel.app/vote/c05',
+      term: 'Finalist',
+    });
+    expect(en.launch).toContain('No. 05');
+    expect(en.rally).toContain('100 FCFA');
+    expect(en.final).toContain('https://voteznow.vercel.app/vote/c05');
+    expect(en.launch).not.toContain('#05');
+    expect(en.rally).not.toContain('#05');
+    expect(en.final).not.toContain('#05');
+
+    const fr = buildContestantCaptions({
+      locale: 'fr',
+      name: 'Amara Ngono',
+      number: '05',
+      eventTitle: 'Miss Campus',
+      pricePerVoteFcfa: 100,
+      url: 'https://voteznow.vercel.app/vote/c05',
+      term: 'Finaliste',
+    });
+    expect(fr.launch).toContain('N° 05');
+    expect(fr.rally).toContain('100 FCFA');
+    expect(fr.final).toContain('Miss Campus');
+    expect(fr.launch).not.toContain('#05');
+  });
+
+  it('formats organizer send-kit WhatsApp messages and safe poster filenames', () => {
+    const msg = buildOrganizerSendKitWhatsappMessage({
+      locale: 'fr',
+      contestantName: 'Brice Tchoupo',
+      contestantNumber: '03',
+      eventTitle: 'Talent Show',
+      voteUrl: 'https://voteznow.vercel.app/vote/c03',
+      posterUrl: 'https://voteznow.vercel.app/api/promo/contestant/c03?format=story',
+    });
+    expect(msg).toContain('N° 03');
+    expect(msg).toContain('posterUrl'.replace('posterUrl', 'format=story'));
+
+    expect(safeDownloadFilename('05', 'Élodie Mbia!', 'story', 'en')).toBe(
+      'voteznow-no-05-elodie-mbia-story.png',
+    );
+    expect(
+      toPosterPhotoUrl(
+        'https://res.cloudinary.com/demo/image/upload/v1/sample.png',
+        620,
+        740,
+      ),
+    ).toContain('/upload/f_jpg,w_620,h_740,c_fill,g_face,q_88/');
+  });
+});

@@ -223,9 +223,12 @@ export function ContestantDashboardView({
 
         <div className={styles.shareWrap}>
           <CandidateShareKit
+            contestantId={contestant.id}
             contestantName={contestant.name}
             contestantNumber={contestant.number}
+            eventSlug={event.slug}
             eventTitle={event.title}
+            pricePerVoteFcfa={event.pricePerVoteFcfa ?? null}
             votePath={votePath}
             profilePath={publicProfileHref}
           />

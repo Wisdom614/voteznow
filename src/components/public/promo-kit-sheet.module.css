@@ -1,0 +1,372 @@
+@keyframes promoFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes promoSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes promoModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(10, 15, 28, 0.66);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: promoFadeIn 0.18s ease-out;
+}
+
+.panel {
+  width: 100%;
+  max-height: 92dvh;
+  background: #ffffff;
+  color: #101827;
+  border-radius: 22px 22px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -20px 56px rgba(10, 15, 28, 0.28);
+  animation: promoSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d6cfc2;
+  margin: 10px auto 2px;
+  flex: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px 13px;
+  border-bottom: 1px solid #ede8de;
+  flex: none;
+}
+
+.titleWrap {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.titleWrap h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: #101827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titleMeta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #647182;
+}
+
+.numPill {
+  font-family: var(--font-space-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0e8a73;
+  background: #effbf7;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.closeBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e2ddd2;
+  background: #faf8f4;
+  color: #334155;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.closeBtn:hover {
+  background: #f0ebe2;
+  color: #101827;
+}
+
+.body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 18px max(22px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 16px;
+}
+
+.formatToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f4f1ea;
+  border: 1px solid #e8e3d9;
+}
+
+.formatToggle button {
+  border: 0;
+  background: transparent;
+  color: #5b6778;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.formatToggle button.formatActive {
+  background: #101827;
+  color: #ffffff;
+}
+
+.previewStage {
+  position: relative;
+  width: 100%;
+  background: #f4f1ea;
+  border: 1px solid #e8e3d9;
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.previewImgStory {
+  width: auto;
+  height: min(360px, 48dvh);
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+  display: block;
+}
+
+.previewImgSquare {
+  width: min(300px, 100%);
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+  display: block;
+}
+
+.previewLoading {
+  position: absolute;
+  inset: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #647182;
+  background: rgba(244, 241, 234, 0.9);
+  border-radius: 10px;
+}
+
+.spin {
+  animation: spinAnim 0.85s linear infinite;
+}
+
+@keyframes spinAnim {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.saveTip {
+  margin: -8px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: #647182;
+}
+
+.primaryActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.downloadBtn,
+.shareImgBtn,
+.whatsappBtn,
+.utilBtn {
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0 12px;
+}
+
+.downloadBtn {
+  border: 0;
+  background: #20c9a6;
+  color: #0b1623;
+}
+
+.downloadBtn:hover:not(:disabled) {
+  background: #17b695;
+}
+
+.downloadBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.shareImgBtn {
+  border: 1px solid #d6cfc2;
+  background: #101827;
+  color: #ffffff;
+}
+
+.whatsappBtn {
+  border: 0;
+  background: #25d366;
+  color: #052e16;
+}
+
+.whatsappBtn:hover {
+  background: #1fb857;
+}
+
+.captionsCard {
+  border-top: 1px solid #ede8de;
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.captionChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.captionChip {
+  border: 1px solid #d6cfc2;
+  background: #faf8f4;
+  color: #475569;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.captionChipActive {
+  border-color: #101827;
+  background: #101827;
+  color: #ffffff;
+}
+
+.captionPreview {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #faf8f4;
+  border: 1px solid #e8e3d9;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #334155;
+  white-space: pre-line;
+}
+
+.utilRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.utilBtn {
+  min-height: 40px;
+  border: 1px solid #d6cfc2;
+  background: #ffffff;
+  color: #101827;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 8px;
+}
+
+.utilBtn:hover {
+  background: #faf8f4;
+}
+
+.orgKitRow {
+  border-top: 1px dashed #d6cfc2;
+  padding-top: 12px;
+}
+
+@media (min-width: 720px) {
+  .backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .panel {
+    max-width: 520px;
+    max-height: 90dvh;
+    border-radius: 18px;
+    box-shadow: 0 28px 64px rgba(10, 15, 28, 0.32);
+    animation: promoModalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .handle {
+    display: none;
+  }
+
+  .header {
+    padding: 16px 22px 14px;
+  }
+
+  .body {
+    padding: 18px 22px 24px;
+  }
+}

@@ -280,9 +280,13 @@ export default async function ContestantPage({
                   </Link>
                 )}
                 <QuickShareTrigger
+                  contestantId={contestant.id}
                   contestantName={contestant.name}
                   contestantNumber={contestant.number}
+                  eventSlug={event.slug}
                   eventTitle={event.title}
+                  pricePerVoteFcfa={event.pricePerVoteFcfa}
+                  contestantTerm={term}
                   votePath={votePath}
                   profilePath={profilePath}
                   label={tCand('shareToGetVotes')}
