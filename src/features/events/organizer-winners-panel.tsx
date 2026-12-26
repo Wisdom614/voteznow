@@ -17,7 +17,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber, formatShortDate, type AppLocale } from '@/lib/i18n/locale';
@@ -69,6 +69,10 @@ export function OrganizerWinnersPanel({
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const onEventUpdatedRef = useRef(onEventUpdated);
+  onEventUpdatedRef.current = onEventUpdated;
+  const inFlightRef = useRef(false);
+
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
@@ -81,28 +85,54 @@ export function OrganizerWinnersPanel({
     setConfirmUnpublish(false);
   }, [event.id, event.winnerAnnouncementNote, event.winnerDisplayMode]);
 
-  const loadStatus = useCallback(async () => {
-    setLoadingStatus(true);
-    try {
-      const response = await fetch(`/api/events/${event.id}/winners`, { cache: 'no-store' });
-      const payload = (await response.json().catch(() => ({}))) as {
-        pendingTransactionCount?: number;
-        event?: EventDocument;
-      };
-      if (response.ok) {
-        setPendingCount(Number(payload.pendingTransactionCount ?? 0));
-        if (payload.event) {
-          onEventUpdated(payload.event);
+  const loadStatus = useCallback(
+    async (syncEvent = false) => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      setLoadingStatus(true);
+      try {
+        const response = await fetch(`/api/events/${event.id}/winners`, { cache: 'no-store' });
+        const payload = (await response.json().catch(() => ({}))) as {
+          pendingTransactionCount?: number;
+          event?: EventDocument;
+        };
+        if (response.ok) {
+          setPendingCount(Number(payload.pendingTransactionCount ?? 0));
+          if (syncEvent && payload.event) {
+            onEventUpdatedRef.current(payload.event);
+          }
         }
+      } finally {
+        inFlightRef.current = false;
+        setLoadingStatus(false);
       }
-    } finally {
-      setLoadingStatus(false);
-    }
-  }, [event.id, onEventUpdated]);
+    },
+    [event.id],
+  );
 
   useEffect(() => {
-    void loadStatus();
-  }, [loadStatus]);
+    let cancelled = false;
+    setLoadingStatus(true);
+    fetch(`/api/events/${event.id}/winners`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: { pendingTransactionCount?: number } | null) => {
+        if (!cancelled && payload) {
+          setPendingCount(Number(payload.pendingTransactionCount ?? 0));
+        }
+      })
+      .catch(() => {
+        // Keep last known value if request fails transiently.
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingStatus(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [event.id]);
 
   const phase = getEventVotingPhase(event);
   const stopPassed = isStopDatePassed(event.closesAt);
@@ -238,7 +268,7 @@ export function OrganizerWinnersPanel({
               type="button"
               className={styles.secondaryBtn}
               disabled={loadingStatus}
-              onClick={() => void loadStatus()}
+              onClick={() => void loadStatus(true)}
             >
               <RefreshCw size={13} /> {t('refreshStatus')}
             </button>
@@ -305,7 +335,7 @@ export function OrganizerWinnersPanel({
             type="button"
             className={styles.secondaryBtn}
             disabled={loadingStatus}
-            onClick={() => void loadStatus()}
+            onClick={() => void loadStatus(true)}
           >
             <RefreshCw size={13} /> {t('refreshStatus')}
           </button>

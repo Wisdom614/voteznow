@@ -17,7 +17,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type {
   ContestantApplicationDocument,
   ContestantDocument,
@@ -161,6 +161,12 @@ export function OrganizerEventsStudio({
   const [activeStudioTab, setActiveStudioTab] = useState<
     'branding' | 'theme' | 'roster' | 'applications' | 'winners'
   >('branding');
+
+  const handleWinnerEventUpdated = useCallback((updatedEvent: EventDocument) => {
+    setEvents((prev) =>
+      prev.map((ev) => (ev.id === updatedEvent.id ? updatedEvent : ev)),
+    );
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2503,11 +2509,7 @@ export function OrganizerEventsStudio({
             <OrganizerWinnersPanel
               event={selectedEvent}
               contestants={selectedContestants}
-              onEventUpdated={(updatedEvent) => {
-                setEvents((prev) =>
-                  prev.map((ev) => (ev.id === updatedEvent.id ? updatedEvent : ev)),
-                );
-              }}
+              onEventUpdated={handleWinnerEventUpdated}
             />
           )}
         </>

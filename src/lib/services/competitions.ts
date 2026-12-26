@@ -419,6 +419,7 @@ export async function countPendingEventTransactions(eventId: string): Promise<nu
   const snapshot = await db
     .collection('paymentTransactions')
     .where('eventId', '==', eventId)
+    .select('status')
     .get();
   let count = 0;
   for (const doc of snapshot.docs) {

@@ -13,10 +13,8 @@ import { AdminShell } from '@/components/admin/admin-shell';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const [session, active, settings, locale, messages] = await Promise.all([
+  const [session, locale, messages] = await Promise.all([
     requirePageRole(['super_admin'], '/admin/dashboard'),
-    getActiveCompetition(),
-    getPlatformSettings(),
     getLocale(),
     getMessages(),
   ]);
@@ -25,12 +23,26 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ADMIN_CLIENT_NAMESPACES,
   );
 
+  let activeEventTitle: string | null = null;
+  let votingPaused = false;
+
+  try {
+    const [active, settings] = await Promise.all([
+      getActiveCompetition(),
+      getPlatformSettings(),
+    ]);
+    activeEventTitle = active.event?.title ?? null;
+    votingPaused = settings.votingPaused;
+  } catch (error) {
+    console.error('Unable to load admin shell context:', error);
+  }
+
   return (
     <NextIntlClientProvider locale={locale} messages={clientMessages}>
       <AdminShell
         user={session}
-        activeEventTitle={active.event?.title ?? null}
-        votingPaused={settings.votingPaused}
+        activeEventTitle={activeEventTitle}
+        votingPaused={votingPaused}
       >
         {children}
       </AdminShell>

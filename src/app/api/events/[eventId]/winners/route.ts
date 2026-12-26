@@ -3,7 +3,6 @@ import { requireApiRole } from '@/lib/auth/session';
 import {
   countPendingEventTransactions,
   getEventById,
-  listEventContestants,
   manageEventWinnersAndClosing,
 } from '@/lib/services/competitions';
 import { eventWinnersActionSchema } from '@/validations/schemas';
@@ -25,14 +24,8 @@ export async function GET(
       return NextResponse.json({ error: 'You do not own this event.' }, { status: 403 });
     }
 
-    const [pendingTransactionCount, contestants] = await Promise.all([
-      countPendingEventTransactions(eventId),
-      listEventContestants(eventId),
-    ]);
-    const confirmedVoteCount = Math.max(
-      event.totalVotes || 0,
-      contestants.reduce((sum, c) => sum + (c.votes ?? 0), 0),
-    );
+    const pendingTransactionCount = await countPendingEventTransactions(eventId);
+    const confirmedVoteCount = event.totalVotes || 0;
 
     return NextResponse.json({
       event,

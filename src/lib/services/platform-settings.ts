@@ -62,7 +62,18 @@ const loadPlatformSettingsCached = unstable_cache(
 );
 
 export const getPlatformSettings = cache(async (): Promise<PlatformSettingsDoc> => {
-  return loadPlatformSettingsCached();
+  try {
+    return await loadPlatformSettingsCached();
+  } catch (error) {
+    console.error('Unable to load platform settings from Firestore:', error);
+    return {
+      commissionRatePercent: Math.round(PLATFORM_COMMISSION_RATE * 100),
+      votingPaused: false,
+      maintenanceMessage: null,
+      updatedAt: null,
+      updatedBy: null,
+    };
+  }
 });
 
 export async function updatePlatformSettings(

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
@@ -16,7 +17,7 @@ export interface SessionUser {
   emailVerified: boolean;
 }
 
-export async function getServerSession(): Promise<SessionUser | null> {
+export const getServerSession = cache(async (): Promise<SessionUser | null> => {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!sessionCookie) return null;
@@ -36,7 +37,7 @@ export async function getServerSession(): Promise<SessionUser | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function requirePageRole(
   allowedRoles: UserRole[],
