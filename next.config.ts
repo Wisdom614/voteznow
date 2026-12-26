@@ -31,6 +31,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['firebase-admin', '@google-cloud/firestore'],
+  outputFileTracingIncludes: {
+    '/api/promo/**': ['./src/assets/fonts/**/*'],
+  },
   images: {
     remotePatterns: [
       {

@@ -3,8 +3,14 @@ import {
   buildContestantCaptions,
   buildOrganizerSendKitWhatsappMessage,
 } from '@/lib/promo/captions';
-import { safeDownloadFilename, toPosterPhotoUrl } from '@/lib/promo/poster-themes';
+import { loadPosterFonts } from '@/lib/promo/poster-fonts';
+import {
+  POSTER_THEMES,
+  safeDownloadFilename,
+  toPosterPhotoUrl,
+} from '@/lib/promo/poster-themes';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
+import type { EventTemplateKey } from '@/types/domain';
 
 describe('promo kit QR and caption helpers', () => {
   it('generates valid SVG path data with quiet zone', () => {
@@ -69,5 +75,36 @@ describe('promo kit QR and caption helpers', () => {
         740,
       ),
     ).toContain('/upload/f_jpg,w_620,h_740,c_fill,g_face,q_88/');
+  });
+
+  it('defines complete editorial tokens for all 7 templates and loads bundled WOFF fonts', async () => {
+    const keys: EventTemplateKey[] = [
+      'royal',
+      'spotlight',
+      'champion',
+      'campus',
+      'prestige',
+      'traditional',
+      'church',
+    ];
+    for (const key of keys) {
+      const theme = POSTER_THEMES[key];
+      expect(theme.displayFont === 'Playfair Display' || theme.displayFont === 'Barlow Condensed').toBe(true);
+      expect(theme.glow).toContain('radial-gradient');
+      expect(theme.frameOuterBorder.length).toBeGreaterThan(0);
+      expect(theme.scrimBottom.length).toBeGreaterThan(0);
+    }
+
+    const fonts = await loadPosterFonts();
+    expect(fonts).toHaveLength(4);
+    expect(fonts.map((f) => `${f.name}:${f.weight}`)).toEqual([
+      'Playfair Display:700',
+      'Barlow Condensed:700',
+      'DM Sans:500',
+      'DM Sans:700',
+    ]);
+    for (const font of fonts) {
+      expect(font.data.byteLength).toBeGreaterThan(10_000);
+    }
   });
 });
