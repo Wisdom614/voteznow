@@ -5,12 +5,7 @@ import {
   buildOrganizerSendKitWhatsappMessage,
   sanitizeVoterDisplayName,
 } from '@/lib/promo/captions';
-import {
-  IVOTED_STYLE_KEYS,
-  IVOTED_THEMES,
-  defaultIVotedStyleForTemplate,
-  parseIVotedStyle,
-} from '@/lib/promo/i-voted-themes';
+import { IVOTED_SIGNATURE_THEME } from '@/lib/promo/i-voted-themes';
 import { loadPosterFonts } from '@/lib/promo/poster-fonts';
 import {
   POSTER_THEMES,
@@ -162,19 +157,11 @@ describe('promo kit QR and caption helpers', () => {
     expect(toPosterPhotoUrl(alreadyTransformed, 520, 600)).toBe(alreadyTransformed);
   });
 
-  it('provides 4 soft-illustrated I Voted skins and resolves defaults safely', () => {
-    expect(IVOTED_STYLE_KEYS).toEqual(['blossom', 'sunlit', 'emerald', 'velvet']);
-    for (const key of IVOTED_STYLE_KEYS) {
-      const skin = IVOTED_THEMES[key];
-      expect(skin.ticketBg.startsWith('#')).toBe(true);
-      expect(skin.backdrop).toContain('linear-gradient');
-      expect(skin.notchColor.startsWith('#')).toBe(true);
-    }
-    expect(defaultIVotedStyleForTemplate('traditional')).toBe('sunlit');
-    expect(defaultIVotedStyleForTemplate('champion')).toBe('emerald');
-    expect(defaultIVotedStyleForTemplate('spotlight')).toBe('velvet');
-    expect(defaultIVotedStyleForTemplate('royal')).toBe('blossom');
-    expect(parseIVotedStyle('emerald', 'royal')).toBe('emerald');
-    expect(parseIVotedStyle('unknown', 'traditional')).toBe('sunlit');
+  it('defines the single signature champagne-emerald celebration theme', () => {
+    expect(IVOTED_SIGNATURE_THEME.backdrop).toContain('linear-gradient');
+    expect(IVOTED_SIGNATURE_THEME.ink).toBe('#0b3529');
+    expect(IVOTED_SIGNATURE_THEME.gold.startsWith('#')).toBe(true);
+    expect(IVOTED_SIGNATURE_THEME.coral.startsWith('#')).toBe(true);
+    expect(IVOTED_SIGNATURE_THEME.notchColor.startsWith('#')).toBe(true);
   });
 });

@@ -1,18 +1,10 @@
 import type { ReactElement } from 'react';
 import { sanitizeVoterDisplayName } from '@/lib/promo/captions';
-import {
-  IVOTED_THEMES,
-  parseIVotedStyle,
-  type IVotedIllustrationKind,
-  type IVotedStyleKey,
-} from '@/lib/promo/i-voted-themes';
+import { IVOTED_SIGNATURE_THEME } from '@/lib/promo/i-voted-themes';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber } from '@/lib/utils/ranking';
-import type { EventTemplateKey } from '@/types/domain';
 
 export interface IVotedCardInput {
-  template: EventTemplateKey;
-  styleKey?: IVotedStyleKey;
   locale: 'en' | 'fr';
   eventTitle: string;
   voterName?: string | null;
@@ -43,66 +35,52 @@ function initialsOf(name: string): string {
 
 function voterNameFontSize(name: string): number {
   const len = name.trim().length;
-  if (len <= 14) return 64;
-  if (len <= 21) return 56;
-  if (len <= 29) return 48;
-  return 42;
+  if (len <= 14) return 56;
+  if (len <= 21) return 48;
+  if (len <= 29) return 42;
+  return 38;
 }
 
 function contestantNameFontSize(name: string): number {
   const len = name.trim().length;
-  if (len <= 14) return 52;
-  if (len <= 22) return 44;
-  return 38;
+  if (len <= 14) return 48;
+  if (len <= 22) return 42;
+  return 36;
 }
 
-/** Mathematically symmetrical 16-lobe scalloped rosette seal path. */
-function buildScallopPath(cx: number, cy: number, outerR: number, innerR: number, lobes = 16): string {
-  const points: string[] = [];
+/** Symmetrical scalloped gold foil seal path. */
+function buildScallopPath(cx: number, cy: number, outerR: number, innerR: number, lobes = 18): string {
+  const pts: string[] = [];
   const total = lobes * 2;
   for (let i = 0; i < total; i += 1) {
     const angle = (Math.PI * 2 * i) / total - Math.PI / 2;
     const r = i % 2 === 0 ? outerR : innerR;
-    const x = (cx + Math.cos(angle) * r).toFixed(1);
-    const y = (cy + Math.sin(angle) * r).toFixed(1);
-    points.push(`${i === 0 ? 'M' : 'L'}${x} ${y}`);
+    pts.push(`${i === 0 ? 'M' : 'L'}${(cx + Math.cos(angle) * r).toFixed(1)} ${(cy + Math.sin(angle) * r).toFixed(1)}`);
   }
-  return `${points.join(' ')} Z`;
+  return `${pts.join(' ')} Z`;
 }
 
-function RosetteSealSvg({
-  fill,
-  innerStroke,
-  ink,
-  size = 108,
-}: {
-  fill: string;
-  innerStroke: string;
-  ink: string;
-  size?: number;
-}) {
-  const scallop = buildScallopPath(56, 48, 42, 35, 16);
+const CORNER_SEAL_PATH = buildScallopPath(46, 46, 42, 36, 18);
+
+function GoldStampSealSvg() {
+  const theme = IVOTED_SIGNATURE_THEME;
   return (
-    <svg width={size} height={Math.round(size * 1.12)} viewBox="0 0 112 126">
-      {/* Twin V-cut award ribbon tails */}
-      <path d="M 38 74 L 22 120 L 42 110 L 52 122 L 56 80 Z" fill={fill} opacity="0.82" />
-      <path d="M 74 74 L 90 120 L 70 110 L 60 122 L 56 80 Z" fill={fill} opacity="0.92" />
-      {/* Scalloped die-cut seal */}
-      <path d={scallop} fill={fill} />
+    <svg width="92" height="92" viewBox="0 0 92 92">
+      <path d={CORNER_SEAL_PATH} fill={theme.gold} />
       <circle
-        cx="56"
-        cy="48"
-        r="27"
+        cx="46"
+        cy="46"
+        r="30"
         fill="none"
-        stroke={innerStroke}
+        stroke="rgba(255,253,248,0.68)"
         strokeWidth="2"
         strokeDasharray="4 4"
       />
       <path
-        d="M 43 49 L 52 58 L 70 39"
+        d="M 33 47 L 42 56 L 60 37"
         fill="none"
-        stroke={ink}
-        strokeWidth="5.5"
+        stroke="#fffdf8"
+        strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -110,17 +88,81 @@ function RosetteSealSvg({
   );
 }
 
-function IVotedSoftIllustration({
-  kind,
-  primary,
-  secondary,
-  sparkle,
+function BrushUnderlineSvg() {
+  const theme = IVOTED_SIGNATURE_THEME;
+  return (
+    <svg width="290" height="22" viewBox="0 0 290 22">
+      <path
+        d="M 10 15 C 66 5, 164 4, 280 11 C 216 12, 118 15, 22 19 Z"
+        fill={theme.goldBright}
+        opacity="0.82"
+      />
+      <path
+        d="M 44 19 C 110 12, 194 11, 266 15 C 194 16, 120 19, 58 21 Z"
+        fill={theme.gold}
+        opacity="0.65"
+      />
+    </svg>
+  );
+}
+
+function Starburst({
+  cx,
+  cy,
+  outerR,
+  innerR,
+  rays,
+  color,
+  opacity = 0.72,
 }: {
-  kind: IVotedIllustrationKind;
-  primary: string;
-  secondary: string;
-  sparkle: string;
+  cx: number;
+  cy: number;
+  outerR: number;
+  innerR: number;
+  rays: number;
+  color: string;
+  opacity?: number;
 }) {
+  const elements: ReactElement[] = [];
+  for (let i = 0; i < rays; i += 1) {
+    const angle = (Math.PI * 2 * i) / rays;
+    const x1 = cx + Math.cos(angle) * innerR;
+    const y1 = cy + Math.sin(angle) * innerR;
+    const x2 = cx + Math.cos(angle) * outerR;
+    const y2 = cy + Math.sin(angle) * outerR;
+    elements.push(
+      <line
+        key={`l-${i}`}
+        x1={x1.toFixed(1)}
+        y1={y1.toFixed(1)}
+        x2={x2.toFixed(1)}
+        y2={y2.toFixed(1)}
+        stroke={color}
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        opacity={opacity}
+      />,
+    );
+    if (i % 2 === 0) {
+      const dx = cx + Math.cos(angle) * (outerR + 10);
+      const dy = cy + Math.sin(angle) * (outerR + 10);
+      elements.push(
+        <circle
+          key={`d-${i}`}
+          cx={dx.toFixed(1)}
+          cy={dy.toFixed(1)}
+          r="3.2"
+          fill={color}
+          opacity={opacity * 0.85}
+        />,
+      );
+    }
+  }
+  return <g>{elements}</g>;
+}
+
+function CelebrationCanvasIllustration() {
+  const theme = IVOTED_SIGNATURE_THEME;
   return (
     <svg
       width="1080"
@@ -128,105 +170,106 @@ function IVotedSoftIllustration({
       viewBox="0 0 1080 1920"
       style={{ position: 'absolute', top: 0, left: 0 }}
     >
-      {/* Top-left delicate botanical sprig */}
+      {/* Sweeping organic watercolor brush strokes behind top-left and bottom-right */}
       <path
-        d="M -20 260 C 40 200, 120 120, 210 24"
-        fill="none"
-        stroke={primary}
-        strokeWidth="3"
-        strokeLinecap="round"
+        d="M -40 210 C 88 92, 238 40, 388 18 C 306 94, 152 178, -22 308 Z"
+        fill={theme.goldBright}
+        opacity="0.22"
       />
-      <ellipse cx="48" cy="182" rx="44" ry="20" transform="rotate(-52 48 182)" fill={primary} />
-      <ellipse cx="106" cy="158" rx="40" ry="18" transform="rotate(14 106 158)" fill={secondary} />
-      <ellipse cx="118" cy="96" rx="42" ry="18" transform="rotate(-58 118 96)" fill={secondary} />
-      <ellipse cx="176" cy="76" rx="34" ry="15" transform="rotate(12 176 76)" fill={primary} />
-      <ellipse cx="22" cy="112" rx="32" ry="14" transform="rotate(-24 22 112)" fill={secondary} />
-
-      {/* Top-right curling ribbon + floating petals */}
       <path
-        d="M 1100 180 C 990 150, 920 240, 975 310 C 1020 365, 1080 340, 1098 300"
-        fill="none"
-        stroke={primary}
-        strokeWidth="4"
-        strokeLinecap="round"
-        opacity="0.72"
+        d="M -20 340 C 110 232, 224 176, 326 146 C 240 218, 126 300, -14 408 Z"
+        fill={theme.emeraldAccent}
+        opacity="0.09"
       />
-      <ellipse cx="950" cy="118" rx="34" ry="15" transform="rotate(34 950 118)" fill={secondary} />
-      <ellipse cx="1012" cy="84" rx="28" ry="12" transform="rotate(-20 1012 84)" fill={primary} />
-
-      {/* Bottom-right botanical sprig mirror */}
       <path
-        d="M 1100 1640 C 1030 1710, 945 1790, 860 1898"
-        fill="none"
-        stroke={secondary}
-        strokeWidth="3"
-        strokeLinecap="round"
+        d="M 1110 1630 C 986 1742, 822 1824, 678 1872 C 770 1790, 926 1692, 1094 1546 Z"
+        fill={theme.goldBright}
+        opacity="0.2"
       />
-      <ellipse cx="1028" cy="1712" rx="46" ry="20" transform="rotate(128 1028 1712)" fill={secondary} />
-      <ellipse cx="964" cy="1742" rx="42" ry="18" transform="rotate(-168 964 1742)" fill={primary} />
-      <ellipse cx="946" cy="1804" rx="42" ry="18" transform="rotate(122 946 1804)" fill={primary} />
-      <ellipse cx="892" cy="1834" rx="36" ry="15" transform="rotate(-172 892 1834)" fill={secondary} />
-
-      {/* Bottom-left soft ribbon curl + leaf */}
       <path
-        d="M -20 1740 C 90 1720, 155 1620, 92 1560 C 48 1520, 4 1555, -18 1595"
-        fill="none"
-        stroke={primary}
-        strokeWidth="4"
-        strokeLinecap="round"
-        opacity="0.7"
+        d="M 1104 1744 C 984 1826, 868 1876, 756 1906 C 858 1838, 974 1762, 1098 1664 Z"
+        fill={theme.coral}
+        opacity="0.11"
       />
-      <ellipse cx="122" cy="1826" rx="38" ry="16" transform="rotate(-28 122 1826)" fill={primary} />
-      <ellipse cx="64" cy="1862" rx="30" ry="13" transform="rotate(18 64 1862)" fill={secondary} />
 
-      {/* Distinct subtle skin flourish */}
-      {kind === 'sunlit' && (
-        <g opacity="0.45">
-          <line x1="540" y1="22" x2="540" y2="96" stroke={sparkle} strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="472" y1="36" x2="498" y2="98" stroke={sparkle} strokeWidth="2.5" strokeLinecap="round" />
-          <line x1="608" y1="36" x2="582" y2="98" stroke={sparkle} strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      )}
-      {kind === 'laurel' && (
-        <g opacity="0.42">
-          <ellipse cx="38" cy="960" rx="28" ry="12" transform="rotate(-48 38 960)" fill={secondary} />
-          <ellipse cx="42" cy="1018" rx="26" ry="11" transform="rotate(24 42 1018)" fill={primary} />
-          <ellipse cx="1042" cy="960" rx="28" ry="12" transform="rotate(48 1042 960)" fill={secondary} />
-          <ellipse cx="1038" cy="1018" rx="26" ry="11" transform="rotate(-24 1038 1018)" fill={primary} />
-        </g>
-      )}
-      {kind === 'aurora' && (
-        <g opacity="0.48">
-          <circle cx="88" cy="540" r="14" fill={sparkle} />
-          <circle cx="1008" cy="1380" r="12" fill={primary} />
-          <path d="M 992 520 Q 1020 490 1054 510" fill="none" stroke={sparkle} strokeWidth="3" strokeLinecap="round" />
-        </g>
-      )}
+      {/* Luminous bokeh light rings & soft circles */}
+      <circle cx="118" cy="158" r="56" fill="#fffdf8" opacity="0.26" />
+      <circle cx="962" cy="240" r="46" fill="#fffdf8" opacity="0.22" />
+      <circle cx="932" cy="142" r="24" fill="none" stroke={theme.goldBright} strokeWidth="2.5" opacity="0.34" />
+      <circle cx="88" cy="1760" r="52" fill="#fffdf8" opacity="0.24" />
+      <circle cx="176" cy="1832" r="22" fill="none" stroke={theme.emeraldAccent} strokeWidth="2" opacity="0.2" />
+      <circle cx="972" cy="1712" r="40" fill="#fffdf8" opacity="0.24" />
+      <circle cx="1028" cy="760" r="18" fill={theme.goldBright} opacity="0.22" />
+      <circle cx="48" cy="1120" r="22" fill={theme.coral} opacity="0.14" />
+      <circle cx="1018" cy="1210" r="30" fill="none" stroke={theme.gold} strokeWidth="2" opacity="0.22" />
+      <circle cx="62" cy="560" r="15" fill="none" stroke={theme.emeraldAccent} strokeWidth="2" opacity="0.18" />
 
-      {/* Gentle 4-point celebration sparkles & confetti dots in outer margins */}
-      <path d="M 272 86 L 278 104 L 296 110 L 278 116 L 272 134 L 266 116 L 248 110 L 266 104 Z" fill={sparkle} opacity="0.82" />
-      <path d="M 852 198 L 857 212 L 871 217 L 857 222 L 852 236 L 847 222 L 833 217 L 847 212 Z" fill={sparkle} opacity="0.72" />
-      <path d="M 218 1786 L 224 1802 L 240 1808 L 224 1814 L 218 1830 L 212 1814 L 196 1808 L 212 1802 Z" fill={sparkle} opacity="0.78" />
-      <path d="M 810 1812 L 814 1824 L 826 1828 L 814 1832 L 810 1844 L 806 1832 L 794 1828 L 806 1824 Z" fill={sparkle} opacity="0.68" />
-      <circle cx="1028" cy="640" r="7" fill={sparkle} opacity="0.55" />
-      <circle cx="52" cy="1280" r="8" fill={sparkle} opacity="0.5" />
-      <circle cx="384" cy="72" r="5" fill={primary} opacity="0.7" />
-      <circle cx="718" cy="1842" r="6" fill={secondary} opacity="0.7" />
-      <circle cx="62" cy="410" r="6" fill={secondary} opacity="0.62" />
-      <circle cx="1018" cy="1180" r="5" fill={primary} opacity="0.6" />
+      {/* Celebratory firework starbursts */}
+      <Starburst cx={148} cy={136} outerR={44} innerR={18} rays={10} color={theme.gold} opacity={0.62} />
+      <Starburst cx={948} cy={176} outerR={36} innerR={14} rays={8} color={theme.coral} opacity={0.56} />
+      <Starburst cx={928} cy={1778} outerR={44} innerR={18} rays={10} color={theme.gold} opacity={0.6} />
+      <Starburst cx={126} cy={1794} outerR={30} innerR={12} rays={8} color={theme.emeraldAccent} opacity={0.44} />
+
+      {/* Curving festive confetti streamers */}
+      <path
+        d="M 284 72 C 306 96, 336 86, 356 108"
+        fill="none"
+        stroke={theme.coral}
+        strokeWidth="5"
+        strokeLinecap="round"
+        opacity="0.58"
+      />
+      <path
+        d="M 738 96 C 756 70, 792 80, 816 58"
+        fill="none"
+        stroke={theme.emeraldAccent}
+        strokeWidth="5"
+        strokeLinecap="round"
+        opacity="0.46"
+      />
+      <path
+        d="M 286 1848 C 314 1824, 344 1842, 372 1816"
+        fill="none"
+        stroke={theme.gold}
+        strokeWidth="5"
+        strokeLinecap="round"
+        opacity="0.62"
+      />
+      <path
+        d="M 702 1834 C 734 1812, 760 1836, 788 1806"
+        fill="none"
+        stroke={theme.coral}
+        strokeWidth="5"
+        strokeLinecap="round"
+        opacity="0.54"
+      />
+
+      {/* Crisp floating foil confetti rectangles & tilted dashes */}
+      <rect x="444" y="64" width="22" height="9" rx="3" transform="rotate(-24 444 64)" fill={theme.gold} opacity="0.66" />
+      <rect x="598" y="82" width="18" height="8" rx="3" transform="rotate(32 598 82)" fill={theme.coral} opacity="0.58" />
+      <rect x="668" y="54" width="14" height="7" rx="2" transform="rotate(-14 668 54)" fill={theme.emeraldAccent} opacity="0.44" />
+      <rect x="492" y="1836" width="20" height="8" rx="3" transform="rotate(18 492 1836)" fill={theme.emeraldAccent} opacity="0.48" />
+      <rect x="606" y="1848" width="22" height="8" rx="3" transform="rotate(-28 606 1848)" fill={theme.gold} opacity="0.66" />
+      <rect x="40" y="790" width="16" height="7" rx="2" transform="rotate(42 40 790)" fill={theme.gold} opacity="0.55" />
+      <rect x="1024" y="990" width="16" height="7" rx="2" transform="rotate(-38 1024 990)" fill={theme.coral} opacity="0.5" />
+
+      {/* Delicate 4-point sparkles */}
+      <path d="M 380 116 L 385 130 L 399 135 L 385 140 L 380 154 L 375 140 L 361 135 L 375 130 Z" fill={theme.gold} opacity="0.72" />
+      <path d="M 862 114 L 866 125 L 877 129 L 866 133 L 862 144 L 858 133 L 847 129 L 858 125 Z" fill={theme.goldBright} opacity="0.78" />
+      <path d="M 222 1826 L 227 1840 L 241 1845 L 227 1850 L 222 1864 L 217 1850 L 203 1845 L 217 1840 Z" fill={theme.coral} opacity="0.64" />
+      <path d="M 818 1826 L 823 1840 L 837 1845 L 823 1850 L 818 1864 L 813 1850 L 799 1845 L 813 1840 Z" fill={theme.gold} opacity="0.7" />
     </svg>
   );
 }
 
 /**
- * Pure server-safe JSX template for the joyful 1080x1920 "I Voted" Keepsake Ticket PNG.
- * Never exposes sensitive voter data (phone, email, or amount paid in FCFA).
- * Strictly uses font weights 500 and 700 matching bundled SIL-OFL WOFF fonts.
+ * Single iconic, handcrafted 1080x1920 "I Voted" Keepsake Ticket PNG.
+ * Zero generic top pills — celebrates voters with sweeping brush strokes, glowing bokeh,
+ * starburst fireworks, confetti streamers, and an overlapping gold corner stamp seal.
+ * Never displays sensitive voter data (phone, email, or amount paid in FCFA).
  */
 export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
   const {
-    template,
-    styleKey,
     locale,
     eventTitle,
     voterName,
@@ -241,8 +284,7 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
     shortHost,
   } = input;
 
-  const resolvedStyle = parseIVotedStyle(styleKey, template);
-  const theme = IVOTED_THEMES[resolvedStyle];
+  const theme = IVOTED_SIGNATURE_THEME;
   const width = 1080;
   const height = 1920;
   const numberLabel = formatContestantNumber(contestantNumber, locale);
@@ -256,18 +298,20 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
   const hasVoteCount = showVotes && Number.isFinite(votes) && votes > 0;
   const voteCount = hasVoteCount ? Math.round(votes) : 0;
 
-  const sealPillText =
+  const heroTitle = locale === 'fr' ? "J'ai voté !" : 'I Voted!';
+  const verifiedStamp =
     locale === 'fr'
       ? hasVoteCount
-        ? `J'AI VOTÉ · +${voteCount} ${voteCount === 1 ? 'VOTE' : 'VOTES'}`
-        : "VOTE VÉRIFIÉ · J'AI VOTÉ"
+        ? `+${voteCount} ${voteCount === 1 ? 'VOTE VÉRIFIÉ' : 'VOTES VÉRIFIÉS'}`
+        : 'VOTE VÉRIFIÉ'
       : hasVoteCount
-        ? `I VOTED · +${voteCount} ${voteCount === 1 ? 'VOTE' : 'VOTES'}`
-        : 'VERIFIED VOTE · I VOTED';
-
-  const bridgeText = locale === 'fr' ? 'vient de voter pour' : 'just voted for';
+        ? `+${voteCount} VERIFIED ${voteCount === 1 ? 'VOTE' : 'VOTES'}`
+        : 'VERIFIED VOTE';
+  const bridgeText = locale === 'fr' ? 'a soutenu' : 'supported';
   const scanHeadline =
-    locale === 'fr' ? 'À ton tour — scanne pour voter' : 'Your turn — scan to vote';
+    locale === 'fr'
+      ? 'Chaque vote compte — ajoute le tien !'
+      : 'Every vote counts — add yours!';
   const scanSub =
     locale === 'fr'
       ? `Soutiens ${firstName} · MTN MoMo · Orange Money`
@@ -286,52 +330,57 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
         background: theme.backdrop,
         color: theme.ink,
         fontFamily: SANS_FONT,
-        padding: '152px 92px 168px',
+        padding: '150px 92px 166px',
         position: 'relative',
       }}
     >
-      {/* Soft watercolor ambient orbs */}
+      {/* Layered soft glowing bokeh orbs */}
       <div
         style={{
           position: 'absolute',
-          top: '-140px',
-          left: '-140px',
+          top: '-120px',
+          left: '-110px',
+          width: '720px',
+          height: '720px',
+          backgroundImage: theme.bokehGold,
+          display: 'flex',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          top: '360px',
+          right: '-180px',
+          width: '680px',
+          height: '680px',
+          backgroundImage: theme.bokehEmerald,
+          display: 'flex',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '-140px',
+          left: '160px',
           width: '760px',
           height: '760px',
-          backgroundImage: theme.orbA,
-          display: 'flex',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '-160px',
-          right: '-140px',
-          width: '820px',
-          height: '820px',
-          backgroundImage: theme.orbB,
+          backgroundImage: theme.bokehCoral,
           display: 'flex',
         }}
       />
 
-      {/* Code-drawn botanical sprigs, ribbons, and sparkle flourishes */}
-      <IVotedSoftIllustration
-        kind={theme.illustrationKind}
-        primary={theme.botanicalPrimary}
-        secondary={theme.botanicalSecondary}
-        sparkle={theme.sparkleColor}
-      />
+      <CelebrationCanvasIllustration />
 
-      {/* Floating Perforated Collector's Keepsake Ticket */}
+      {/* Floating Perforated Collector's Ticket */}
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
           width: '896px',
           background: theme.ticketBg,
-          borderRadius: '40px',
+          borderRadius: '38px',
           border: `2px solid ${theme.ticketBorder}`,
-          boxShadow: '0 34px 80px rgba(34,20,30,0.13), 0 8px 24px rgba(34,20,30,0.06)',
+          boxShadow: '0 36px 84px rgba(11,53,41,0.14), 0 8px 24px rgba(11,53,41,0.06)',
           position: 'relative',
           overflow: 'visible',
         }}
@@ -342,49 +391,25 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            padding: '44px 48px 36px',
+            padding: '50px 48px 36px',
             gap: '24px',
           }}
         >
-          {/* Die-Cut Scalloped Rosette Award Seal */}
+          {/* Editorial Celebration Masthead — ZERO Pills! */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '14px',
+              gap: '8px',
             }}
           >
-            <RosetteSealSvg
-              fill={theme.sealFill}
-              innerStroke={theme.sealInner}
-              ink={theme.sealInk}
-              size={104}
-            />
-
             <div
               style={{
                 display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                background: theme.accentSoft,
-                color: theme.accent,
-                padding: '10px 26px',
-                borderRadius: '999px',
-                fontSize: '21px',
+                fontSize: '19px',
                 fontWeight: 700,
-                letterSpacing: '0.14em',
-              }}
-            >
-              <div style={{ display: 'flex' }}>{sealPillText}</div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                fontSize: '20px',
-                fontWeight: 700,
-                letterSpacing: '0.16em',
+                letterSpacing: '0.18em',
                 textTransform: 'uppercase',
                 color: theme.muted,
                 textAlign: 'center',
@@ -393,16 +418,74 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
             >
               {eventTitle}
             </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '0px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  fontFamily: DISPLAY_FONT,
+                  fontSize: '82px',
+                  fontWeight: 700,
+                  lineHeight: 1.0,
+                  letterSpacing: '-0.03em',
+                  color: theme.ink,
+                }}
+              >
+                {heroTitle}
+              </div>
+              <BrushUnderlineSvg />
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                marginTop: '6px',
+                fontSize: '18px',
+                fontWeight: 700,
+                letterSpacing: '0.2em',
+                color: theme.gold,
+              }}
+            >
+              <div
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  background: theme.gold,
+                  transform: 'rotate(45deg)',
+                  display: 'flex',
+                }}
+              />
+              <div style={{ display: 'flex' }}>{verifiedStamp}</div>
+              <div
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  background: theme.gold,
+                  transform: 'rotate(45deg)',
+                  display: 'flex',
+                }}
+              />
+            </div>
           </div>
 
-          {/* Warm Editorial Voter Name */}
+          {/* Voter Name & Human Bridge */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               width: '100%',
-              gap: '12px',
+              gap: '10px',
+              marginTop: '2px',
             }}
           >
             <div
@@ -427,16 +510,16 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 alignItems: 'center',
                 justifyContent: 'center',
                 width: '100%',
-                gap: '18px',
+                gap: '16px',
               }}
             >
               <div
                 style={{
                   display: 'flex',
                   flexShrink: 0,
-                  width: '46px',
+                  width: '42px',
                   height: '2px',
-                  background: theme.accent,
+                  background: theme.gold,
                   opacity: 0.45,
                 }}
               />
@@ -444,11 +527,11 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 style={{
                   display: 'flex',
                   flexShrink: 0,
-                  fontSize: '19px',
+                  fontSize: '18px',
                   fontWeight: 700,
-                  letterSpacing: '0.2em',
+                  letterSpacing: '0.22em',
                   textTransform: 'uppercase',
-                  color: theme.accent,
+                  color: theme.muted,
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -458,16 +541,16 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 style={{
                   display: 'flex',
                   flexShrink: 0,
-                  width: '46px',
+                  width: '42px',
                   height: '2px',
-                  background: theme.accent,
+                  background: theme.gold,
                   opacity: 0.45,
                 }}
               />
             </div>
           </div>
 
-          {/* Polaroid / Editorial Portrait Mat Showcase */}
+            {/* Gallery-Matted Portrait Frame + Overlapping Gold Starburst Checkmark Seal */}
           <div
             style={{
               display: 'flex',
@@ -475,10 +558,12 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
               alignItems: 'center',
               background: theme.portraitFrameBg,
               border: `1.5px solid ${theme.portraitBorder}`,
-              borderRadius: '30px',
+              borderRadius: '28px',
               padding: '14px 14px 20px',
-              boxShadow: '0 14px 36px rgba(34,20,30,0.08)',
+              boxShadow: '0 16px 38px rgba(11,53,41,0.1)',
               gap: '14px',
+              position: 'relative',
+              marginTop: '6px',
             }}
           >
             <div
@@ -486,10 +571,10 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 display: 'flex',
                 position: 'relative',
                 width: '416px',
-                height: '466px',
-                borderRadius: '20px',
+                height: '462px',
+                borderRadius: '18px',
                 overflow: 'hidden',
-                background: theme.accentSoft,
+                background: '#ede4d2',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -500,7 +585,7 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                   src={photoUrl}
                   alt={contestantName}
                   width={416}
-                  height={466}
+                  height={462}
                   style={{
                     width: '100%',
                     height: '100%',
@@ -512,18 +597,18 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 <div
                   style={{
                     display: 'flex',
-                    width: '220px',
-                    height: '220px',
+                    width: '216px',
+                    height: '216px',
                     borderRadius: '999px',
-                    background: '#ffffff',
+                    background: '#fffdf8',
                     border: `2px solid ${theme.portraitBorder}`,
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontFamily: DISPLAY_FONT,
-                    fontSize: '96px',
+                    fontSize: '92px',
                     fontWeight: 700,
-                    color: theme.accent,
-                    marginBottom: '22px',
+                    color: theme.ink,
+                    marginBottom: '20px',
                   }}
                 >
                   {initials}
@@ -544,6 +629,7 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 />
               )}
 
+              {/* Crisp editorial soft-cornered contestant number tag */}
               <div
                 style={{
                   position: 'absolute',
@@ -553,14 +639,15 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: theme.accent,
-                  color: theme.accentInk,
-                  padding: '8px 24px',
-                  borderRadius: '999px',
-                  fontSize: '23px',
+                  background: theme.ink,
+                  color: '#fffdf8',
+                  border: `1.5px solid ${theme.goldBright}`,
+                  padding: '8px 22px',
+                  borderRadius: '10px',
+                  fontSize: '22px',
                   fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  boxShadow: '0 6px 18px rgba(0,0,0,0.2)',
+                  letterSpacing: '0.1em',
+                  boxShadow: '0 8px 20px rgba(0,0,0,0.28)',
                 }}
               >
                 {numberLabel}
@@ -594,7 +681,7 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 <div
                   style={{
                     display: 'flex',
-                    fontSize: '19px',
+                    fontSize: '18px',
                     fontWeight: 500,
                     letterSpacing: '0.12em',
                     textTransform: 'uppercase',
@@ -605,10 +692,22 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 </div>
               )}
             </div>
+
+            {/* Overlapping gold foil starburst seal (rendered last so Satori paints it on top) */}
+            <div
+              style={{
+                position: 'absolute',
+                top: '-30px',
+                right: '-30px',
+                display: 'flex',
+              }}
+            >
+              <GoldStampSealSvg />
+            </div>
           </div>
         </div>
 
-        {/* Tactile Perforated Tear Line with Side Punch-Out Notches */}
+        {/* Tactile Perforated Tear Line */}
         <div
           style={{
             display: 'flex',
@@ -654,7 +753,7 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
           />
         </div>
 
-        {/* Lower Ticket Stub — Crisp Vector QR Action Row */}
+        {/* Encouraging Viral QR Ticket Stub */}
         <div
           style={{
             display: 'flex',
@@ -667,10 +766,10 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
           <div
             style={{
               display: 'flex',
-              width: '164px',
-              height: '164px',
+              width: '160px',
+              height: '160px',
               padding: '10px',
-              borderRadius: '20px',
+              borderRadius: '18px',
               background: '#ffffff',
               border: `1.5px solid ${theme.portraitBorder}`,
               alignItems: 'center',
@@ -680,8 +779,8 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
           >
             <svg
               viewBox={`0 0 ${qr.viewBoxSize} ${qr.viewBoxSize}`}
-              width={144}
-              height={144}
+              width={140}
+              height={140}
             >
               <rect
                 x="0"
@@ -706,10 +805,10 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
             <div
               style={{
                 display: 'flex',
-                fontSize: '32px',
+                fontSize: '30px',
                 fontWeight: 700,
                 letterSpacing: '-0.02em',
-                lineHeight: 1.12,
+                lineHeight: 1.15,
                 color: theme.ink,
               }}
             >
@@ -718,7 +817,7 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
             <div
               style={{
                 display: 'flex',
-                fontSize: '20px',
+                fontSize: '19px',
                 fontWeight: 500,
                 color: theme.muted,
                 lineHeight: 1.32,
@@ -731,7 +830,7 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
                 display: 'flex',
                 fontSize: '18px',
                 fontWeight: 700,
-                color: theme.accent,
+                color: theme.gold,
                 letterSpacing: '0.04em',
                 marginTop: '4px',
               }}

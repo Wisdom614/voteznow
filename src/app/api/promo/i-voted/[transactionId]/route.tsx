@@ -3,7 +3,6 @@ import type { NextRequest } from 'next/server';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { sanitizeVoterDisplayName } from '@/lib/promo/captions';
 import { renderIVotedCardElement } from '@/lib/promo/i-voted-template';
-import { parseIVotedStyle } from '@/lib/promo/i-voted-themes';
 import { loadPosterFonts } from '@/lib/promo/poster-fonts';
 import { safeIVotedFilename, toPosterPhotoUrl } from '@/lib/promo/poster-themes';
 import {
@@ -11,19 +10,8 @@ import {
   getClientIp,
   rateLimitResponse,
 } from '@/lib/security/rate-limit';
-import type { EventTemplateKey } from '@/types/domain';
 
 export const runtime = 'nodejs';
-
-const VALID_TEMPLATES = new Set<EventTemplateKey>([
-  'royal',
-  'spotlight',
-  'champion',
-  'campus',
-  'prestige',
-  'traditional',
-  'church',
-]);
 
 function displayHost(origin: string): string {
   try {
@@ -94,12 +82,6 @@ export async function GET(
         ? 'fr'
         : 'en';
 
-  const rawTemplate = String(eventData.template ?? 'royal') as EventTemplateKey;
-  const template: EventTemplateKey = VALID_TEMPLATES.has(rawTemplate)
-    ? rawTemplate
-    : 'royal';
-  const styleKey = parseIVotedStyle(sp.get('style'), template);
-
   const eventTitle = String(eventData.title ?? tx.eventTitle ?? 'VotezNow');
   const contestantName = String(contestantData.name ?? tx.contestantName ?? 'Contestant');
   const contestantNumber = String(contestantData.number ?? '00');
@@ -117,7 +99,7 @@ export async function GET(
   const photoUrl = toPosterPhotoUrl(
     typeof contestantData.photoUrl === 'string' ? contestantData.photoUrl : null,
     520,
-    600,
+    580,
   );
 
   const baseOrigin = (
@@ -139,8 +121,6 @@ export async function GET(
 
   try {
     const element = renderIVotedCardElement({
-      template,
-      styleKey,
       locale,
       eventTitle,
       voterName,

@@ -623,8 +623,8 @@
     "backToProfile": "Retour à {name}",
     "paidBadge": "Payé",
     "recordedFor": "Enregistré pour {name} (N° {number})",
-    "iVotedBadge": "J'ai voté",
-    "iVotedJustVotedFor": "Vient de voter pour",
+    "iVotedBadge": "J'ai voté !",
+    "iVotedJustVotedFor": "A soutenu",
     "iVotedDefaultName": "Électeur Officiel",
     "iVotedAddName": "Ajouter votre nom",
     "iVotedEditName": "Modifier",
@@ -638,11 +638,9 @@
     "iVotedSavedPng": "Enregistré",
     "iVotedReceiptDetails": "Détails du reçu",
     "iVotedVotesConfirmed": "+{count} {count, plural, one {vote confirmé} other {votes confirmés}}",
-    "iVotedStyleLabel": "Style de carte",
-    "iVotedStyleBlossom": "Fleur",
-    "iVotedStyleSunlit": "Soleil",
-    "iVotedStyleEmerald": "Émeraude",
-    "iVotedStyleVelvet": "Velours"
+    "iVotedVerifiedStamp": "Vote vérifié",
+    "iVotedVerifiedCountStamp": "+{count} {count, plural, one {vote vérifié} other {votes vérifiés}}",
+    "iVotedEncourageStub": "Chaque vote compte"
   },
   "auth": {
     "backToVotezNow": "Retour sur VotezNow",
