@@ -535,7 +535,11 @@
     "fallbackDesc": "La notification directe sur téléphone n'est pas disponible pour cet essai. Finalisez vos {amount} FCFA sur la page sécurisée Fapshi — vous reviendrez automatiquement ici pour votre reçu.",
     "continueToCheckout": "Aller au paiement Fapshi",
     "paymentFailedTitle": "Paiement non finalisé",
-    "paymentFailedBody": "Le paiement Mobile Money a été annulé, expiré ou refusé. Aucun vote n'a été facturé."
+    "paymentFailedBody": "Le paiement Mobile Money a été annulé, expiré ou refusé. Aucun vote n'a été facturé.",
+    "addNameOptional": "Ajouter votre nom (optionnel)",
+    "backToProfile": "Retour à {name}",
+    "paidBadge": "Payé",
+    "recordedFor": "Enregistré pour {name} (#{number})"
   },
   "auth": {
     "backToVotezNow": "Retour sur VotezNow",

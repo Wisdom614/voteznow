@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
+  Copy,
   ExternalLink,
   Loader2,
   MessageCircle,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
-import { CandidateShareKit, copyTextReliable } from '@/components/public/candidate-share-kit';
+import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import voteStyles from '@/components/public/vote-checkout.module.css';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import {
@@ -29,10 +30,10 @@ import {
 import {
   MAX_VOTES_PER_ORDER,
   MIN_VOTES_PER_ORDER,
-  QUICK_VOTE_PRESETS,
 } from '@/lib/constants/voting-packages';
 
 const FAQ_KEYS = ['1', '2', '3', '4', '5', '6'] as const;
+const CLEAN_VOTE_PRESETS = [5, 10, 25, 50] as const;
 
 export function FAQ() {
   const tFaq = useTranslations('publicPages.faq');
@@ -98,6 +99,20 @@ function formatLocalDisplay(digits: string): string {
   return parts.join(' ');
 }
 
+function truncateRef(id: string): string {
+  if (id.length <= 14) return `#${id}`;
+  return `#${id.slice(0, 6)}…${id.slice(-4)}`;
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
 export function VoteCheckout({
   eventId,
   eventSlug,
@@ -106,6 +121,9 @@ export function VoteCheckout({
   contestantSlug,
   contestantName,
   contestantNumber,
+  contestantPhotoUrl = null,
+  contestantColor = '#1f2937',
+  contestantTerm = '',
   pricePerVoteFcfa,
   sandboxMode = false,
 }: {
@@ -116,6 +134,9 @@ export function VoteCheckout({
   contestantSlug?: string;
   contestantName: string;
   contestantNumber: string;
+  contestantPhotoUrl?: string | null;
+  contestantColor?: string;
+  contestantTerm?: string;
   pricePerVoteFcfa: number;
   sandboxMode?: boolean;
 }) {
@@ -123,9 +144,12 @@ export function VoteCheckout({
   const t = useTranslations('checkout');
   const tCommon = useTranslations('common');
   const router = useRouter();
+
   const [voteInput, setVoteInput] = useState('10');
   const [localPhone, setLocalPhone] = useState('');
   const [voterName, setVoterName] = useState('');
+  const [showNameField, setShowNameField] = useState(false);
+  const [copiedRef, setCopiedRef] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => makeKey());
   const [state, setState] = useState<'form' | 'review' | 'done' | 'failed'>('form');
   const [busy, setBusy] = useState(false);
@@ -327,6 +351,7 @@ export function VoteCheckout({
   const handleReset = () => {
     setIdempotencyKey(makeKey());
     setInitialized(null);
+    setCopiedRef(false);
     setError(null);
     setState('form');
   };
@@ -336,31 +361,29 @@ export function VoteCheckout({
       ? `/events/${eventSlug}/contestants/${contestantSlug}`
       : `/vote/${contestantId}`;
 
-  const stepIndex = state === 'form' ? 0 : state === 'review' ? 1 : state === 'done' ? 2 : 1;
-  const stepLabels = [t('stepVotes'), t('stepConfirm'), t('stepDone')];
-
-  const renderSteps = () => (
-    <div className={voteStyles.steps} aria-label="Checkout progress">
-      {stepLabels.map((label, idx) => {
-        const active = idx === stepIndex;
-        const done = idx < stepIndex;
-        return (
-          <div
-            key={label}
-            className={`${voteStyles.step}${active ? ` ${voteStyles.stepActive}` : ''}${
-              done ? ` ${voteStyles.stepDone}` : ''
-            }`}
-          >
-            <span className={voteStyles.stepNum}>
-              {done ? <Check size={12} /> : idx + 1}
-            </span>
-            <span className={voteStyles.stepLabel}>{label}</span>
-          </div>
-        );
-      })}
+  const recipientRow = (
+    <div className={voteStyles.recipient}>
+      <div className={voteStyles.recipientAvatar} style={{ background: contestantColor }}>
+        {contestantPhotoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={contestantPhotoUrl} alt={contestantName} />
+        ) : (
+          initialsOf(contestantName)
+        )}
+      </div>
+      <div className={voteStyles.recipientInfo}>
+        <b>{contestantName}</b>
+        <small>
+          {contestantTerm ? `${contestantTerm} ` : ''}#{contestantNumber} · {eventTitle}
+        </small>
+      </div>
+      <span className={voteStyles.unitBadge}>
+        {formatNumber(pricePerVoteFcfa, locale)} FCFA
+      </span>
     </div>
   );
 
+  // ---------- Zone: Minimal Apple Pay / Stripe Digital Vote Receipt ----------
   if (state === 'done' && initialized) {
     const shareUrl =
       typeof window !== 'undefined'
@@ -377,99 +400,91 @@ export function VoteCheckout({
     )}`;
 
     return (
-      <div className={voteStyles.receiptCard}>
-        {renderSteps()}
-
-        <div className={voteStyles.receiptHead}>
+      <div className={voteStyles.receipt}>
+        <div className={voteStyles.receiptHero}>
           <span className={voteStyles.receiptCheck}>
-            <Check size={26} />
+            <Check size={28} />
           </span>
-          <span className={voteStyles.receiptBadge}>{t('receiptBadge')}</span>
-          <h2>{t('receiptHeadline', { name: contestantName })}</h2>
-          <p>
-            {t('doneBody', {
-              number: contestantNumber,
-              event: eventTitle,
-              amount: formatNumber(initialized.amountFcfa, locale),
-              carrier: carrierLabel(initialized.paymentMethod),
-              phone: formatLocalDisplay(localPhone),
-            })}
+          <h1 className={voteStyles.receiptHeroAmount}>
+            +{tCommon('votesCount', { count: initialized.votes })}
+          </h1>
+          <span className={voteStyles.paidPill}>
+            <i aria-hidden="true" />
+            {formatFcfa(initialized.amountFcfa, locale)} · {t('paidBadge')}
+          </span>
+          <p className={voteStyles.receiptSubtitle}>
+            {t('recordedFor', { name: contestantName, number: contestantNumber })}
           </p>
         </div>
 
-        <div className={voteStyles.receiptTear} aria-hidden="true" />
-
-        <div className={voteStyles.receiptRows}>
-          <div className={voteStyles.receiptRow}>
-            <span>{t('receiptVotesLabel')}</span>
-            <b>+{formatNumber(initialized.votes, locale)}</b>
-          </div>
-          <div className={voteStyles.receiptRow}>
-            <span>{t('receiptAmountLabel')}</span>
-            <b>{formatFcfa(initialized.amountFcfa, locale)}</b>
-          </div>
-          <div className={voteStyles.receiptRow}>
+        <div className={voteStyles.summaryBox}>
+          <div className={voteStyles.summaryRow}>
             <span>{t('receiptCarrierLabel')}</span>
             <b>
               {carrierLabel(initialized.paymentMethod)}
-              {localPhone ? ` · +237 ${formatLocalDisplay(localPhone)}` : ''}
+              {localPhone ? ` · ${formatLocalDisplay(localPhone)}` : ''}
             </b>
           </div>
-          <div className={voteStyles.receiptRow}>
+          <div className={voteStyles.summaryRow}>
             <span>{t('receiptEventLabel')}</span>
             <b>{eventTitle}</b>
           </div>
+          <div className={voteStyles.summaryRow}>
+            <span>Ref</span>
+            <button
+              type="button"
+              className={voteStyles.refCopyBtn}
+              aria-label={tCommon('copy')}
+              onClick={async () => {
+                const ok = await copyTextReliable(initialized.transactionId);
+                if (ok) {
+                  setCopiedRef(true);
+                  window.setTimeout(() => setCopiedRef(false), 2000);
+                }
+              }}
+            >
+              <span>{truncateRef(initialized.transactionId)}</span>
+              {copiedRef ? <Check size={14} /> : <Copy size={14} />}
+            </button>
+          </div>
         </div>
 
-        <p className={voteStyles.refCode} style={{ textAlign: 'center', margin: 0 }}>
-          {t('referenceLabel', { id: initialized.transactionId })}
-        </p>
+        <div className={voteStyles.receiptFooter}>
+          <a
+            className={voteStyles.whatsappBtn}
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle size={18} />
+            <span>{t('shareReceiptWhatsapp')}</span>
+          </a>
 
-        <a
-          className={voteStyles.whatsappBtn}
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <MessageCircle size={17} /> {t('shareReceiptWhatsapp')}
-        </a>
-
-        <div className={voteStyles.receiptActions}>
-          <Link className="btn btn-secondary" href="/leaderboard">
-            {t('viewLeaderboard')}
-          </Link>
-          <button className="btn btn-primary" onClick={handleReset} type="button">
-            {t('voteAgain')}
-          </button>
+          <div className={voteStyles.receiptLinks}>
+            <Link href="/leaderboard">{t('viewLeaderboard')}</Link>
+            <span aria-hidden="true">·</span>
+            <button type="button" onClick={handleReset}>
+              {t('voteAgain')}
+            </button>
+          </div>
         </div>
-
-        <CandidateShareKit
-          compact
-          contestantName={contestantName}
-          contestantNumber={contestantNumber}
-          eventTitle={eventTitle}
-          votePath={`/vote/${contestantId}`}
-          profilePath={profilePath}
-        />
       </div>
     );
   }
 
+  // ---------- Failed / Cancelled State ----------
   if (state === 'failed') {
     return (
       <div className={voteStyles.card}>
-        {renderSteps()}
-        <div className={voteStyles.reviewPanel}>
+        {recipientRow}
+        <div className={voteStyles.statePanel}>
           <span className={voteStyles.errorIcon}>
             <AlertCircle size={24} />
           </span>
           <h2>{t('paymentFailedTitle')}</h2>
-          <p>{error || t('paymentFailedBody')}</p>
-          {initialized && (
-            <p className={voteStyles.refCode}>{t('refShort', { id: initialized.transactionId })}</p>
-          )}
-          <div className={voteStyles.reviewActions}>
-            <button className="btn btn-primary" onClick={handleReset} type="button">
+          <p className={voteStyles.stateDesc}>{error || t('paymentFailedBody')}</p>
+          <div className={voteStyles.stateActions}>
+            <button className={`btn btn-primary ${voteStyles.payBtn}`} onClick={handleReset} type="button">
               {tCommon('tryAgain')}
             </button>
           </div>
@@ -478,16 +493,17 @@ export function VoteCheckout({
     );
   }
 
+  // ---------- Review / Direct Pay Polling / Hosted Fallback State ----------
   if (state === 'review' && initialized) {
     const isHostedFallback =
       initialized.paymentFlow === 'hosted_checkout' && Boolean(initialized.checkoutUrl);
 
     return (
       <div className={voteStyles.card}>
-        {renderSteps()}
-        <div className={voteStyles.reviewPanel}>
-          <span className={voteStyles.reviewIcon}>
-            <ShieldCheck size={22} />
+        {recipientRow}
+        <div className={voteStyles.statePanel}>
+          <span className={voteStyles.stateIcon}>
+            <ShieldCheck size={24} />
           </span>
           <h2>
             {isHostedFallback
@@ -513,7 +529,7 @@ export function VoteCheckout({
             </span>
           )}
 
-          <p>
+          <p className={voteStyles.stateDesc}>
             {isHostedFallback
               ? t('fallbackDesc', {
                   amount: formatNumber(initialized.amountFcfa, locale),
@@ -530,16 +546,17 @@ export function VoteCheckout({
                     phone: formatLocalDisplay(localPhone),
                   })}
           </p>
-          <p className={voteStyles.refCode}>{t('refShort', { id: initialized.transactionId })}</p>
+
           {error && (
             <div className={voteStyles.errorBox} role="alert">
               {error}
             </div>
           )}
-          <div className={voteStyles.reviewActions}>
+
+          <div className={voteStyles.stateActions}>
             {isHostedFallback && initialized.checkoutUrl && (
               <a
-                className="btn btn-primary"
+                className={`btn btn-primary ${voteStyles.payBtn}`}
                 href={initialized.checkoutUrl}
                 rel="noopener noreferrer"
               >
@@ -548,7 +565,7 @@ export function VoteCheckout({
             )}
             {initialized.mode === 'fapshi' && (
               <button
-                className={isHostedFallback ? 'btn btn-secondary' : 'btn btn-primary'}
+                className={`btn ${isHostedFallback ? 'btn-secondary' : 'btn-primary'} ${voteStyles.payBtn}`}
                 onClick={() => void checkTransactionStatus(initialized.transactionId, true)}
                 disabled={checkingStatus}
                 type="button"
@@ -558,7 +575,7 @@ export function VoteCheckout({
             )}
             {initialized.mode === 'sandbox' && (
               <button
-                className="btn btn-primary"
+                className={`btn btn-primary ${voteStyles.payBtn}`}
                 onClick={handleConfirmSandbox}
                 disabled={busy}
                 type="button"
@@ -569,7 +586,7 @@ export function VoteCheckout({
               </button>
             )}
             <button
-              className="btn btn-secondary"
+              className={voteStyles.quietBtn}
               onClick={() => {
                 setError(null);
                 setState('form');
@@ -585,73 +602,82 @@ export function VoteCheckout({
     );
   }
 
+  // ---------- Clean Minimal Single-Column Checkout Form ----------
   return (
     <div className={voteStyles.card}>
-      {renderSteps()}
+      {recipientRow}
 
-      <div className={voteStyles.fieldHead}>
-        <label htmlFor="vote-count-input">{t('howManyVotes')}</label>
-        <span>{tCommon('eachFcfa', { price: formatNumber(pricePerVoteFcfa, locale) })}</span>
-      </div>
-
-      <div className={voteStyles.stepper}>
-        <button
-          type="button"
-          aria-label={t('decreaseVotes')}
-          onClick={() => updateVoteCount((validVotes || 1) - 1)}
-          disabled={validVotes <= MIN_VOTES_PER_ORDER}
-        >
-          <Minus size={18} />
-        </button>
-        <input
-          id="vote-count-input"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={voteInput}
-          onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, '').slice(0, 5);
-            setVoteInput(digits);
-            setError(null);
-          }}
-          aria-label={t('numberOfVotesAria')}
-          placeholder="10"
-        />
-        <button
-          type="button"
-          aria-label={t('increaseVotes')}
-          onClick={() => updateVoteCount((validVotes || 0) + 1)}
-          disabled={validVotes >= MAX_VOTES_PER_ORDER}
-        >
-          <Plus size={18} />
-        </button>
-      </div>
-
-      <div className={voteStyles.chips} role="group" aria-label={t('quickAmountsAria')}>
-        {QUICK_VOTE_PRESETS.map((preset) => (
+      <div className={voteStyles.fieldBlock}>
+        <label className={voteStyles.fieldLabel} htmlFor="vote-count-input">
+          {t('howManyVotes')}
+        </label>
+        <div className={voteStyles.stepper}>
           <button
-            key={preset}
             type="button"
-            className={validVotes === preset ? voteStyles.chipActive : ''}
-            onClick={() => updateVoteCount(preset)}
+            aria-label={t('decreaseVotes')}
+            onClick={() => updateVoteCount((validVotes || 1) - 1)}
+            disabled={validVotes <= MIN_VOTES_PER_ORDER}
           >
-            {preset}
+            <Minus size={18} />
           </button>
-        ))}
+          <input
+            id="vote-count-input"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={voteInput}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '').slice(0, 5);
+              setVoteInput(digits);
+              setError(null);
+            }}
+            aria-label={t('numberOfVotesAria')}
+            placeholder="10"
+          />
+          <button
+            type="button"
+            aria-label={t('increaseVotes')}
+            onClick={() => updateVoteCount((validVotes || 0) + 1)}
+            disabled={validVotes >= MAX_VOTES_PER_ORDER}
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+
+        <div className={voteStyles.presets} role="group" aria-label={t('quickAmountsAria')}>
+          {CLEAN_VOTE_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              className={validVotes === preset ? voteStyles.presetActive : ''}
+              onClick={() => updateVoteCount(preset)}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className={voteStyles.totalBar} aria-live="polite">
-        <span>
-          {tCommon('votesCount', { count: validVotes })} × {formatFcfa(pricePerVoteFcfa, locale)}
-        </span>
-        <strong>{formatFcfa(totalFcfa, locale)}</strong>
-      </div>
+      <div className={voteStyles.fieldBlock}>
+        <div className={voteStyles.phoneHeader}>
+          <label className={voteStyles.fieldLabel} htmlFor="voter-phone-input">
+            {t('phoneLabel')}
+          </label>
+          {previewCarrier === 'mtn' && (
+            <span className={`${voteStyles.carrierPill} ${voteStyles.carrierMtn}`}>
+              <i /> {carrierLabel('mtn')}
+            </span>
+          )}
+          {previewCarrier === 'orange' && (
+            <span className={`${voteStyles.carrierPill} ${voteStyles.carrierOrange}`}>
+              <i /> {carrierLabel('orange')}
+            </span>
+          )}
+        </div>
 
-      <label className={voteStyles.fieldLabel} htmlFor="voter-phone-input">
-        {t('phoneLabel')}
         <div className={voteStyles.phoneGroup}>
           <span className={voteStyles.phonePrefix} aria-hidden="true">
-            237
+            +237
           </span>
           <input
             id="voter-phone-input"
@@ -664,39 +690,38 @@ export function VoteCheckout({
             aria-label={t('phoneAria')}
           />
         </div>
-      </label>
 
-      <div className={voteStyles.carrierStatus} aria-live="polite">
-        {previewCarrier === 'mtn' && (
-          <span className={`${voteStyles.carrierPill} ${voteStyles.carrierMtn}`}>
-            <i /> {t('carrierDetected', { carrier: carrierLabel('mtn') })}
-          </span>
-        )}
-        {previewCarrier === 'orange' && (
-          <span className={`${voteStyles.carrierPill} ${voteStyles.carrierOrange}`}>
-            <i /> {t('carrierDetected', { carrier: carrierLabel('orange') })}
-          </span>
-        )}
         {!previewCarrier && localPhone.length >= 3 && (
-          <span className={`${voteStyles.carrierHint} ${voteStyles.carrierHintWarn}`}>
+          <p className={`${voteStyles.inlineHint} ${voteStyles.inlineHintWarn}`}>
             {t('prefixUnrecognised')}
-          </span>
-        )}
-        {!previewCarrier && localPhone.length < 3 && (
-          <span className={voteStyles.carrierHint}>{t('autoDetectHint')}</span>
+          </p>
         )}
       </div>
 
-      <label className={voteStyles.fieldLabel}>
-        {t('voterNameLabel')}
-        <input
-          className={voteStyles.textInput}
-          type="text"
-          placeholder={t('voterNamePlaceholder')}
-          value={voterName}
-          onChange={(e) => setVoterName(e.target.value)}
-        />
-      </label>
+      {showNameField ? (
+        <div className={voteStyles.fieldBlock}>
+          <label className={voteStyles.fieldLabel} htmlFor="voter-name-input">
+            {t('voterNameLabel')}
+          </label>
+          <input
+            id="voter-name-input"
+            className={voteStyles.textInput}
+            type="text"
+            placeholder={t('voterNamePlaceholder')}
+            value={voterName}
+            onChange={(e) => setVoterName(e.target.value)}
+          />
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={voteStyles.nameToggle}
+          onClick={() => setShowNameField(true)}
+        >
+          <Plus size={14} />
+          <span>{t('addNameOptional')}</span>
+        </button>
+      )}
 
       {belowMinOrder && (
         <div className={voteStyles.errorBox} role="note">
@@ -711,7 +736,7 @@ export function VoteCheckout({
       )}
 
       <button
-        className={`btn btn-primary ${voteStyles.payBtnDesktop}`}
+        className={`btn btn-primary ${voteStyles.payBtn}`}
         onClick={handleInitialize}
         disabled={busy || validVotes < 1 || belowMinOrder}
         type="button"
@@ -719,24 +744,10 @@ export function VoteCheckout({
         {busy ? t('preparingVote') : t('payAmount', { amount: formatNumber(totalFcfa, locale) })}
       </button>
 
-      <p className={voteStyles.trustNote}>
-        <ShieldCheck size={14} /> {sandboxMode ? t('sandboxTrust') : t('secureTrust')}
+      <p className={voteStyles.trustFoot}>
+        <ShieldCheck size={13} />
+        <span>{sandboxMode ? t('sandboxTrust') : t('secureTrust')}</span>
       </p>
-
-      <div className={voteStyles.stickyPayBar}>
-        <div className={voteStyles.stickyTotal}>
-          <small>{tCommon('votesCount', { count: validVotes })}</small>
-          <strong>{formatFcfa(totalFcfa, locale)}</strong>
-        </div>
-        <button
-          className="btn btn-primary"
-          onClick={handleInitialize}
-          disabled={busy || validVotes < 1 || belowMinOrder}
-          type="button"
-        >
-          {busy ? t('preparingVote') : t('payAmount', { amount: formatNumber(totalFcfa, locale) })}
-        </button>
-      </div>
     </div>
   );
 }

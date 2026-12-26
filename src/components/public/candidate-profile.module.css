@@ -215,6 +215,27 @@
   margin-top: 18px;
 }
 
+.quickShareWrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.quickShareMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--tpl-card-bg);
+  border: 1px solid var(--tpl-border);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
+}
+
 .ctaPrimary {
   flex: 1 1 200px;
   min-height: 50px;

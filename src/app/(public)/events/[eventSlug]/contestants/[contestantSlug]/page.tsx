@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { Breadcrumbs } from '@/components/public/page-parts';
 import { ContestantCard } from '@/components/public/contestants';
-import { CandidateShareKit, QuickShareTrigger } from '@/components/public/candidate-share-kit';
+import { QuickShareTrigger } from '@/components/public/candidate-share-kit';
 import styles from '@/components/public/candidate-profile.module.css';
 import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
 import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
@@ -259,14 +259,6 @@ export default async function ContestantPage({
                   <p>{contestant.bio}</p>
                 </div>
               )}
-
-              <CandidateShareKit
-                contestantName={contestant.name}
-                contestantNumber={contestant.number}
-                eventTitle={event.title}
-                votePath={votePath}
-                profilePath={profilePath}
-              />
             </div>
           </div>
 
@@ -296,14 +288,6 @@ export default async function ContestantPage({
           <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={votePath}>
             {tCand('voteFor', { name: firstName })} <ArrowRight size={16} />
           </Link>
-          <QuickShareTrigger
-            contestantName={contestant.name}
-            contestantNumber={contestant.number}
-            eventTitle={event.title}
-            votePath={votePath}
-            profilePath={profilePath}
-            variant="icon"
-          />
         </div>
       </EventTakeoverLayout>
     </EventLocaleProvider>

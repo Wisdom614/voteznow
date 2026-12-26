@@ -63,21 +63,28 @@ export function QuickShareTrigger({
   const tCand = useTranslations('candidate');
   const tCommon = useTranslations('common');
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [origin, setOrigin] = useState('');
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const targetPath = profilePath || votePath;
+  const targetUrl = origin ? `${origin}${targetPath}` : targetPath;
+  const shareText = tCand('rallyText', {
+    name: contestantName,
+    number: contestantNumber,
+    event: eventTitle,
+  });
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
 
   const handleQuickShare = async () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const targetUrl = `${origin}${votePath || profilePath}`;
-    const text = tCand('rallyText', {
-      name: contestantName,
-      number: contestantNumber,
-      event: eventTitle,
-    });
-
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
           title: `${tCand('voteFor', { name: contestantName })} — ${eventTitle}`,
-          text,
+          text: shareText,
           url: targetUrl,
         });
         return;
@@ -88,14 +95,17 @@ export function QuickShareTrigger({
       }
     }
 
+    setMenuOpen((prev) => !prev);
+  };
+
+  const handleCopy = async () => {
     const ok = await copyTextReliable(targetUrl);
     if (ok) {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
-    }
-    const shareEl = document.getElementById('share-candidate');
-    if (shareEl) {
-      shareEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.setTimeout(() => {
+        setCopied(false);
+        setMenuOpen(false);
+      }, 1800);
     }
   };
 
@@ -114,10 +124,40 @@ export function QuickShareTrigger({
   }
 
   return (
-    <button type="button" className="btn btn-secondary" onClick={handleQuickShare}>
-      {copied ? <Check size={17} /> : <Share2 size={17} />}
-      {copied ? tCommon('linkCopied') : label ?? tCand('shareToGetVotes')}
-    </button>
+    <div className={styles.quickShareWrap}>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        aria-expanded={menuOpen}
+        onClick={handleQuickShare}
+      >
+        {copied ? <Check size={17} /> : <Share2 size={17} />}
+        <span>{copied ? tCommon('linkCopied') : label ?? tCand('shareToGetVotes')}</span>
+      </button>
+      {menuOpen && (
+        <div className={styles.quickShareMenu} role="menu">
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${styles.channelBtn} ${styles.channelWhatsapp}`}
+            role="menuitem"
+            onClick={() => setMenuOpen(false)}
+          >
+            <MessageCircle size={15} /> WhatsApp
+          </a>
+          <button
+            type="button"
+            className={styles.channelBtn}
+            role="menuitem"
+            onClick={handleCopy}
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? tCommon('copied') : tCand('copyLink')}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

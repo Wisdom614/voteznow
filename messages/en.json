@@ -535,7 +535,11 @@
     "fallbackDesc": "Direct phone prompt wasn't available for this attempt. Complete your {amount} FCFA Mobile Money vote securely on Fapshi — you'll return here automatically for your receipt.",
     "continueToCheckout": "Continue to Fapshi Checkout",
     "paymentFailedTitle": "Payment not completed",
-    "paymentFailedBody": "The Mobile Money payment was cancelled, expired, or declined. No votes were charged."
+    "paymentFailedBody": "The Mobile Money payment was cancelled, expired, or declined. No votes were charged.",
+    "addNameOptional": "Add your name (optional)",
+    "backToProfile": "Back to {name}",
+    "paidBadge": "Paid",
+    "recordedFor": "Recorded for {name} (#{number})"
   },
   "auth": {
     "backToVotezNow": "Back to VotezNow",
