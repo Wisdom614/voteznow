@@ -10,6 +10,7 @@ import {
   normalizeCameroonLocalPhone,
 } from '@/lib/constants/cameroon-carriers';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { EVENT_TEMPLATE_LIST } from '@/features/event-templates/registry';
 import { TemplateScope } from '@/features/event-templates/template-shell';
 import { ThemeHeroArt } from '@/features/event-templates/theme-art';
@@ -169,15 +170,15 @@ export function HeroThemeShowcase() {
                   className={`contestant-photo ${styles.miniNomineePhoto}`}
                   style={{ background: sample.gradient }}
                 >
-                  <span>#{sample.number}</span>
+                  <span>{formatContestantNumber(sample.number, locale)}</span>
                   <div style={{ fontSize: 30, letterSpacing: -2 }}>{sample.initials}</div>
                   <small>
-                    <Trophy size={10} /> #1
+                    <Trophy size={10} /> {formatOrdinalRank(1, locale)}
                   </small>
                 </div>
                 <div className="contestant-info" style={{ padding: 11 }}>
                   <p style={{ marginBottom: 2 }}>
-                    {term.toUpperCase()} {sample.number}
+                    {term.toUpperCase()} {formatContestantNumber(sample.number, locale).toUpperCase()}
                   </p>
                   <h3 style={{ fontSize: 15 }}>{sample.nominee}</h3>
                   <span style={{ margin: '3px 0 8px', fontSize: 11 }}>
@@ -358,7 +359,7 @@ export function BentoVisibilityToggle() {
       <div className={styles.visRows}>
         {SAMPLE_STANDINGS.map((row) => (
           <div key={row.number} className={styles.visRow}>
-            <span className={styles.visRank}>{live ? `#${row.rank}` : '—'}</span>
+            <span className={styles.visRank}>{live ? formatOrdinalRank(row.rank, locale) : '—'}</span>
             <div className={styles.visMeta}>
               <div className={styles.visNameLine}>
                 <b>{row.name}</b>

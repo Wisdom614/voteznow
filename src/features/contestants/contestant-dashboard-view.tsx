@@ -7,6 +7,7 @@ import type { ContestantDocument, EventDocument } from '@/types/domain';
 import { CandidateShareKit } from '@/components/public/candidate-share-kit';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatDateTime, formatNumber } from '@/lib/i18n/locale';
+import { formatOrdinalRank } from '@/lib/utils/ranking';
 import type { VoteRecordDoc } from '@/lib/services/voting';
 import styles from '@/app/(contestant)/contestant/contestant-page.module.css';
 
@@ -119,7 +120,9 @@ export function ContestantDashboardView({
             </div>
             <div className={styles.heroCopy}>
               <span className={styles.bannerBadge}>{t('liveStanding')}</span>
-              <h2>{rank ? t('rankOverall', { rank }) : t('unranked')}</h2>
+              <h2>
+                {rank ? t('rankOverall', { rank: formatOrdinalRank(rank, locale) }) : t('unranked')}
+              </h2>
               <p>{standingSummary}</p>
             </div>
           </div>

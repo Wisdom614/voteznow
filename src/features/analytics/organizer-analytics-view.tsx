@@ -7,7 +7,11 @@ import { useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
-import { buildCompetitionRankMap } from '@/lib/utils/ranking';
+import {
+  buildCompetitionRankMap,
+  formatContestantNumber,
+  formatOrdinalRank,
+} from '@/lib/utils/ranking';
 import type { EventAnalyticsBundle } from '@/lib/services/voting';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
 
@@ -215,7 +219,7 @@ export function OrganizerAnalyticsView({
                 )}
                 <div>
                   <b>
-                    {contestant.name} · #{contestant.number}
+                    {contestant.name} · {formatContestantNumber(contestant.number, locale)}
                   </b>
                   <small>{contestant.category}</small>
                 </div>
@@ -233,7 +237,9 @@ export function OrganizerAnalyticsView({
                   {formatNumber(contestant.votes ?? 0, locale)} {tCommon('votes')}
                 </small>
               </div>
-              <span className={styles.badge}>#{rankById[contestant.id] ?? idx + 1}</span>
+              <span className={styles.badge}>
+                {formatOrdinalRank(rankById[contestant.id] ?? idx + 1, locale)}
+              </span>
             </div>
           ))
         )}

@@ -7,6 +7,11 @@ import { useMemo, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import {
+  formatContestantNumber,
+  formatOrdinalRank,
+  normalizeContestantSearchQuery,
+} from '@/lib/utils/ranking';
 import type { PublicContestant } from '@/lib/services/public-data';
 
 function initialsOf(name: string): string {
@@ -70,7 +75,7 @@ export function ContestantCard({
   return (
     <article className="contestant-card">
       <div className="contestant-photo" style={{ background: contestant.color }}>
-        <span className="contestant-num">#{contestant.number}</span>
+        <span className="contestant-num">{formatContestantNumber(contestant.number, locale)}</span>
 
         <button
           type="button"
@@ -105,7 +110,7 @@ export function ContestantCard({
 
         {resultsVisible && contestant.rank !== null && contestant.rank <= 3 && (
           <small>
-            <Trophy size={12} /> #{contestant.rank}
+            <Trophy size={12} /> {formatOrdinalRank(contestant.rank, locale)}
           </small>
         )}
       </div>
@@ -151,7 +156,7 @@ export function ContestantDirectory({
     [contestants],
   );
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase().replace(/^#/, '');
+    const q = normalizeContestantSearchQuery(search);
     return contestants.filter((item) => {
       if (category !== allKey && item.category !== category) return false;
       if (!q) return true;

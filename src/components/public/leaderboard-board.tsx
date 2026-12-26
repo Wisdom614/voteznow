@@ -7,6 +7,11 @@ import { useMemo, useState } from 'react';
 import { ThemeHeroArt } from '@/features/event-templates/theme-art';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import {
+  formatContestantNumber,
+  formatOrdinalRank,
+  normalizeContestantSearchQuery,
+} from '@/lib/utils/ranking';
 import type { PublicContestant, PublicEvent } from '@/lib/services/public-data';
 import styles from './leaderboard-board.module.css';
 
@@ -51,7 +56,7 @@ export function LeaderboardBoard({
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase().replace(/^#/, '');
+    const q = normalizeContestantSearchQuery(query);
     return contestants.filter((c) => {
       const catMatch = category === allKey || c.category === category;
       if (!catMatch) return false;
@@ -194,14 +199,15 @@ export function LeaderboardBoard({
 
                     <div className={styles.podiumMeta}>
                       <span className={`${styles.rankPill} ${rankClass(rank)}`}>
-                        <Trophy size={11} /> #{rank}
+                        <Trophy size={11} /> {formatOrdinalRank(rank, locale)}
                         {rank === 1 && votes > 0 ? ` · ${tPub('leadingNow')}` : ''}
                       </span>
                       <Link href={profileHref} className={styles.podiumName}>
                         {item.name}
                       </Link>
                       <p className={styles.podiumSub}>
-                        #{item.number} · {item.category}
+                        {formatContestantNumber(item.number, locale)}
+                        {item.category ? ` · ${item.category}` : ''}
                       </p>
                     </div>
                   </div>
@@ -314,13 +320,13 @@ export function LeaderboardBoard({
                     {event.resultsVisible && rank !== null ? (
                       isTopThree ? (
                         <span className={`${styles.rowRankTop} ${rankClass(rank)}`}>
-                          #{rank}
+                          {formatOrdinalRank(rank, locale)}
                         </span>
                       ) : (
-                        rank
+                        formatOrdinalRank(rank, locale)
                       )
                     ) : (
-                      `#${item.number}`
+                      formatContestantNumber(item.number, locale)
                     )}
                   </span>
 
@@ -349,7 +355,7 @@ export function LeaderboardBoard({
                       {item.name}
                     </Link>
                     <span className={styles.rowSub}>
-                      {term} #{item.number}
+                      {term} {formatContestantNumber(item.number, locale)}
                       {item.category ? ` · ${item.category}` : ''}
                     </span>
 

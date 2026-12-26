@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCompetitionRankMap,
   computeCompetitionRanks,
+  formatContestantNumber,
+  formatOrdinalRank,
+  normalizeContestantSearchQuery,
   sortContestantsByVotes,
 } from '@/lib/utils/ranking';
 
@@ -58,5 +61,49 @@ describe('competition ranking (tie-aware)', () => {
       c: 2,
       d: 4,
     });
+  });
+});
+
+describe('contestant number and rank formatting', () => {
+  it('formats permanent contestant numbers with No. (EN) and N° (FR)', () => {
+    expect(formatContestantNumber('05', 'en')).toBe('No. 05');
+    expect(formatContestantNumber('05', 'fr')).toBe('N° 05');
+    expect(formatContestantNumber('#05', 'en')).toBe('No. 05');
+    expect(formatContestantNumber('No. 05', 'fr')).toBe('N° 05');
+    expect(formatContestantNumber('N° 05', 'en')).toBe('No. 05');
+    expect(formatContestantNumber('A12', 'en')).toBe('No. A12');
+    expect(formatContestantNumber('A12', 'fr')).toBe('N° A12');
+    expect(formatContestantNumber('   ', 'en')).toBe('');
+    expect(formatContestantNumber(null, 'fr')).toBe('');
+  });
+
+  it('formats leaderboard ranks as localized ordinals', () => {
+    expect(formatOrdinalRank(1, 'en')).toBe('1st');
+    expect(formatOrdinalRank(2, 'en')).toBe('2nd');
+    expect(formatOrdinalRank(3, 'en')).toBe('3rd');
+    expect(formatOrdinalRank(4, 'en')).toBe('4th');
+    expect(formatOrdinalRank(11, 'en')).toBe('11th');
+    expect(formatOrdinalRank(12, 'en')).toBe('12th');
+    expect(formatOrdinalRank(13, 'en')).toBe('13th');
+    expect(formatOrdinalRank(21, 'en')).toBe('21st');
+    expect(formatOrdinalRank(22, 'en')).toBe('22nd');
+    expect(formatOrdinalRank(23, 'en')).toBe('23rd');
+    expect(formatOrdinalRank(101, 'en')).toBe('101st');
+
+    expect(formatOrdinalRank(1, 'fr')).toBe('1er');
+    expect(formatOrdinalRank(2, 'fr')).toBe('2e');
+    expect(formatOrdinalRank(3, 'fr')).toBe('3e');
+    expect(formatOrdinalRank(4, 'fr')).toBe('4e');
+    expect(formatOrdinalRank(11, 'fr')).toBe('11e');
+    expect(formatOrdinalRank(21, 'fr')).toBe('21e');
+    expect(formatOrdinalRank(0, 'en')).toBe('');
+  });
+
+  it('normalizes search queries across #, No., and N° prefixes', () => {
+    expect(normalizeContestantSearchQuery('#05')).toBe('05');
+    expect(normalizeContestantSearchQuery('No. 05')).toBe('05');
+    expect(normalizeContestantSearchQuery('N° 05')).toBe('05');
+    expect(normalizeContestantSearchQuery('  05  ')).toBe('05');
+    expect(normalizeContestantSearchQuery('Amara')).toBe('amara');
   });
 });

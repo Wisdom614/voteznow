@@ -594,7 +594,7 @@
 /* Standing Snapshot */
 .standingRow {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: 38px 1fr auto;
   gap: 10px;
   align-items: center;
   padding: 10px 0;
@@ -611,6 +611,7 @@
   font-weight: 800;
   color: #0e8a73;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .standingInfo b {

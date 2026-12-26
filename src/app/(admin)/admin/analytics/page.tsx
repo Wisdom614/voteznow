@@ -1,6 +1,11 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { formatNumber } from '@/lib/i18n/locale';
-import { computeCompetitionRanks, sortContestantsByVotes } from '@/lib/utils/ranking';
+import {
+  computeCompetitionRanks,
+  formatContestantNumber,
+  formatOrdinalRank,
+  sortContestantsByVotes,
+} from '@/lib/utils/ranking';
 import { getActiveCompetition, listEventContestants } from '@/lib/services/competitions';
 import { getPlatformAnalyticsSummary } from '@/lib/services/voting';
 import styles from '../admin-page.module.css';
@@ -143,10 +148,12 @@ export default async function AdminAnalyticsPage() {
               const widthPct = Math.max(4, Math.round((votes / maxContestantVotes) * 100));
               return (
                 <div className={styles.leaderRow} key={contestant.id}>
-                  <span className={styles.leaderRank}>#{topRanks[index]}</span>
+                  <span className={styles.leaderRank}>
+                    {formatOrdinalRank(topRanks[index], locale)}
+                  </span>
                   <div className={styles.leaderMain}>
                     <b>
-                      {contestant.name} · #{contestant.number}
+                      {contestant.name} · {formatContestantNumber(contestant.number, locale)}
                     </b>
                     <small>{contestant.category}</small>
                     <div className={styles.leaderBar}>

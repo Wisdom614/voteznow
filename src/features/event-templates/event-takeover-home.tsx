@@ -12,6 +12,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { ContestantDirectory } from '@/components/public/contestants';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber, type AppLocale } from '@/lib/i18n/locale';
+import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import {
   daysUntilClose,
   formatClosesAt,
@@ -485,8 +486,9 @@ export async function EventTakeoverHome({
                   <div className="ev-standing-info">
                     <h3>{item.name}</h3>
                     <p>
-                      #{displayRank} · {term} #{item.number} · {formatNumber(item.votes ?? 0, locale)}{' '}
-                      {tCommon('votes')}
+                      {formatOrdinalRank(displayRank, locale)} · {term}{' '}
+                      {formatContestantNumber(item.number, locale)} ·{' '}
+                      {formatNumber(item.votes ?? 0, locale)} {tCommon('votes')}
                     </p>
                     <div className="ev-standing-bar">
                       <i

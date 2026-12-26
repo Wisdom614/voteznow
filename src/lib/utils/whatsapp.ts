@@ -1,4 +1,5 @@
 import type { AppLocale } from '@/lib/i18n/locale';
+import { formatContestantNumber } from '@/lib/utils/ranking';
 
 /**
  * Formats a phone number into digits-only international format for wa.me links.
@@ -95,17 +96,18 @@ export function buildApprovalWhatsappMessage({
   assignedNumber: string;
   voteUrl: string;
 }): string {
+  const formattedNumber = formatContestantNumber(assignedNumber, locale);
   if (locale === 'fr') {
     return [
       `Félicitations ${applicantName} ! Votre candidature pour ${eventTitle} a été approuvée.`,
-      `Votre numéro officiel : #${assignedNumber}`,
+      `Votre numéro officiel : ${formattedNumber}`,
       `Partagez votre lien de vote : ${voteUrl}`,
     ].join('\n');
   }
 
   return [
     `Congratulations ${applicantName}! Your application for ${eventTitle} has been approved.`,
-    `Your official voting number: #${assignedNumber}`,
+    `Your official voting number: ${formattedNumber}`,
     `Share your voting link: ${voteUrl}`,
   ].join('\n');
 }

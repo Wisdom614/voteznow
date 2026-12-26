@@ -12,6 +12,7 @@ import type {
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatNumber } from '@/lib/i18n/locale';
+import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { EVENT_TEMPLATE_LIST, eventMonogram } from './registry';
 import { TemplateScope } from './template-shell';
 import { ThemeHeroArt, ThemeTicker } from './theme-art';
@@ -304,7 +305,7 @@ export function TemplatePreviewStudio({
           <div className="tpl-preview-card-wrap">
             <article className="contestant-card" style={{ height: '100%' }}>
               <div className="contestant-photo" style={{ background: previewColor }}>
-                <span>#{previewNumber}</span>
+                <span>{formatContestantNumber(previewNumber, locale)}</span>
                 {previewPhoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -323,12 +324,13 @@ export function TemplatePreviewStudio({
                   </div>
                 )}
                 <small>
-                  <Trophy size={11} /> #1
+                  <Trophy size={11} /> {formatOrdinalRank(1, locale)}
                 </small>
               </div>
               <div className="contestant-info">
                 <p>
-                  {contestantTerm.toUpperCase()} {previewNumber}
+                  {contestantTerm.toUpperCase()}{' '}
+                  {formatContestantNumber(previewNumber, locale).toUpperCase()}
                 </p>
                 <h3>{previewName}</h3>
                 <span>

@@ -19,6 +19,7 @@ import { uploadImageToCloudinary } from '@/lib/cloudinary/upload';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import type { PublicEvent } from '@/lib/services/public-data';
 import { buildApplicationWhatsappMessage, buildWhatsappUrl } from '@/lib/utils/whatsapp';
+import { formatContestantNumber } from '@/lib/utils/ranking';
 import type { ContestantApplicationDocument } from '@/types/domain';
 import styles from './contestant-apply.module.css';
 
@@ -653,7 +654,9 @@ export function ContestantApplyFlow({
             <>
               <div className={styles.previewCard}>
                 <div className={styles.previewVisual} style={{ background: color }}>
-                  <span className={styles.previewBadge}>#{t('newBadge')}</span>
+                  <span className={styles.previewBadge}>
+                    {formatContestantNumber(t('newBadge'), locale)}
+                  </span>
                   {photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={optimizeCloudinaryUrl(photoUrl, 'card')} alt={name} />

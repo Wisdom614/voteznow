@@ -63,3 +63,50 @@ export function buildCompetitionRankMap<
   }
   return map;
 }
+
+const NUMBER_PREFIX_RE = /^(?:#|n[o°]\.?\s*)/i;
+
+/**
+ * Formats a contestant's permanent ballot/entry number unambiguously so it is
+ * never confused with a live leaderboard position.
+ * English: "No. 05", French: "N° 05".
+ */
+export function formatContestantNumber(
+  number: string | number | null | undefined,
+  locale: string = 'en',
+): string {
+  const clean = String(number ?? '')
+    .trim()
+    .replace(NUMBER_PREFIX_RE, '')
+    .trim();
+  if (!clean) return '';
+  return locale === 'fr' ? `N° ${clean}` : `No. ${clean}`;
+}
+
+/**
+ * Formats a dynamic leaderboard standing as a localized ordinal so it reads
+ * clearly as a position rather than a contestant identity number.
+ * English: "1st", "2nd", "3rd", "4th"... French: "1er", "2e", "3e"...
+ */
+export function formatOrdinalRank(rank: number, locale: string = 'en'): string {
+  if (!Number.isFinite(rank) || rank < 1) return '';
+  const n = Math.floor(rank);
+  if (locale === 'fr') {
+    return n === 1 ? '1er' : `${n}e`;
+  }
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  const mod10 = n % 10;
+  if (mod10 === 1) return `${n}st`;
+  if (mod10 === 2) return `${n}nd`;
+  if (mod10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
+/**
+ * Normalizes a contestant search query by stripping leading "#", "No.", or "N°"
+ * prefixes so voters can search "05", "#05", "No. 05", or "N° 05".
+ */
+export function normalizeContestantSearchQuery(raw: string): string {
+  return raw.trim().toLowerCase().replace(NUMBER_PREFIX_RE, '').trim();
+}

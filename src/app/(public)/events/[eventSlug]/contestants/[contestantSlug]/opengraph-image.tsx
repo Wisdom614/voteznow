@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getPublicEventBySlug } from '@/lib/services/public-data';
+import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import type { EventTemplateKey } from '@/types/domain';
 
 export const runtime = 'nodejs';
@@ -128,11 +129,18 @@ export default async function ContestantOpenGraphImage({
     const votes = contestant.votes ?? 0;
     const behind = Math.max(0, leaderVotes - votes);
 
+    const ogLocale = event.defaultLanguage === 'fr' ? 'fr' : 'en';
     let statusLine = `${event.pricePerVoteFcfa} FCFA / vote · MTN MoMo & Orange Money`;
     if (event.resultsVisible && contestant.rank === 1 && votes > 0) {
-      statusLine = `Leading #1 · ${votes.toLocaleString('en-US')} votes`;
+      statusLine =
+        ogLocale === 'fr'
+          ? `1er · ${votes.toLocaleString('fr-FR')} votes`
+          : `1st place · ${votes.toLocaleString('en-US')} votes`;
     } else if (event.resultsVisible && contestant.rank !== null && leaderVotes > 0) {
-      statusLine = `Rank #${contestant.rank} · ${behind.toLocaleString('en-US')} votes behind #1`;
+      statusLine =
+        ogLocale === 'fr'
+          ? `${formatOrdinalRank(contestant.rank, 'fr')} · ${behind.toLocaleString('fr-FR')} votes derrière le 1er`
+          : `${formatOrdinalRank(contestant.rank, 'en')} place · ${behind.toLocaleString('en-US')} votes behind 1st`;
     }
 
     return new ImageResponse(
@@ -174,7 +182,7 @@ export default async function ContestantOpenGraphImage({
                   display: 'flex',
                 }}
               >
-                #{contestant.number}
+                {formatContestantNumber(contestant.number, ogLocale)}
               </div>
               <div
                 style={{

@@ -55,7 +55,7 @@ describe('WhatsApp handoff utilities', () => {
       assignedNumber: '04',
       voteUrl: 'https://voteznow.vercel.app/vote/c04',
     });
-    expect(approvalMsg).toContain('#04');
+    expect(approvalMsg).toContain('N° 04');
     expect(approvalMsg).toContain('https://voteznow.vercel.app/vote/c04');
   });
 });

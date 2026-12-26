@@ -21,6 +21,7 @@ import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import voteStyles from '@/components/public/vote-checkout.module.css';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { formatContestantNumber } from '@/lib/utils/ranking';
 import {
   carrierLabel,
   detectCameroonCarrier,
@@ -379,7 +380,8 @@ export function VoteCheckout({
       <div className={voteStyles.recipientInfo}>
         <b>{contestantName}</b>
         <small>
-          {contestantTerm ? `${contestantTerm} ` : ''}#{contestantNumber} · {eventTitle}
+          {contestantTerm ? `${contestantTerm} ` : ''}
+          {formatContestantNumber(contestantNumber, locale)} · {eventTitle}
         </small>
       </div>
       <span className={voteStyles.unitBadge}>

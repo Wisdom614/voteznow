@@ -13,6 +13,7 @@ import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { getPublicEventBySlug } from '@/lib/services/public-data';
 
 export const dynamic = 'force-dynamic';
@@ -131,10 +132,12 @@ export default async function ContestantPage({
                 style={{ background: contestant.color }}
               >
                 <div className={styles.portraitBadges}>
-                  <span className={styles.numberBadge}>#{contestant.number}</span>
+                  <span className={styles.numberBadge}>
+                    {formatContestantNumber(contestant.number, locale)}
+                  </span>
                   {event.resultsVisible && contestant.rank !== null && (
                     <span className={styles.rankBadge}>
-                      <Trophy size={13} /> #{contestant.rank}
+                      <Trophy size={13} /> {formatOrdinalRank(contestant.rank, locale)}
                       {contestant.rank === 1 && myVotes > 0 ? ` ${tCand('leading')}` : ''}
                     </span>
                   )}
@@ -158,7 +161,7 @@ export default async function ContestantPage({
             <div className={styles.copyCol}>
               <div className={styles.metaRow}>
                 <span>
-                  {term} {contestant.number}
+                  {term} {formatContestantNumber(contestant.number, locale)}
                 </span>
                 {contestant.category && (
                   <>
@@ -198,7 +201,7 @@ export default async function ContestantPage({
                   <>
                     <div className={styles.statsGrid}>
                       <div className={styles.statCell}>
-                        <b>#{contestant.rank}</b>
+                        <b>{formatOrdinalRank(contestant.rank, locale)}</b>
                         <span>{tCand('currentRank')}</span>
                       </div>
                       <div className={styles.statCell}>

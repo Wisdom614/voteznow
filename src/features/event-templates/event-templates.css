@@ -1318,6 +1318,7 @@
 .tpl-scope .contestant-photo > span,
 .tpl-scope .contestant-photo > small {
   z-index: 3;
+  white-space: nowrap;
 }
 
 .tpl-scope .contestant-share-btn {

@@ -33,7 +33,11 @@ import type {
 } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatNumber } from '@/lib/i18n/locale';
-import { buildCompetitionRankMap } from '@/lib/utils/ranking';
+import {
+  buildCompetitionRankMap,
+  formatContestantNumber,
+  formatOrdinalRank,
+} from '@/lib/utils/ranking';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import {
   EVENT_TEMPLATE_LIST,
@@ -857,10 +861,11 @@ export function OrganizerEventsStudio({
       });
       return;
     }
+    const displayNum = formatContestantNumber(c.number, locale);
     const promptText =
       locale === 'fr'
-        ? `Retirer ${c.name} (#${c.number}) de ${selectedEvent.title} ?`
-        : `Remove ${c.name} (#${c.number}) from ${selectedEvent.title}?`;
+        ? `Retirer ${c.name} (${displayNum}) de ${selectedEvent.title} ?`
+        : `Remove ${c.name} (${displayNum}) from ${selectedEvent.title}?`;
     if (!window.confirm(promptText)) return;
 
     setFeedback(null);
@@ -2216,7 +2221,7 @@ export function OrganizerEventsStudio({
                         )}
                         <div>
                           <b>
-                            {contestant.name} · #{contestant.number}
+                            {contestant.name} · {formatContestantNumber(contestant.number, locale)}
                           </b>
                           <small>
                             {contestant.category}
@@ -2226,7 +2231,12 @@ export function OrganizerEventsStudio({
                       </div>
                       <span className={styles.rowMeta}>
                         {tCommon('votesCount', { count: contestant.votes ?? 0 })} ·{' '}
-                        {t('rankLabel', { rank: contestantRankById[contestant.id] ?? index + 1 })}
+                        {t('rankLabel', {
+                          rank: formatOrdinalRank(
+                            contestantRankById[contestant.id] ?? index + 1,
+                            locale,
+                          ),
+                        })}
                       </span>
                       <div className={styles.rowActionGroup}>
                         <button

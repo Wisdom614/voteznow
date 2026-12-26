@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { ContestantDocument, EventDocument, UserRole } from '@/types/domain';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import { formatContestantNumber } from '@/lib/utils/ranking';
 import { ImageUploadField } from '@/components/shared/image-upload-field';
 import styles from '@/app/(contestant)/contestant/contestant-page.module.css';
 
@@ -134,7 +135,7 @@ export function ContestantProfileEditor({
             ) : (
               <b>{initials}</b>
             )}
-            <span>#{contestant?.number ?? '01'}</span>
+            <span>{formatContestantNumber(contestant?.number ?? '01', locale)}</span>
           </div>
           <div className={styles.previewBody}>
             <p className="overline" style={{ marginBottom: 7 }}>

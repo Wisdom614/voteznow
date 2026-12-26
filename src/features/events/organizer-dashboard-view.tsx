@@ -16,7 +16,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
 import { formatNumber } from '@/lib/i18n/locale';
-import { computeCompetitionRanks, sortContestantsByVotes } from '@/lib/utils/ranking';
+import {
+  computeCompetitionRanks,
+  formatContestantNumber,
+  formatOrdinalRank,
+  sortContestantsByVotes,
+} from '@/lib/utils/ranking';
 import type { OrganizerSettingsDoc } from '@/lib/services/organizer-settings';
 import type { OrganizerFinanceSummary } from '@/lib/services/payouts';
 import type { PlatformSettingsDoc } from '@/lib/services/platform-settings';
@@ -371,11 +376,15 @@ export function OrganizerDashboardView({
                 ) : (
                   topFive.map((c, idx) => (
                     <div className={styles.standingRow} key={c.id}>
-                      <span className={styles.standingRank}>#{topFiveRanks[idx]}</span>
+                      <span className={styles.standingRank}>
+                        {formatOrdinalRank(topFiveRanks[idx], locale)}
+                      </span>
                       <div className={styles.standingInfo}>
                         <b>
                           {c.name}{' '}
-                          <span style={{ fontWeight: 500, color: '#647182' }}>#{c.number}</span>
+                          <span style={{ fontWeight: 500, color: '#647182' }}>
+                            {formatContestantNumber(c.number, locale)}
+                          </span>
                         </b>
                         <div className={styles.standingBar}>
                           <i

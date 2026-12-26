@@ -551,7 +551,7 @@
 
 .leaderRow {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 12px 14px;
@@ -566,7 +566,9 @@
 }
 
 .leaderRank {
-  width: 32px;
+  min-width: 38px;
+  width: auto;
+  padding: 0 6px;
   height: 32px;
   border-radius: 8px;
   display: grid;
@@ -576,6 +578,7 @@
   background: #0b111c;
   color: #f3d796;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .leaderMain {
