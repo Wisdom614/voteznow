@@ -19,7 +19,9 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, type FormEvent } from 'react';
 import type {
+  ContestantApplicationDocument,
   ContestantDocument,
+  ContestantRegistrationMode,
   EventDefaultLanguage,
   EventDocument,
   EventHeroVisualMode,
@@ -39,6 +41,7 @@ import {
   getEventTemplate,
 } from '@/features/event-templates/registry';
 import { TemplatePreviewStudio } from '@/features/event-templates/template-preview-studio';
+import { OrganizerApplicationsQueue } from '@/features/events/organizer-applications-queue';
 import { ImageUploadField } from '@/components/shared/image-upload-field';
 import styles from '@/app/(organizer)/organizer/organizer-page.module.css';
 
@@ -127,11 +130,15 @@ function scrollToFirstError(scopePrefix: string, errors: FieldErrors) {
 export function OrganizerEventsStudio({
   initialEvents,
   initialContestantsByEvent,
+  initialApplicationsByEvent = {},
   defaultOrganizerName,
+  defaultWhatsappPhone = '',
 }: {
   initialEvents: EventDocument[];
   initialContestantsByEvent: Record<string, ContestantDocument[]>;
+  initialApplicationsByEvent?: Record<string, ContestantApplicationDocument[]>;
   defaultOrganizerName: string;
+  defaultWhatsappPhone?: string;
 }) {
   const locale = useLocale();
   const t = useTranslations('organizer');
@@ -143,10 +150,24 @@ export function OrganizerEventsStudio({
     initialEvents.find((e) => e.status === 'active')?.id ?? initialEvents[0]?.id ?? null,
   );
   const [contestantsByEvent, setContestantsByEvent] = useState(initialContestantsByEvent);
+  const [applicationsByEvent, setApplicationsByEvent] = useState(initialApplicationsByEvent);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft' | 'completed'>('all');
-  const [activeStudioTab, setActiveStudioTab] = useState<'branding' | 'theme' | 'roster'>(
-    'branding',
-  );
+  const [activeStudioTab, setActiveStudioTab] = useState<
+    'branding' | 'theme' | 'roster' | 'applications'
+  >('branding');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const targetEventId = params.get('event');
+    const targetTab = params.get('tab');
+    if (targetEventId && initialEvents.some((e) => e.id === targetEventId)) {
+      setSelectedEventId(targetEventId);
+    }
+    if (targetTab === 'applications' || targetTab === 'roster' || targetTab === 'theme' || targetTab === 'branding') {
+      setActiveStudioTab(targetTab);
+    }
+  }, [initialEvents]);
   const [showDraftForm, setShowDraftForm] = useState(initialEvents.length === 0);
   const [showContestantForm, setShowContestantForm] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -181,6 +202,8 @@ export function OrganizerEventsStudio({
   const [logoLetters, setLogoLetters] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
   const [supportPhone, setSupportPhone] = useState('');
+  const [registrationMode, setRegistrationMode] = useState<ContestantRegistrationMode>('manual');
+  const [applicationWhatsappPhone, setApplicationWhatsappPhone] = useState(defaultWhatsappPhone);
   const [rulesText, setRulesText] = useState('');
 
   // Selected event editor state
@@ -201,6 +224,9 @@ export function OrganizerEventsStudio({
   const [editRulesText, setEditRulesText] = useState('');
   const [editSupportEmail, setEditSupportEmail] = useState('');
   const [editSupportPhone, setEditSupportPhone] = useState('');
+  const [editRegistrationMode, setEditRegistrationMode] =
+    useState<ContestantRegistrationMode>('manual');
+  const [editApplicationWhatsappPhone, setEditApplicationWhatsappPhone] = useState('');
 
   useEffect(() => {
     if (!selectedEvent) return;
@@ -226,8 +252,14 @@ export function OrganizerEventsStudio({
     setEditRulesText(Array.isArray(selectedEvent.rules) ? selectedEvent.rules.join('\n') : '');
     setEditSupportEmail(selectedEvent.supportEmail ?? '');
     setEditSupportPhone(selectedEvent.supportPhone ?? '');
+    setEditRegistrationMode(
+      selectedEvent.contestantRegistrationMode === 'self_apply' ? 'self_apply' : 'manual',
+    );
+    setEditApplicationWhatsappPhone(
+      selectedEvent.applicationWhatsappPhone ?? selectedEvent.supportPhone ?? defaultWhatsappPhone,
+    );
     setEditErrors({});
-  }, [selectedEvent]);
+  }, [selectedEvent, defaultWhatsappPhone]);
 
   // Add contestant form
   const [cName, setCName] = useState('');
@@ -254,6 +286,8 @@ export function OrganizerEventsStudio({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const selectedContestants = selectedEvent ? contestantsByEvent[selectedEvent.id] ?? [] : [];
+  const selectedApplications = selectedEvent ? applicationsByEvent[selectedEvent.id] ?? [] : [];
+  const pendingApplicationsCount = selectedApplications.filter((a) => a.status === 'pending').length;
   const contestantRankById = buildCompetitionRankMap(selectedContestants);
   const visibleEvents = events.filter((e) => statusFilter === 'all' || e.status === statusFilter);
   const activeTemplateMeta = selectedEvent ? getEventTemplate(selectedEvent.template) : null;
@@ -479,6 +513,11 @@ export function OrganizerEventsStudio({
           logoLetters: logoMode === 'letter' ? logoLetters.trim().toUpperCase() || null : null,
           supportEmail: supportEmail.trim() || null,
           supportPhone: supportPhone.trim() || null,
+          contestantRegistrationMode: registrationMode,
+          applicationWhatsappPhone:
+            registrationMode === 'self_apply'
+              ? applicationWhatsappPhone.trim() || supportPhone.trim() || null
+              : null,
           rules,
         }),
       });
@@ -501,6 +540,7 @@ export function OrganizerEventsStudio({
 
       setEvents((prev) => [payload.event!, ...prev]);
       setContestantsByEvent((prev) => ({ ...prev, [payload.event!.id]: [] }));
+      setApplicationsByEvent((prev) => ({ ...prev, [payload.event!.id]: [] }));
       setSelectedEventId(payload.event.id);
       setTitle('');
       setSlug('');
@@ -520,6 +560,8 @@ export function OrganizerEventsStudio({
       setLogoLetters('');
       setSupportEmail('');
       setSupportPhone('');
+      setRegistrationMode('manual');
+      setApplicationWhatsappPhone(defaultWhatsappPhone);
       setRulesText('');
       setDraftErrors({});
       setShowDraftForm(false);
@@ -622,6 +664,11 @@ export function OrganizerEventsStudio({
         rules,
         supportEmail: editSupportEmail.trim() || null,
         supportPhone: editSupportPhone.trim() || null,
+        contestantRegistrationMode: editRegistrationMode,
+        applicationWhatsappPhone:
+          editRegistrationMode === 'self_apply'
+            ? editApplicationWhatsappPhone.trim() || editSupportPhone.trim() || null
+            : null,
       },
       locale === 'fr'
         ? `Détails enregistrés pour « ${editTitle.trim()} ».`
@@ -1322,6 +1369,46 @@ export function OrganizerEventsStudio({
               </label>
             </div>
 
+            {/* Section 5 — Contestant onboarding */}
+            <div className={styles.formSection}>
+              <h3>{t('secOnboardingTitle')}</h3>
+              <p>{t('secOnboardingDesc')}</p>
+            </div>
+
+            <div style={{ gridColumn: '1 / -1' }} className={styles.modeGrid}>
+              <button
+                type="button"
+                className={`${styles.modeCard} ${registrationMode === 'manual' ? styles.modeCardActive : ''}`}
+                onClick={() => setRegistrationMode('manual')}
+              >
+                <b>{t('modeManualTitle')}</b>
+                <span>{t('modeManualDesc')}</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeCard} ${registrationMode === 'self_apply' ? styles.modeCardActive : ''}`}
+                onClick={() => setRegistrationMode('self_apply')}
+              >
+                <b>{t('modeSelfApplyTitle')}</b>
+                <span>{t('modeSelfApplyDesc')}</span>
+              </button>
+            </div>
+
+            {registrationMode === 'self_apply' && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label className={styles.field} data-field="draft-applicationWhatsappPhone">
+                  {t('appWhatsappPhoneLabel')}
+                  <input
+                    type="tel"
+                    placeholder="+237 6XX XXX XXX"
+                    value={applicationWhatsappPhone}
+                    onChange={(e) => setApplicationWhatsappPhone(e.target.value)}
+                  />
+                  <small>{t('appWhatsappPhoneHint')}</small>
+                </label>
+              </div>
+            )}
+
             <div style={{ gridColumn: '1 / -1' }}>
               <button className={styles.primaryBtn} type="submit" disabled={saving}>
                 {saving ? t('savingDraft') : t('saveDraft')}
@@ -1495,6 +1582,18 @@ export function OrganizerEventsStudio({
               onClick={() => setActiveStudioTab('roster')}
             >
               {t('tabRoster', { count: selectedContestants.length })}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStudioTab === 'applications'}
+              className={`${styles.studioTab} ${activeStudioTab === 'applications' ? styles.studioTabActive : ''}`}
+              onClick={() => setActiveStudioTab('applications')}
+            >
+              {t('tabApplications')}
+              {pendingApplicationsCount > 0 && (
+                <span className={styles.pendingPill}>{pendingApplicationsCount}</span>
+              )}
             </button>
           </div>
 
@@ -1832,6 +1931,46 @@ export function OrganizerEventsStudio({
                     onUploaded={(result) => setEditCoverUrl(result.secureUrl)}
                   />
                 </div>
+
+                {/* Contestant onboarding mode */}
+                <div className={styles.formSection}>
+                  <h3>{t('secOnboardingTitle')}</h3>
+                  <p>{t('secOnboardingDesc')}</p>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }} className={styles.modeGrid}>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${editRegistrationMode === 'manual' ? styles.modeCardActive : ''}`}
+                    onClick={() => setEditRegistrationMode('manual')}
+                  >
+                    <b>{t('modeManualTitle')}</b>
+                    <span>{t('modeManualDesc')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${editRegistrationMode === 'self_apply' ? styles.modeCardActive : ''}`}
+                    onClick={() => setEditRegistrationMode('self_apply')}
+                  >
+                    <b>{t('modeSelfApplyTitle')}</b>
+                    <span>{t('modeSelfApplyDesc')}</span>
+                  </button>
+                </div>
+
+                {editRegistrationMode === 'self_apply' && (
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label className={styles.field} data-field="edit-applicationWhatsappPhone">
+                      {t('appWhatsappPhoneLabel')}
+                      <input
+                        type="tel"
+                        placeholder="+237 6XX XXX XXX"
+                        value={editApplicationWhatsappPhone}
+                        onChange={(e) => setEditApplicationWhatsappPhone(e.target.value)}
+                      />
+                      <small>{t('appWhatsappPhoneHint')}</small>
+                    </label>
+                  </div>
+                )}
 
                 <div style={{ gridColumn: '1 / -1' }}>
                   <button className={styles.primaryBtn} type="submit" disabled={saving}>
@@ -2275,6 +2414,36 @@ export function OrganizerEventsStudio({
                 ))
               )}
             </section>
+          )}
+
+          {activeStudioTab === 'applications' && (
+            <OrganizerApplicationsQueue
+              event={selectedEvent}
+              applications={selectedApplications}
+              contestants={selectedContestants}
+              onSwitchToBranding={() => setActiveStudioTab('branding')}
+              onReviewed={(updatedApp, createdContestant) => {
+                setApplicationsByEvent((prev) => ({
+                  ...prev,
+                  [selectedEvent.id]: (prev[selectedEvent.id] ?? []).map((item) =>
+                    item.id === updatedApp.id ? updatedApp : item,
+                  ),
+                }));
+                if (createdContestant) {
+                  setContestantsByEvent((prev) => ({
+                    ...prev,
+                    [selectedEvent.id]: [...(prev[selectedEvent.id] ?? []), createdContestant],
+                  }));
+                  setEvents((prev) =>
+                    prev.map((ev) =>
+                      ev.id === selectedEvent.id
+                        ? { ...ev, contestantCount: (ev.contestantCount || 0) + 1 }
+                        : ev,
+                    ),
+                  );
+                }
+              }}
+            />
           )}
         </>
       )}

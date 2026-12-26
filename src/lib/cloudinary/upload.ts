@@ -1,4 +1,4 @@
-export type UploadFolder = 'events' | 'contestants' | 'profiles';
+export type UploadFolder = 'events' | 'contestants' | 'profiles' | 'applications';
 
 export interface CloudinaryUploadResult {
   secureUrl: string;
@@ -14,6 +14,7 @@ export async function uploadImageToCloudinary(
   file: File,
   folder: UploadFolder,
   publicIdPrefix?: string,
+  signatureEndpoint = '/api/media/signature',
 ): Promise<CloudinaryUploadResult> {
   if (!ALLOWED_TYPES.has(file.type)) {
     throw new Error('Only JPEG, PNG, and WebP images are supported.');
@@ -22,7 +23,7 @@ export async function uploadImageToCloudinary(
     throw new Error('Images must be 5 MB or smaller.');
   }
 
-  const sigResponse = await fetch('/api/media/signature', {
+  const sigResponse = await fetch(signatureEndpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ folder, publicIdPrefix }),

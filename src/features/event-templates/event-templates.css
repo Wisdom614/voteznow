@@ -4700,3 +4700,50 @@
     -webkit-backdrop-filter: none;
   }
 }
+
+/* ---------- Subtle Self-Application Callout (No Navbar Bloat) ---------- */
+.ev-apply-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--tpl-soft, #effbf7);
+  border: 1px solid var(--tpl-border, #d8e5e0);
+  color: var(--tpl-page-ink, #182230);
+}
+
+.ev-apply-banner b {
+  display: block;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  margin-bottom: 2px;
+}
+
+.ev-apply-banner p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tpl-muted-ink, #5b6778);
+}
+
+.ev-apply-banner a {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .ev-apply-banner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px;
+  }
+
+  .ev-apply-banner a {
+    width: auto;
+    flex: none;
+  }
+}

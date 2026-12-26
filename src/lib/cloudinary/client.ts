@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-export type CloudinaryFolder = 'events' | 'contestants' | 'profiles';
+export type CloudinaryFolder = 'events' | 'contestants' | 'profiles' | 'applications';
 
 export interface SignedUploadParams {
   cloudName: string;

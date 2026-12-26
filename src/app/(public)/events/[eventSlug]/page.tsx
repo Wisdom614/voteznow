@@ -197,6 +197,11 @@ export default async function EventPage({
                   <Link className={styles.secondaryBtn} href="/leaderboard">
                     <Trophy size={15} /> {tPub('fullLeaderboard')}
                   </Link>
+                  {event.contestantRegistrationMode === 'self_apply' && (
+                    <Link className={styles.secondaryBtn} href={`/events/${event.slug}/apply`}>
+                      {tPub('applyBannerCta')} <ArrowRight size={15} />
+                    </Link>
+                  )}
                 </div>
               </aside>
             </div>

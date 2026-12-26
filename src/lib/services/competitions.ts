@@ -38,8 +38,11 @@ function serializeTimestamps<T>(value: T): T {
 }
 
 function toEventDocument(id: string, data: Record<string, unknown>): EventDocument {
+  const mode = data.contestantRegistrationMode === 'self_apply' ? 'self_apply' : 'manual';
   return serializeTimestamps({
     ...(data as Omit<EventDocument, 'id'>),
+    contestantRegistrationMode: mode,
+    applicationWhatsappPhone: (data.applicationWhatsappPhone as string | null | undefined) ?? null,
     id,
   });
 }
@@ -151,6 +154,8 @@ export async function createDraftEvent(
     defaultLanguage: input.defaultLanguage ?? 'auto',
     supportEmail: input.supportEmail ?? null,
     supportPhone: input.supportPhone ?? null,
+    contestantRegistrationMode: input.contestantRegistrationMode ?? 'manual',
+    applicationWhatsappPhone: input.applicationWhatsappPhone ?? null,
     heroKicker: input.heroKicker ?? null,
     ctaLabel: input.ctaLabel ?? null,
     closesAt: input.closesAt ?? null,

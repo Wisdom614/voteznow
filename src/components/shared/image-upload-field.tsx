@@ -16,6 +16,7 @@ export function ImageUploadField({
   currentUrl,
   hint,
   publicIdPrefix,
+  signatureEndpoint,
   onUploaded,
 }: {
   label: string;
@@ -23,6 +24,7 @@ export function ImageUploadField({
   currentUrl?: string | null;
   hint?: string;
   publicIdPrefix?: string;
+  signatureEndpoint?: string;
   onUploaded: (result: CloudinaryUploadResult) => void;
 }) {
   const t = useTranslations('upload');
@@ -43,7 +45,12 @@ export function ImageUploadField({
     setUploading(true);
 
     try {
-      const result = await uploadImageToCloudinary(file, folder, publicIdPrefix);
+      const result = await uploadImageToCloudinary(
+        file,
+        folder,
+        publicIdPrefix,
+        signatureEndpoint,
+      );
       setPreviewUrl(result.secureUrl);
       setUploaded(true);
       onUploaded(result);

@@ -398,6 +398,18 @@ export async function EventTakeoverHome({
           </Link>
         </div>
 
+        {event.contestantRegistrationMode === 'self_apply' && (
+          <div className="ev-apply-banner">
+            <div>
+              <b>{tPub('applyBannerTitle')}</b>
+              <p>{tPub('applyBannerDesc')}</p>
+            </div>
+            <Link className="btn btn-primary btn-sm" href={`/events/${event.slug}/apply`}>
+              {tPub('applyBannerCta')} <ArrowRight size={15} />
+            </Link>
+          </div>
+        )}
+
         {contestants.length === 0 ? (
           <div className="empty-state">{tPub('finalistsSoon', { termPlural })}</div>
         ) : (

@@ -14,6 +14,8 @@ export type EventHeroVisualMode = 'stage' | 'minimal' | 'poster';
 export type EventLogoMode = 'letter' | 'image';
 export type EventDefaultLanguage = 'auto' | 'en' | 'fr';
 export type EventStatus = 'draft' | 'active' | 'completed';
+export type ContestantRegistrationMode = 'manual' | 'self_apply';
+export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Competition {
   id: string;
@@ -62,6 +64,8 @@ export interface EventDocument {
   defaultLanguage?: EventDefaultLanguage;
   supportEmail?: string | null;
   supportPhone?: string | null;
+  contestantRegistrationMode?: ContestantRegistrationMode;
+  applicationWhatsappPhone?: string | null;
   heroKicker?: string | null;
   ctaLabel?: string | null;
   closesAt?: string | null;
@@ -91,6 +95,31 @@ export interface ContestantDocument {
   updatedAt?: unknown;
 }
 
+export interface ContestantApplicationDocument {
+  id: string;
+  refCode: string;
+  eventId: string;
+  name: string;
+  slug: string;
+  category: string;
+  bio: string;
+  city?: string | null;
+  tagline?: string | null;
+  color: string;
+  photoUrl?: string | null;
+  photoPublicId?: string | null;
+  applicantPhone: string;
+  applicantEmail?: string | null;
+  status: ApplicationStatus;
+  assignedNumber?: string | null;
+  approvedContestantId?: string | null;
+  rejectionReason?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
 export interface ActiveCompetitionPointer {
   eventId: string | null;
   competitionId: string | null;
@@ -102,7 +131,7 @@ export interface AuditLogEntry {
   action: string;
   actorUid: string;
   actorRole?: UserRole;
-  targetType: 'user' | 'event' | 'competition' | 'contestant' | 'media';
+  targetType: 'user' | 'event' | 'competition' | 'contestant' | 'application' | 'media';
   targetId: string;
   details?: Record<string, unknown>;
   createdAt?: unknown;

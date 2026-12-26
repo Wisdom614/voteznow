@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import type {
+  ContestantRegistrationMode,
   EventDefaultLanguage,
   EventHeroVisualMode,
   EventLogoMode,
@@ -13,6 +14,7 @@ import {
   getEventBySlug,
   listEventContestants,
 } from '@/lib/services/competitions';
+import { getOrganizerSettings } from '@/lib/services/organizer-settings';
 import { PUBLIC_COMPETITION_TAG } from '@/lib/services/public-cache';
 import { computeCompetitionRanks, sortContestantsByVotes } from '@/lib/utils/ranking';
 
@@ -36,6 +38,8 @@ export interface PublicEvent {
   defaultLanguage: EventDefaultLanguage;
   supportEmail?: string | null;
   supportPhone?: string | null;
+  contestantRegistrationMode: ContestantRegistrationMode;
+  applicationWhatsappPhone?: string | null;
   heroKicker?: string | null;
   ctaLabel?: string | null;
   rules: string[];
@@ -96,6 +100,10 @@ function mapLiveEventAndContestants(
           : 'auto',
       supportEmail: eventDoc.supportEmail ?? null,
       supportPhone: eventDoc.supportPhone ?? null,
+      contestantRegistrationMode:
+        eventDoc.contestantRegistrationMode === 'self_apply' ? 'self_apply' : 'manual',
+      applicationWhatsappPhone:
+        eventDoc.applicationWhatsappPhone ?? eventDoc.supportPhone ?? null,
       heroKicker: eventDoc.heroKicker ?? null,
       ctaLabel: eventDoc.ctaLabel ?? null,
       rules: Array.isArray(eventDoc.rules)
@@ -195,6 +203,53 @@ export const getPublicContestantById = cache(
       event: active.event,
       contestant: match,
     };
+  },
+);
+
+export const getApplyEventBySlug = cache(
+  async (
+    slug: string,
+  ): Promise<{
+    event: PublicEvent | null;
+    status: 'open' | 'closed' | 'not_found';
+    categories: string[];
+    organizerWhatsappPhone: string | null;
+  }> => {
+    try {
+      const liveEvent = await getEventBySlug(slug);
+      if (!liveEvent) {
+        return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
+      }
+      const contestants = await listEventContestants(liveEvent.id);
+      const { event } = mapLiveEventAndContestants(liveEvent, contestants);
+      const isOpen =
+        liveEvent.status !== 'completed' &&
+        (liveEvent.contestantRegistrationMode ?? 'manual') === 'self_apply';
+
+      const categories = Array.from(
+        new Set(contestants.map((c) => c.category?.trim()).filter(Boolean) as string[]),
+      );
+
+      let organizerWhatsappPhone =
+        liveEvent.applicationWhatsappPhone?.trim() ||
+        liveEvent.supportPhone?.trim() ||
+        null;
+
+      if (!organizerWhatsappPhone && liveEvent.organizerId) {
+        const orgSettings = await getOrganizerSettings(liveEvent.organizerId).catch(() => null);
+        organizerWhatsappPhone = orgSettings?.whatsappPhone?.trim() || null;
+      }
+
+      return {
+        event,
+        status: isOpen ? 'open' : 'closed',
+        categories,
+        organizerWhatsappPhone,
+      };
+    } catch (error) {
+      console.error('Unable to load apply event by slug:', error);
+      return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
+    }
   },
 );
 

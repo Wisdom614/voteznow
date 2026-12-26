@@ -947,6 +947,422 @@
   color: #0e8a73;
 }
 
+/* ---------- Contestant Onboarding Mode Cards ---------- */
+
+.modeGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.modeCard {
+  border: 1.5px solid #d6cfc2;
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px 15px;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modeCard:hover {
+  border-color: #94a3b8;
+}
+
+.modeCardActive {
+  border-color: #0e8a73;
+  background: #effbf7;
+  box-shadow: 0 0 0 1px #0e8a73;
+}
+
+.modeCard b {
+  font-size: 13.5px;
+  color: #101827;
+}
+
+.modeCard span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #5b6778;
+  font-weight: 500;
+}
+
+.pendingPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ---------- Applications Approval Queue ---------- */
+
+.applyShareBar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.applyShareText {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.applyShareText b {
+  font-size: 12.5px;
+  color: #14532d;
+}
+
+.applyShareText span {
+  font-family: var(--font-space-mono), monospace;
+  font-size: 11.5px;
+  color: #166534;
+  word-break: break-all;
+}
+
+.applyShareActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.whatsappMiniBtn {
+  border: 0;
+  background: #25d366;
+  color: #052e16;
+  border-radius: 9px;
+  min-height: 40px;
+  padding: 0 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.whatsappMiniBtn:hover {
+  background: #1fb857;
+}
+
+.appQueueGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.appCard {
+  border: 1px solid #e2ddd2;
+  border-radius: 14px;
+  padding: 16px;
+  background: #faf8f4;
+  display: grid;
+  gap: 12px;
+}
+
+.appCardHead {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.appAvatarBtn {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  border: 0;
+  padding: 0;
+  flex: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.appAvatarBtn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.appCardIdentity {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.appCardTitleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.appCardTitleRow b {
+  font-size: 15.5px;
+  color: #101827;
+  line-height: 1.25;
+}
+
+.appCardIdentity small {
+  font-size: 12px;
+  color: #5b6778;
+}
+
+.appTagline {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: #334155;
+}
+
+.appBio {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #475569;
+  white-space: pre-wrap;
+}
+
+.appContactRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.appWhatsappLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: #15803d;
+  text-decoration: none;
+}
+
+.appWhatsappLink:hover {
+  text-decoration: underline;
+}
+
+.appEmail {
+  color: #64748b;
+  word-break: break-all;
+}
+
+.appNumberRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #eae4d8;
+}
+
+.appNumberRow label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.appNumberRow input {
+  width: 84px;
+  min-height: 40px;
+  text-align: center;
+  border: 1px solid #d6cfc2;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  color: #101827;
+}
+
+.appCardActions {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+}
+
+.appRejectBox {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.appRejectBox input {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.appChipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.appChip {
+  border: 1px solid #fca5a5;
+  background: #fff;
+  color: #991b1b;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appChipActive {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.appFootNote {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #eae4d8;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0e8a73;
+}
+
+.appRejectReason {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid #eae4d8;
+  font-size: 12px;
+  color: #b91c1c;
+}
+
+.appEmptyState {
+  text-align: center;
+  padding: 36px 20px;
+  border-radius: 12px;
+  background: #faf8f4;
+  border: 1px dashed #d6cfc2;
+  color: #475569;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.appEmptyState svg {
+  color: #0e8a73;
+}
+
+.appEmptyState b {
+  font-size: 15px;
+  color: #101827;
+}
+
+.appEmptyState p {
+  margin: 0;
+  font-size: 13px;
+  max-width: 340px;
+}
+
+.photoModalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.72);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.photoModal {
+  position: relative;
+  max-width: 420px;
+  width: 100%;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.photoModal img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: cover;
+  display: block;
+}
+
+.photoModal p {
+  margin: 0;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #101827;
+}
+
+.photoModalClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(15, 23, 42, 0.75);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  .modeGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .applyShareBar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .appQueueGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Payout Readiness, Fee Split & Inline Actions ---------- */
 
 .kycBanner {

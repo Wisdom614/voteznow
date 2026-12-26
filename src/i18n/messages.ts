@@ -17,6 +17,8 @@ export const PUBLIC_CLIENT_NAMESPACES = [
   'publicPages',
   'candidate',
   'checkout',
+  'apply',
+  'upload',
   'emptyHome',
   'auth',
 ] as const satisfies readonly MessageNamespace[];
@@ -28,6 +30,8 @@ export const EVENT_OVERRIDE_CLIENT_NAMESPACES = [
   'publicPages',
   'candidate',
   'checkout',
+  'apply',
+  'upload',
 ] as const satisfies readonly MessageNamespace[];
 
 export const ADMIN_CLIENT_NAMESPACES = [

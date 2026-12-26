@@ -16,11 +16,12 @@ export const eventTemplateSchema = z.enum([
 export const eventHeroVisualModeSchema = z.enum(['stage', 'minimal', 'poster']);
 export const eventLogoModeSchema = z.enum(['letter', 'image']);
 export const eventDefaultLanguageSchema = z.enum(['auto', 'en', 'fr']);
+export const contestantRegistrationModeSchema = z.enum(['manual', 'self_apply']);
 export const votingModeSchema = z.enum(['paid']);
 export const resultVisibilitySchema = z.enum(['live', 'hidden']);
 export const commercialModelSchema = z.enum(['fixed_subscription', 'revenue_share']);
 export const userRoleSchema = z.enum(['voter', 'contestant', 'organizer', 'super_admin']);
-export const cloudinaryFolderSchema = z.enum(['events', 'contestants', 'profiles']);
+export const cloudinaryFolderSchema = z.enum(['events', 'contestants', 'profiles', 'applications']);
 
 export const createEventSchema = z.object({
   title: z
@@ -75,6 +76,13 @@ export const createEventSchema = z.object({
     .string()
     .trim()
     .max(30, 'Support phone cannot exceed 30 characters.')
+    .optional()
+    .nullable(),
+  contestantRegistrationMode: contestantRegistrationModeSchema.default('manual'),
+  applicationWhatsappPhone: z
+    .string()
+    .trim()
+    .max(30, 'WhatsApp phone cannot exceed 30 characters.')
     .optional()
     .nullable(),
   heroKicker: z
@@ -143,6 +151,63 @@ export const createContestantSchema = z.object({
 });
 
 export const updateContestantSchema = createContestantSchema.partial();
+
+export const createApplicationSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Full name must be at least 2 characters.')
+    .max(100, 'Full name cannot exceed 100 characters.'),
+  category: z
+    .string()
+    .trim()
+    .min(2, 'Category must be at least 2 characters.')
+    .max(80, 'Category cannot exceed 80 characters.'),
+  city: z.string().trim().max(80, 'City cannot exceed 80 characters.').optional().nullable(),
+  tagline: z
+    .string()
+    .trim()
+    .max(160, 'Tagline cannot exceed 160 characters.')
+    .optional()
+    .nullable(),
+  bio: z
+    .string()
+    .trim()
+    .min(10, 'Bio must be at least 10 characters.')
+    .max(1000, 'Bio cannot exceed 1,000 characters.'),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex code.')
+    .default('#b76e59'),
+  photoUrl: z.string().url('Photo must be a valid image URL.').optional().nullable(),
+  photoPublicId: z.string().trim().max(240).optional().nullable(),
+  applicantPhone: z
+    .string()
+    .trim()
+    .min(8, 'Enter a valid WhatsApp phone number.')
+    .max(30, 'WhatsApp phone cannot exceed 30 characters.'),
+  applicantEmail: z
+    .preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+      z.string().trim().email('Enter a valid email address.').max(120).nullable().optional(),
+    ),
+});
+
+export const reviewApplicationSchema = z.object({
+  action: z.enum(['approve', 'reject']),
+  assignedNumber: z
+    .string()
+    .trim()
+    .min(1, 'Voting number is required.')
+    .max(10, 'Voting number cannot exceed 10 characters.')
+    .optional(),
+  rejectionReason: z
+    .string()
+    .trim()
+    .max(240, 'Rejection reason cannot exceed 240 characters.')
+    .optional()
+    .nullable(),
+});
 
 export const contestantSelfUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
