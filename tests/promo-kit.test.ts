@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildContestantCaptions,
+  buildIVotedShareMessage,
   buildOrganizerSendKitWhatsappMessage,
+  sanitizeVoterDisplayName,
 } from '@/lib/promo/captions';
 import { loadPosterFonts } from '@/lib/promo/poster-fonts';
 import {
   POSTER_THEMES,
   safeDownloadFilename,
+  safeIVotedFilename,
   toPosterPhotoUrl,
 } from '@/lib/promo/poster-themes';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
@@ -106,5 +109,50 @@ describe('promo kit QR and caption helpers', () => {
     for (const font of fonts) {
       expect(font.data.byteLength).toBeGreaterThan(10_000);
     }
+  });
+
+  it('sanitizes voter names, builds viral I Voted share text, and guards Cloudinary transforms', () => {
+    expect(sanitizeVoterDisplayName('  Besong\n\tWisdom  ')).toBe('Besong Wisdom');
+    expect(sanitizeVoterDisplayName('A'.repeat(60))).toHaveLength(36);
+    expect(sanitizeVoterDisplayName(null)).toBe('');
+
+    expect(safeIVotedFilename('05', 'Amara Ngono!', 'en')).toBe(
+      'voteznow-i-voted-no-05-amara-ngono.png',
+    );
+    expect(safeIVotedFilename('05', 'Élodie Mbia', 'fr')).toBe(
+      'voteznow-i-voted-n-05-elodie-mbia.png',
+    );
+
+    const enWithCount = buildIVotedShareMessage({
+      locale: 'en',
+      voterName: 'Besong Wisdom',
+      contestantName: 'Amara Ngono',
+      contestantNumber: '05',
+      eventTitle: 'Miss Fonakeukeu',
+      votes: 10,
+      showVotes: true,
+      url: 'https://voteznow.vercel.app/vote/c05',
+    });
+    expect(enWithCount).toContain('Besong Wisdom just voted (10 votes)');
+    expect(enWithCount).toContain('No. 05');
+    expect(enWithCount).not.toContain('#05');
+
+    const frPrivate = buildIVotedShareMessage({
+      locale: 'fr',
+      voterName: 'Jean-Baptiste Nkoumba',
+      contestantName: 'Amara Ngono',
+      contestantNumber: '05',
+      eventTitle: 'Miss Fonakeukeu',
+      votes: 10,
+      showVotes: false,
+      url: 'https://voteznow.vercel.app/vote/c05',
+    });
+    expect(frPrivate).toContain('Jean-Baptiste Nkoumba vient de voter pour Amara Ngono (N° 05)');
+    expect(frPrivate).not.toContain('10 votes');
+    expect(frPrivate).not.toContain('#05');
+
+    const alreadyTransformed =
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_640/v1/sample.jpg';
+    expect(toPosterPhotoUrl(alreadyTransformed, 520, 600)).toBe(alreadyTransformed);
   });
 });

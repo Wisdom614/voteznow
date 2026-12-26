@@ -100,3 +100,63 @@ export function buildOrganizerSendKitWhatsappMessage({
     `• WhatsApp Status poster (ready to share): ${posterUrl}`,
   ].join('\n');
 }
+
+/**
+ * Normalizes a voter display name for both the live "I Voted" card and the
+ * rendered PNG Story badge (trims, collapses whitespace, strips control chars, caps length).
+ */
+export function sanitizeVoterDisplayName(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 36);
+}
+
+/**
+ * Generates a warm, shareable WhatsApp/social message for voters after a verified vote,
+ * using unambiguous No./N° numbering and optional vote count privacy.
+ */
+export function buildIVotedShareMessage({
+  locale,
+  voterName,
+  contestantName,
+  contestantNumber,
+  eventTitle,
+  votes,
+  showVotes = true,
+  url,
+}: {
+  locale: AppLocale;
+  voterName?: string | null;
+  contestantName: string;
+  contestantNumber: string;
+  eventTitle: string;
+  votes?: number | null;
+  showVotes?: boolean;
+  url: string;
+}): string {
+  const formattedNum = formatContestantNumber(contestantNumber, locale);
+  const safeName = sanitizeVoterDisplayName(voterName);
+  const hasCount = showVotes && typeof votes === 'number' && Number.isFinite(votes) && votes > 0;
+  const roundedVotes = hasCount ? Math.round(votes as number) : 0;
+
+  if (locale === 'fr') {
+    const countPart = hasCount
+      ? ` (${roundedVotes} ${roundedVotes === 1 ? 'vote' : 'votes'})`
+      : '';
+    const lead = safeName
+      ? `${safeName} vient de voter${countPart} pour ${contestantName} (${formattedNum}) dans ${eventTitle} !`
+      : `Je viens de voter${countPart} pour ${contestantName} (${formattedNum}) dans ${eventTitle} !`;
+    return `${lead} À ton tour de soutenir : ${url}`;
+  }
+
+  const countPart = hasCount
+    ? ` (${roundedVotes} ${roundedVotes === 1 ? 'vote' : 'votes'})`
+    : '';
+  const lead = safeName
+    ? `${safeName} just voted${countPart} for ${contestantName} (${formattedNum}) in ${eventTitle}!`
+    : `I just voted${countPart} for ${contestantName} (${formattedNum}) in ${eventTitle}!`;
+  return `${lead} Your turn to support: ${url}`;
+}

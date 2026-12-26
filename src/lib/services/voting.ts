@@ -68,6 +68,7 @@ export interface VoteTransactionStatusView {
   amountFcfa: number;
   paymentMethod: PaymentMethod;
   contestantName: string;
+  voterName: string | null;
   failureReason: string | null;
 }
 
@@ -414,6 +415,10 @@ function toStatusView(
     amountFcfa: Number(data.amountFcfa ?? 0),
     paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
     contestantName: String(data.contestantName ?? 'Contestant'),
+    voterName:
+      typeof data.voterName === 'string' && data.voterName.trim()
+        ? data.voterName.trim()
+        : null,
     failureReason:
       overrideReason !== undefined
         ? overrideReason

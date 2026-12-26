@@ -174,10 +174,13 @@ export default async function VotePage({
             eventId={event.id}
             eventSlug={event.slug}
             eventTitle={event.title}
+            eventTemplate={event.template}
             contestantId={contestant.id}
             contestantSlug={contestant.slug}
             contestantName={contestant.name}
             contestantNumber={contestant.number}
+            contestantCategory={contestant.category ?? null}
+            contestantCity={contestant.city ?? null}
             contestantPhotoUrl={contestant.photoUrl ?? null}
             contestantColor={contestant.color}
             contestantTerm={term}

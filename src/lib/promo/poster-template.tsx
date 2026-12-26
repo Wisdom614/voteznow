@@ -59,7 +59,7 @@ function nameFontSize(
   return isCondensed ? 54 : 46;
 }
 
-function PosterBackgroundMotif({
+export function PosterBackgroundMotif({
   motif,
   color,
   accent,
@@ -336,7 +336,7 @@ export function renderContestantPosterElement(
           alt={contestantName}
           width={w}
           height={h}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }}
         />
       ) : (
         <div

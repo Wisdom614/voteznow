@@ -6,10 +6,8 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
-  Copy,
   ExternalLink,
   Loader2,
-  MessageCircle,
   Minus,
   Plus,
   Share2,
@@ -18,10 +16,12 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { IVotedCard } from '@/components/public/i-voted-card';
 import voteStyles from '@/components/public/vote-checkout.module.css';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
-import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { formatNumber } from '@/lib/i18n/locale';
 import { formatContestantNumber } from '@/lib/utils/ranking';
+import type { EventTemplateKey } from '@/types/domain';
 import {
   carrierLabel,
   detectCameroonCarrier,
@@ -101,11 +101,6 @@ function formatLocalDisplay(digits: string): string {
   return parts.join(' ');
 }
 
-function truncateRef(id: string): string {
-  if (id.length <= 14) return `#${id}`;
-  return `#${id.slice(0, 6)}…${id.slice(-4)}`;
-}
-
 function initialsOf(name: string): string {
   return name
     .split(' ')
@@ -119,10 +114,13 @@ export function VoteCheckout({
   eventId,
   eventSlug,
   eventTitle,
+  eventTemplate = 'royal',
   contestantId,
   contestantSlug,
   contestantName,
   contestantNumber,
+  contestantCategory = null,
+  contestantCity = null,
   contestantPhotoUrl = null,
   contestantColor = '#1f2937',
   contestantTerm = '',
@@ -132,10 +130,13 @@ export function VoteCheckout({
   eventId: string;
   eventSlug?: string;
   eventTitle: string;
+  eventTemplate?: EventTemplateKey;
   contestantId: string;
   contestantSlug?: string;
   contestantName: string;
   contestantNumber: string;
+  contestantCategory?: string | null;
+  contestantCity?: string | null;
   contestantPhotoUrl?: string | null;
   contestantColor?: string;
   contestantTerm?: string;
@@ -150,8 +151,6 @@ export function VoteCheckout({
   const [voteInput, setVoteInput] = useState('10');
   const [localPhone, setLocalPhone] = useState('');
   const [voterName, setVoterName] = useState('');
-  const [showNameField, setShowNameField] = useState(false);
-  const [copiedRef, setCopiedRef] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => makeKey());
   const [state, setState] = useState<'form' | 'review' | 'done' | 'failed'>('form');
   const [busy, setBusy] = useState(false);
@@ -195,8 +194,13 @@ export function VoteCheckout({
           votes: number;
           amountFcfa: number;
           paymentMethod: CameroonCarrier;
+          voterName?: string | null;
           failureReason: string | null;
         };
+
+        if (data.voterName) {
+          setVoterName((prev) => prev || data.voterName || '');
+        }
 
         setInitialized((prev) => ({
           transactionId: data.transactionId,
@@ -353,7 +357,6 @@ export function VoteCheckout({
   const handleReset = () => {
     setIdempotencyKey(makeKey());
     setInitialized(null);
-    setCopiedRef(false);
     setError(null);
     setState('form');
   };
@@ -390,92 +393,28 @@ export function VoteCheckout({
     </div>
   );
 
-  // ---------- Zone: Minimal Apple Pay / Stripe Digital Vote Receipt ----------
+  // ---------- Verified "I Voted" Viral Share Card ----------
   if (state === 'done' && initialized) {
-    const shareUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}${profilePath}`
-        : `https://voteznow.vercel.app${profilePath}`;
-    const whatsappHref = `https://wa.me/?text=${encodeURIComponent(
-      t('receiptWhatsappMsg', {
-        votes: formatNumber(initialized.votes, locale),
-        name: contestantName,
-        number: contestantNumber,
-        event: eventTitle,
-        url: shareUrl,
-      }),
-    )}`;
-
     return (
-      <div className={voteStyles.receipt}>
-        <div className={voteStyles.receiptHero}>
-          <span className={voteStyles.receiptCheck}>
-            <Check size={28} />
-          </span>
-          <h1 className={voteStyles.receiptHeroAmount}>
-            +{tCommon('votesCount', { count: initialized.votes })}
-          </h1>
-          <span className={voteStyles.paidPill}>
-            <i aria-hidden="true" />
-            {formatFcfa(initialized.amountFcfa, locale)} · {t('paidBadge')}
-          </span>
-          <p className={voteStyles.receiptSubtitle}>
-            {t('recordedFor', { name: contestantName, number: contestantNumber })}
-          </p>
-        </div>
-
-        <div className={voteStyles.summaryBox}>
-          <div className={voteStyles.summaryRow}>
-            <span>{t('receiptCarrierLabel')}</span>
-            <b>
-              {carrierLabel(initialized.paymentMethod)}
-              {localPhone ? ` · ${formatLocalDisplay(localPhone)}` : ''}
-            </b>
-          </div>
-          <div className={voteStyles.summaryRow}>
-            <span>{t('receiptEventLabel')}</span>
-            <b>{eventTitle}</b>
-          </div>
-          <div className={voteStyles.summaryRow}>
-            <span>Ref</span>
-            <button
-              type="button"
-              className={voteStyles.refCopyBtn}
-              aria-label={tCommon('copy')}
-              onClick={async () => {
-                const ok = await copyTextReliable(initialized.transactionId);
-                if (ok) {
-                  setCopiedRef(true);
-                  window.setTimeout(() => setCopiedRef(false), 2000);
-                }
-              }}
-            >
-              <span>{truncateRef(initialized.transactionId)}</span>
-              {copiedRef ? <Check size={14} /> : <Copy size={14} />}
-            </button>
-          </div>
-        </div>
-
-        <div className={voteStyles.receiptFooter}>
-          <a
-            className={voteStyles.whatsappBtn}
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={18} />
-            <span>{t('shareReceiptWhatsapp')}</span>
-          </a>
-
-          <div className={voteStyles.receiptLinks}>
-            <Link href="/leaderboard">{t('viewLeaderboard')}</Link>
-            <span aria-hidden="true">·</span>
-            <button type="button" onClick={handleReset}>
-              {t('voteAgain')}
-            </button>
-          </div>
-        </div>
-      </div>
+      <IVotedCard
+        transactionId={initialized.transactionId}
+        eventTemplate={eventTemplate}
+        eventTitle={eventTitle}
+        contestantId={contestantId}
+        contestantName={contestantName}
+        contestantNumber={contestantNumber}
+        contestantCategory={contestantCategory}
+        contestantCity={contestantCity}
+        contestantPhotoUrl={contestantPhotoUrl}
+        contestantColor={contestantColor}
+        votes={initialized.votes}
+        amountFcfa={initialized.amountFcfa}
+        paymentMethod={initialized.paymentMethod}
+        localPhone={localPhone}
+        initialVoterName={voterName}
+        profilePath={profilePath}
+        onReset={handleReset}
+      />
     );
   }
 
@@ -707,31 +646,21 @@ export function VoteCheckout({
         )}
       </div>
 
-      {showNameField ? (
-        <div className={voteStyles.fieldBlock}>
-          <label className={voteStyles.fieldLabel} htmlFor="voter-name-input">
-            {t('voterNameLabel')}
-          </label>
-          <input
-            id="voter-name-input"
-            className={voteStyles.textInput}
-            type="text"
-            size={1}
-            placeholder={t('voterNamePlaceholder')}
-            value={voterName}
-            onChange={(e) => setVoterName(e.target.value)}
-          />
-        </div>
-      ) : (
-        <button
-          type="button"
-          className={voteStyles.nameToggle}
-          onClick={() => setShowNameField(true)}
-        >
-          <Plus size={14} />
-          <span>{t('addNameOptional')}</span>
-        </button>
-      )}
+      <div className={voteStyles.fieldBlock}>
+        <label className={voteStyles.fieldLabel} htmlFor="voter-name-input">
+          {t('voterNameLabel')}
+        </label>
+        <input
+          id="voter-name-input"
+          className={voteStyles.textInput}
+          type="text"
+          size={1}
+          maxLength={36}
+          placeholder={t('voterNamePlaceholder')}
+          value={voterName}
+          onChange={(e) => setVoterName(e.target.value)}
+        />
+      </div>
 
       {belowMinOrder && (
         <div className={voteStyles.errorBox} role="note">

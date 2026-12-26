@@ -169,13 +169,40 @@ export function toPosterPhotoUrl(
   height: number,
 ): string | null {
   if (!url) return null;
-  if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
-    return url.replace(
-      '/upload/',
-      `/upload/f_jpg,w_${width},h_${height},c_fill,g_face,q_88/`,
-    );
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.includes('res.cloudinary.com') && trimmed.includes('/upload/')) {
+    const marker = '/upload/';
+    const idx = trimmed.indexOf(marker);
+    const remainder = trimmed.slice(idx + marker.length);
+    const firstSeg = remainder.split('/')[0] ?? '';
+    const alreadyTransformed =
+      Boolean(firstSeg) &&
+      !/^v\d+$/.test(firstSeg) &&
+      (firstSeg.includes(',') || /^(f|q|w|h|c|g|ar|dpr)_/.test(firstSeg));
+    if (alreadyTransformed) return trimmed;
+    return `${trimmed.slice(0, idx + marker.length)}f_jpg,w_${width},h_${height},c_fill,g_face,q_88/${remainder}`;
   }
-  return url;
+  return trimmed;
+}
+
+export function safeIVotedFilename(
+  number: string,
+  contestantName: string,
+  locale: 'en' | 'fr' = 'en',
+): string {
+  const numSlug = formatContestantNumber(number, locale)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const nameSlug = contestantName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+  return `voteznow-i-voted-${numSlug || 'candidate'}-${nameSlug || 'badge'}.png`;
 }
 
 export function safeDownloadFilename(
