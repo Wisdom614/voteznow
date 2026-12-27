@@ -9,7 +9,8 @@ export type EventTemplateKey =
   | 'campus'
   | 'prestige'
   | 'traditional'
-  | 'church';
+  | 'church'
+  | 'startup';
 export type EventHeroVisualMode = 'stage' | 'minimal' | 'poster';
 export type EventLogoMode = 'letter' | 'image';
 export type EventDefaultLanguage = 'auto' | 'en' | 'fr';

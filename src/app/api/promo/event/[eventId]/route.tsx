@@ -48,6 +48,7 @@ const VALID_TEMPLATES = new Set<EventTemplateKey>([
   'prestige',
   'traditional',
   'church',
+  'startup',
 ]);
 
 function displayHost(origin: string): string {

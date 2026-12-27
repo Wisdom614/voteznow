@@ -620,6 +620,27 @@
 .churchRayOne { left: 16%; }
 .churchRayTwo { left: 46%; opacity: 0.55; }
 
+.backdropStartup {
+  background: linear-gradient(135deg, #080b12 0%, #101726 62%, #0a0f1a 100%);
+}
+.startupGridBg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.startupSignalLine {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 20%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff5a1f, #10b981, transparent);
+  transform: rotate(-7deg);
+}
+
 /* ---------- Pure-CSS Editorial Portrait Vignette ---------- */
 
 .cssPortrait {
@@ -637,6 +658,7 @@
 .portraitPrestige { --p-bg: #0e1116; --p-surf: #1f1b14; --p-acc: #d4af5f; --p-skin: #8d5d44; --p-garment: #161411; }
 .portraitTraditional { --p-bg: #1b0b06; --p-surf: #5b140d; --p-acc: #f4b942; --p-skin: #8a5942; --p-garment: #7b1910; }
 .portraitChurch { --p-bg: #262018; --p-surf: #464d40; --p-acc: #d6b66f; --p-skin: #94644b; --p-garment: #363b31; }
+.portraitStartup { --p-bg: #080b12; --p-surf: #131a2b; --p-acc: #ff5a1f; --p-skin: #8d5d44; --p-garment: #101726; }
 
 .portraitFrame {
   position: absolute;

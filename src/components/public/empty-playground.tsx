@@ -86,6 +86,14 @@ const SAMPLE_EVENTS: Record<
     number: '06',
     votes: 2040,
   },
+  startup: {
+    slug: 'cot-startups',
+    title: 'COT Startup Awards',
+    crest: 'CT',
+    nominee: 'BueaPay',
+    number: '01',
+    votes: 2340,
+  },
 };
 
 const SAMPLE_STANDINGS = [

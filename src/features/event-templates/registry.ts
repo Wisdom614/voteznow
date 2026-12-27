@@ -120,6 +120,21 @@ export const EVENT_TEMPLATE_REGISTRY: Record<EventTemplateKey, EventTemplateSpec
     heroScrim:
       'linear-gradient(95deg, rgba(35,29,23,0.92) 0%, rgba(88,96,81,0.78) 55%, rgba(35,29,23,0.52) 100%)',
   },
+  startup: {
+    id: 'startup',
+    name: 'Startup',
+    use: 'Tech, startups & demo days',
+    styleTag: 'Venture Demo Day',
+    description:
+      'Founder obsidian, blueprint grids & venture signal orange with Space Grotesk display, JetBrains Mono telemetry, live traction command deck, and pitch-first cards.',
+    swatch: 'linear-gradient(135deg, #080b12 0%, #161d2e 58%, #ff5a1f 100%)',
+    emblem: '▲',
+    defaultKicker: 'DEMO DAY · BATCH 2026',
+    defaultCta: 'Explore the startups',
+    contestantTerm: 'Startup',
+    heroScrim:
+      'linear-gradient(95deg, rgba(8,11,18,0.96) 0%, rgba(16,22,36,0.86) 56%, rgba(8,11,18,0.62) 100%)',
+  },
 };
 
 export const EVENT_TEMPLATE_LIST: EventTemplateSpec[] = [
@@ -130,6 +145,7 @@ export const EVENT_TEMPLATE_LIST: EventTemplateSpec[] = [
   EVENT_TEMPLATE_REGISTRY.prestige,
   EVENT_TEMPLATE_REGISTRY.traditional,
   EVENT_TEMPLATE_REGISTRY.church,
+  EVENT_TEMPLATE_REGISTRY.startup,
 ];
 
 export function getEventTemplate(key?: EventTemplateKey | null): EventTemplateSpec {

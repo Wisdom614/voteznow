@@ -50,6 +50,22 @@ export function ThemeHeroArt({
 }) {
   const cls = `tpl-art-layer tpl-art-${template}${compact ? ' tpl-art-compact' : ''}`;
 
+  if (template === 'startup') {
+    return (
+      <div className={cls} aria-hidden="true">
+        <div className="art-startup-grid" />
+        <div className="art-startup-glow" />
+        <div className="art-startup-scanline" />
+        <div className="art-startup-horizon" />
+        <span className="art-startup-bracket art-startup-bracket-tl" />
+        <span className="art-startup-bracket art-startup-bracket-br" />
+        <span className="art-startup-node art-startup-node-a" />
+        <span className="art-startup-node art-startup-node-b" />
+        <span className="art-startup-node art-startup-node-c" />
+      </div>
+    );
+  }
+
   if (template === 'royal') {
     return (
       <div className={cls} aria-hidden="true">
@@ -710,19 +726,22 @@ export function ThemeTicker({
     template !== 'spotlight' &&
     template !== 'champion' &&
     template !== 'campus' &&
-    template !== 'traditional'
+    template !== 'traditional' &&
+    template !== 'startup'
   ) {
     return null;
   }
 
   const separator =
-    template === 'champion'
-      ? '///'
-      : template === 'campus'
-        ? '✦'
-        : template === 'traditional'
-          ? '◆'
-          : '●';
+    template === 'startup'
+      ? '//'
+      : template === 'champion'
+        ? '///'
+        : template === 'campus'
+          ? '✦'
+          : template === 'traditional'
+            ? '◆'
+            : '●';
   const cleaned = items.map((s) => s.trim()).filter(Boolean);
   const track = [...cleaned, ...cleaned];
 
@@ -741,6 +760,16 @@ export function ThemeTicker({
 }
 
 export function ThemeDivider({ template }: { template: EventTemplateKey }) {
+  if (template === 'startup') {
+    return (
+      <div className="tpl-divider tpl-divider-startup" aria-hidden="true">
+        <span className="tpl-startup-rule" />
+        <span className="tpl-startup-mark" />
+        <span className="tpl-startup-rule" />
+      </div>
+    );
+  }
+
   if (template === 'royal') {
     return (
       <div className="tpl-divider tpl-divider-royal" aria-hidden="true">

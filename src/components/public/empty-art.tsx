@@ -63,6 +63,7 @@ const BACKDROP_CLASS_MAP: Record<EventTemplateKey, string> = {
   prestige: styles.backdropPrestige,
   traditional: styles.backdropTraditional,
   church: styles.backdropChurch,
+  startup: styles.backdropStartup,
 };
 
 export function ThemeStageBackdrop({ template }: { template: EventTemplateKey }) {
@@ -120,6 +121,12 @@ export function ThemeStageBackdrop({ template }: { template: EventTemplateKey })
           <span className={styles.churchRayTwo} />
         </>
       )}
+      {template === 'startup' && (
+        <>
+          <span className={styles.startupGridBg} />
+          <span className={styles.startupSignalLine} />
+        </>
+      )}
     </div>
   );
 }
@@ -132,6 +139,7 @@ const PORTRAIT_CLASS_MAP: Record<EventTemplateKey, string> = {
   prestige: styles.portraitPrestige,
   traditional: styles.portraitTraditional,
   church: styles.portraitChurch,
+  startup: styles.portraitStartup,
 };
 
 export function EditorialPortraitArt({ template }: { template: EventTemplateKey }) {

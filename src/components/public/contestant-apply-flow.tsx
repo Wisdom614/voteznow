@@ -23,7 +23,11 @@ import { formatContestantNumber } from '@/lib/utils/ranking';
 import type { ContestantApplicationDocument } from '@/types/domain';
 import styles from './contestant-apply.module.css';
 
-const SWATCH_COLORS = ['#b76e59', '#1f4e5f', '#7a2650', '#1d4ed8', '#0f5c38', '#8f671e'];
+const SWATCH_COLORS = ['#ff5a1f', '#0f5c38', '#1d4ed8', '#7a2650', '#1f4e5f', '#8f671e'];
+const DEFAULT_STARTUP_TRACKS = {
+  en: ['Software & AI', 'Hardware & IoT', 'AgriTech & Industrial', 'FinTech & Campus'],
+  fr: ['Logiciel & IA', 'Matériel & IoT', 'AgriTech & Industrie', 'FinTech & Campus'],
+} as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type DraftState = {
@@ -66,17 +70,26 @@ export function ContestantApplyFlow({
 }) {
   const locale = useLocale() === 'fr' ? 'fr' : 'en';
   const t = useTranslations('apply');
+  const isStartup = event.template === 'startup';
+  const trackOptions = useMemo(() => {
+    if (suggestedCategories.length > 0) return suggestedCategories;
+    return isStartup ? [...DEFAULT_STARTUP_TRACKS[locale]] : [];
+  }, [suggestedCategories, isStartup, locale]);
   const storageKey = `voteznow:apply:${event.id}`;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [stepDir, setStepDir] = useState<'forward' | 'back'>('forward');
+  const [draftRestored, setDraftRestored] = useState(false);
   const [name, setName] = useState('');
-  const [category, setCategory] = useState(suggestedCategories[0] ?? '');
+  const [category, setCategory] = useState(
+    suggestedCategories[0] ?? (isStartup ? DEFAULT_STARTUP_TRACKS[locale][0] : ''),
+  );
   const [city, setCity] = useState('');
   const [applicantPhone, setApplicantPhone] = useState('');
   const [applicantEmail, setApplicantEmail] = useState('');
   const [showEmail, setShowEmail] = useState(false);
   const [tagline, setTagline] = useState('');
-  const [showTagline, setShowTagline] = useState(false);
+  const [showTagline, setShowTagline] = useState(isStartup);
   const [bio, setBio] = useState('');
   const [color, setColor] = useState(SWATCH_COLORS[0]);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -115,6 +128,9 @@ export function ContestantApplyFlow({
         if (saved.color) setColor(saved.color);
         if (saved.photoUrl) setPhotoUrl(saved.photoUrl);
         if (saved.photoPublicId) setPhotoPublicId(saved.photoPublicId);
+        if (saved.name || saved.bio || saved.applicantPhone || saved.photoUrl) {
+          setDraftRestored(true);
+        }
       }
     } catch {
       // Ignore blocked or invalid localStorage.
@@ -207,15 +223,29 @@ export function ContestantApplyFlow({
     return errs;
   };
 
+  const focusFirstError = (errs: Record<string, string>) => {
+    const firstField = Object.keys(errs)[0];
+    if (!firstField || typeof document === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-apply-field="${firstField}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
+      }
+    });
+  };
+
   const handleNext = () => {
     setSubmitError(null);
     const stepErrors = step === 1 ? validateStep1() : validateStep2();
     if (Object.keys(stepErrors).length > 0) {
       setErrors(stepErrors);
       if (stepErrors.applicantEmail) setShowEmail(true);
+      focusFirstError(stepErrors);
       return;
     }
     setErrors({});
+    setStepDir('forward');
     setStep((prev) => (prev === 1 ? 2 : 3));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -380,10 +410,17 @@ export function ContestantApplyFlow({
         <Link href={`/events/${event.slug}`} className={styles.backLink}>
           <ArrowLeft size={15} /> {t('back')}
         </Link>
-        <span className={styles.stepBadge}>{t('stepOf', { step, total: 3 })}</span>
+        <div className={styles.topMeta}>
+          {draftRestored && <span className={styles.draftBadge}>{t('draftRestored')}</span>}
+          <span className={styles.stepBadge}>{t('stepOf', { step, total: 3 })}</span>
+        </div>
       </div>
 
-      <h1 className={styles.title}>{t('heading', { event: event.title })}</h1>
+      <h1 className={styles.title}>
+        {isStartup
+          ? t('startupHeading', { event: event.title })
+          : t('heading', { event: event.title })}
+      </h1>
 
       <div className={styles.card}>
         <div className={styles.stepBars} aria-hidden="true">
@@ -410,33 +447,53 @@ export function ContestantApplyFlow({
           </div>
         )}
 
-        <div key={step} className={styles.stepPane}>
+        <div
+          key={step}
+          className={`${styles.stepPane} ${
+            stepDir === 'back' ? styles.stepPaneBack : styles.stepPaneForward
+          }`}
+        >
           <h2 className={styles.stepHeading}>
-            {step === 1 ? t('step1Title') : step === 2 ? t('step2Title') : t('step3Title')}
+            {step === 1
+              ? isStartup
+                ? t('startupStep1Title')
+                : t('step1Title')
+              : step === 2
+                ? isStartup
+                  ? t('startupStep2Title')
+                  : t('step2Title')
+                : isStartup
+                  ? t('startupStep3Title')
+                  : t('step3Title')}
           </h2>
 
           {step === 1 && (
             <>
               <label className={`${styles.field} ${errors.name ? styles.fieldInvalid : ''}`}>
-                <span>{t('fullName')}</span>
+                <span>{isStartup ? t('startupNameLabel') : t('fullName')}</span>
                 <input
                   type="text"
-                  autoComplete="name"
+                  data-apply-field="name"
+                  autoComplete={isStartup ? 'organization' : 'name'}
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
                     clearError('name');
                   }}
-                  placeholder="Amara Ngono"
+                  placeholder={isStartup ? t('startupNamePlaceholder') : 'Amara Ngono'}
                 />
                 {errors.name && <span className={styles.fieldError}>{errors.name}</span>}
               </label>
 
               <label className={`${styles.field} ${errors.category ? styles.fieldInvalid : ''}`}>
-                <span>{t('category')}</span>
-                {suggestedCategories.length > 0 && (
-                  <div className={styles.chipRow}>
-                    {suggestedCategories.map((cat) => (
+                <span>{isStartup ? t('startupCategoryLabel') : t('category')}</span>
+                {trackOptions.length > 0 && (
+                  <div
+                    className={`${styles.chipRow} ${
+                      trackOptions.length >= 2 && trackOptions.length <= 4 ? styles.chipGrid : ''
+                    }`}
+                  >
+                    {trackOptions.map((cat) => (
                       <button
                         key={cat}
                         type="button"
@@ -453,26 +510,30 @@ export function ContestantApplyFlow({
                 )}
                 <input
                   type="text"
+                  data-apply-field="category"
                   value={category}
                   onChange={(e) => {
                     setCategory(e.target.value);
                     clearError('category');
                   }}
-                  placeholder={t('categoryPlaceholder')}
+                  placeholder={
+                    isStartup ? t('startupCategoryPlaceholder') : t('categoryPlaceholder')
+                  }
                 />
                 {errors.category && <span className={styles.fieldError}>{errors.category}</span>}
               </label>
 
               <label className={styles.field}>
                 <span>
-                  {t('city')} <span className={styles.fieldOpt}>({t('optional')})</span>
+                  {isStartup ? t('startupCityLabel') : t('city')}{' '}
+                  <span className={styles.fieldOpt}>({t('optional')})</span>
                 </span>
                 <input
                   type="text"
                   autoComplete="address-level2"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="Douala"
+                  placeholder={isStartup ? t('startupCityPlaceholder') : 'Douala'}
                 />
               </label>
 
@@ -488,12 +549,20 @@ export function ContestantApplyFlow({
                   <span className={styles.phonePrefix}>+237</span>
                   <input
                     type="tel"
+                    data-apply-field="applicantPhone"
                     inputMode="tel"
                     autoComplete="tel-national"
                     value={applicantPhone}
                     onChange={(e) => {
                       setApplicantPhone(e.target.value);
                       clearError('applicantPhone');
+                    }}
+                    onBlur={() => {
+                      if (!applicantPhone.trim()) return;
+                      const digits = applicantPhone.replace(/\D+/g, '');
+                      if (digits.length < 8) {
+                        setErrors((prev) => ({ ...prev, applicantPhone: t('errPhone') }));
+                      }
                     }}
                     placeholder="670 123 456"
                   />
@@ -514,6 +583,7 @@ export function ContestantApplyFlow({
                   </span>
                   <input
                     type="email"
+                    data-apply-field="applicantEmail"
                     inputMode="email"
                     autoComplete="email"
                     value={applicantEmail}
@@ -521,7 +591,12 @@ export function ContestantApplyFlow({
                       setApplicantEmail(e.target.value);
                       clearError('applicantEmail');
                     }}
-                    placeholder="you@example.com"
+                    onBlur={() => {
+                      if (applicantEmail.trim() && !EMAIL_RE.test(applicantEmail.trim())) {
+                        setErrors((prev) => ({ ...prev, applicantEmail: t('errEmail') }));
+                      }
+                    }}
+                    placeholder="founder@startup.cm"
                   />
                   {errors.applicantEmail && (
                     <span className={styles.fieldError}>{errors.applicantEmail}</span>
@@ -577,45 +652,33 @@ export function ContestantApplyFlow({
                     ? t('photoUploading')
                     : photoUrl
                       ? t('photoChange')
-                      : t('photoTap')}
+                      : isStartup
+                        ? t('startupPhotoTap')
+                        : t('photoTap')}
                 </label>
                 {photoError ? (
                   <span className={styles.fieldError}>{photoError}</span>
                 ) : (
-                  <span className={styles.photoHint}>{t('photoHint')}</span>
+                  <span className={styles.photoHint}>
+                    {isStartup ? t('startupPhotoHint') : t('photoHint')}
+                  </span>
                 )}
               </div>
 
-              <label className={`${styles.field} ${errors.bio ? styles.fieldInvalid : ''}`}>
-                <span className={styles.metaRow}>
-                  <span>{t('bio')}</span>
-                  <span className={`${styles.charCount} ${bioLen >= 10 ? styles.charCountOk : ''}`}>
-                    {bioLen} / 10+
-                  </span>
-                </span>
-                <textarea
-                  rows={4}
-                  value={bio}
-                  onChange={(e) => {
-                    setBio(e.target.value);
-                    clearError('bio');
-                  }}
-                  placeholder={t('bioPlaceholder')}
-                />
-                {errors.bio && <span className={styles.fieldError}>{errors.bio}</span>}
-              </label>
-
-              {showTagline ? (
+              {showTagline || isStartup ? (
                 <label className={styles.field}>
                   <span>
-                    {t('tagline')} <span className={styles.fieldOpt}>({t('optional')})</span>
+                    {isStartup ? t('startupTaglineLabel') : t('tagline')}{' '}
+                    <span className={styles.fieldOpt}>({t('optional')})</span>
                   </span>
                   <input
                     type="text"
                     maxLength={160}
                     value={tagline}
                     onChange={(e) => setTagline(e.target.value)}
-                    placeholder={t('taglinePlaceholder')}
+                    placeholder={
+                      isStartup ? t('startupTaglinePlaceholder') : t('taglinePlaceholder')
+                    }
                   />
                 </label>
               ) : (
@@ -627,6 +690,26 @@ export function ContestantApplyFlow({
                   {t('addTagline')}
                 </button>
               )}
+
+              <label className={`${styles.field} ${errors.bio ? styles.fieldInvalid : ''}`}>
+                <span className={styles.metaRow}>
+                  <span>{isStartup ? t('startupBioLabel') : t('bio')}</span>
+                  <span className={`${styles.charCount} ${bioLen >= 10 ? styles.charCountOk : ''}`}>
+                    {bioLen} / 10+
+                  </span>
+                </span>
+                <textarea
+                  rows={4}
+                  data-apply-field="bio"
+                  value={bio}
+                  onChange={(e) => {
+                    setBio(e.target.value);
+                    clearError('bio');
+                  }}
+                  placeholder={isStartup ? t('startupBioPlaceholder') : t('bioPlaceholder')}
+                />
+                {errors.bio && <span className={styles.fieldError}>{errors.bio}</span>}
+              </label>
 
               {!photoUrl && (
                 <div className={styles.field}>
@@ -670,9 +753,32 @@ export function ContestantApplyFlow({
                     {city.trim() ? ` · ${city.trim()}` : ''}
                   </span>
                   <b>{name.trim()}</b>
-                  {tagline.trim() && <span className={styles.previewTagline}>“{tagline.trim()}”</span>}
+                  {tagline.trim() && <span className={styles.previewTagline}>{tagline.trim()}</span>}
                   <p className={styles.previewBio}>{bio.trim()}</p>
                 </div>
+              </div>
+
+              <div className={styles.reviewEditRow}>
+                <button
+                  type="button"
+                  className={styles.reviewEditBtn}
+                  onClick={() => {
+                    setStepDir('back');
+                    setStep(1);
+                  }}
+                >
+                  {t('editStep1')}
+                </button>
+                <button
+                  type="button"
+                  className={styles.reviewEditBtn}
+                  onClick={() => {
+                    setStepDir('back');
+                    setStep(2);
+                  }}
+                >
+                  {t('editStep2')}
+                </button>
               </div>
 
               <p className={styles.reviewNote}>{t('reviewNote')}</p>
@@ -689,6 +795,7 @@ export function ContestantApplyFlow({
               disabled={submitting || uploadingPhoto}
               onClick={() => {
                 setErrors({});
+                setStepDir('back');
                 setStep((prev) => (prev === 3 ? 2 : 1));
               }}
             >
@@ -717,7 +824,8 @@ export function ContestantApplyFlow({
                 </>
               ) : (
                 <>
-                  {t('submitApplication')} <ArrowRight size={16} />
+                  {isStartup ? t('startupSubmitCta') : t('submitApplication')}{' '}
+                  <ArrowRight size={16} />
                 </>
               )}
             </button>

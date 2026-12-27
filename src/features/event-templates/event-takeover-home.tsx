@@ -85,6 +85,8 @@ export async function EventTakeoverHome({
 
   const isTraditionalStage = event.template === 'traditional' && visualMode === 'stage';
   const isChurchStage = event.template === 'church' && visualMode === 'stage';
+  const isStartupStage = event.template === 'startup' && visualMode === 'stage';
+  const featuredStartups = contestants.slice(0, 3);
   const previewAvatars = contestants.slice(0, 5);
   const extraCount = Math.max(0, event.contestants - previewAvatars.length);
 
@@ -273,6 +275,137 @@ export async function EventTakeoverHome({
                 </div>
                 <ArrowRight size={16} className="ev-lineup-arrow" />
               </a>
+            </div>
+          </div>
+        ) : isStartupStage ? (
+          <div className="site-wrap startup-hero-grid">
+            <div className="startup-hero-copy">
+              <p className="tpl-kicker startup-kicker">{kicker}</p>
+              <h1>{event.title}</h1>
+              <p className="tpl-hero-desc">{event.description}</p>
+              <div className="hero-buttons startup-hero-actions">
+                <a className="btn btn-primary" href={primaryHeroHref}>
+                  {cta} <ArrowRight size={17} />
+                </a>
+                {acceptingApplications ? (
+                  <Link className="btn btn-ghost startup-apply-btn" href={`/events/${event.slug}/apply`}>
+                    {tPub('applyStartupCta')}
+                  </Link>
+                ) : (
+                  <a
+                    className="btn btn-ghost"
+                    href={event.resultsVisible ? '#standings' : '#how-to-vote'}
+                  >
+                    {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
+                  </a>
+                )}
+              </div>
+              <div className="startup-telemetry-line">
+                <span>
+                  <b>{event.contestants}</b> {countLabel}
+                </span>
+                <i aria-hidden="true">/</i>
+                <span>
+                  <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
+                </span>
+                <i aria-hidden="true">/</i>
+                <span>MTN MoMo · OM</span>
+              </div>
+            </div>
+
+            <div className="startup-command-deck">
+              <div className="startup-deck-head">
+                <span className="startup-deck-status">{tPub('startupDeckStatus')}</span>
+                <span className="startup-deck-crest" aria-hidden="true">
+                  {event.logoMode === 'image' && event.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
+                      alt=""
+                      decoding="async"
+                    />
+                  ) : (
+                    monogram
+                  )}
+                </span>
+              </div>
+
+              {hasCloseDate && (
+                <div className="startup-deck-cd">
+                  <HeroLiveCountdown
+                    closesAt={event.closesAt}
+                    variant="card"
+                    initialDays={initialDays}
+                    votingPhase={phase}
+                  />
+                </div>
+              )}
+
+              <div className="startup-deck-metrics">
+                <div className="startup-metric-copy">
+                  <small>{event.resultsVisible ? tPub('votesCast') : tPub('untilReveal')}</small>
+                  <strong>
+                    {event.resultsVisible
+                      ? formatNumber(event.totalVotes, locale)
+                      : tCommon('hidden')}
+                  </strong>
+                </div>
+                <div className="startup-spark-bars" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+
+              {featuredStartups.length > 0 && (
+                <div className="startup-deck-list-wrap">
+                  <div className="startup-deck-list-label">{tPub('featuredStartups')}</div>
+                  <div className="startup-deck-list">
+                    {featuredStartups.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/events/${event.slug}/contestants/${item.slug}`}
+                        className="startup-deck-row"
+                      >
+                        <span
+                          className="startup-deck-avatar"
+                          style={{ background: item.color }}
+                        >
+                          {item.photoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            item.name.slice(0, 2).toUpperCase()
+                          )}
+                        </span>
+                        <span className="startup-deck-info">
+                          <b>{item.name}</b>
+                          <small>{item.tagline?.trim() || item.category}</small>
+                        </span>
+                        <span className="startup-deck-num">
+                          {formatContestantNumber(item.number, locale)}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {acceptingApplications && (
+                <Link href={`/events/${event.slug}/apply`} className="startup-deck-apply">
+                  <span>{tPub('applyStartupCta')}</span>
+                  <ArrowRight size={15} />
+                </Link>
+              )}
             </div>
           </div>
         ) : visualMode === 'minimal' ? (

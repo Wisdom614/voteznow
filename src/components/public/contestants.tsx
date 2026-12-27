@@ -133,6 +133,9 @@ export function ContestantCard({
         <h3>
           <Link href={profileHref}>{contestant.name}</Link>
         </h3>
+        {contestant.tagline?.trim() && (
+          <p className="contestant-tagline">{contestant.tagline.trim()}</p>
+        )}
         <span>
           {resultsVisible && contestant.votes !== null
             ? `${formatNumber(contestant.votes, locale)} ${
@@ -188,7 +191,9 @@ export function ContestantDirectory({
       return (
         item.name.toLowerCase().includes(q) ||
         item.number.toLowerCase().includes(q) ||
-        (item.city ?? '').toLowerCase().includes(q)
+        (item.city ?? '').toLowerCase().includes(q) ||
+        (item.tagline ?? '').toLowerCase().includes(q) ||
+        (item.category ?? '').toLowerCase().includes(q)
       );
     });
   }, [search, category, contestants]);

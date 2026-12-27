@@ -29,6 +29,7 @@ export const eventTemplateSchema = z.enum([
   'prestige',
   'traditional',
   'church',
+  'startup',
 ]);
 export const eventHeroVisualModeSchema = z.enum(['stage', 'minimal', 'poster']);
 export const eventLogoModeSchema = z.enum(['letter', 'image']);
