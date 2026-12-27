@@ -13,6 +13,7 @@ import {
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ContestantDirectory } from '@/components/public/contestants';
 import { OfficialWinnersShowcase } from '@/components/public/official-winners-showcase';
+import { ScrollProgressBar, ScrollReveal } from '@/components/public/scroll-reveal';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber, type AppLocale } from '@/lib/i18n/locale';
 import {
@@ -28,6 +29,12 @@ import {
 } from '@/lib/services/public-data';
 import { HeroLiveCountdown, HeroStageCard } from './hero-stage-module';
 import { eventMonogram, getEventTemplate } from './registry';
+import {
+  StartupPitchArt,
+  StartupRadarStage,
+  StartupTractionArt,
+  StartupVoteFlowArt,
+} from './startup-art';
 import { ThemeDivider, ThemeHeroArt, ThemeTicker } from './theme-art';
 
 export async function EventTakeoverHome({
@@ -83,10 +90,453 @@ export async function EventTakeoverHome({
       ? 'stage'
       : event.heroVisualMode ?? 'stage';
 
+  /* =====================================================================
+   * BESPOKE FULL-PAGE STARTUP DEMO DAY ARCHITECTURE
+   * Vercel Ship × YC Demo Day × Swiss Editorial precision.
+   * Zero SVG illustrations, pure HTML/CSS kinetic art & scroll choreography.
+   * ===================================================================== */
+  if (event.template === 'startup') {
+    const featuredStartups = contestants.slice(0, 3);
+    const totalVoteSum = Math.max(
+      1,
+      event.totalVotes || contestants.reduce((acc, c) => acc + (c.votes ?? 0), 0),
+    );
+
+    return (
+      <main className="startup-page">
+        <ScrollProgressBar />
+
+        {/* 1. Obsidian Radar Demo Day Hero */}
+        <section className="startup-hero-section">
+          <StartupRadarStage />
+
+          <div className="site-wrap startup-hero-grid">
+            <div className="startup-hero-copy">
+              <p className="tpl-kicker startup-kicker">{kicker}</p>
+              <h1>{event.title}</h1>
+              <p className="tpl-hero-desc">{event.description}</p>
+
+              <div className="hero-buttons startup-hero-actions">
+                <a className="btn btn-primary" href={primaryHeroHref}>
+                  {cta} <ArrowRight size={17} />
+                </a>
+                {acceptingApplications ? (
+                  <Link
+                    className="btn btn-ghost startup-apply-btn"
+                    href={`/events/${event.slug}/apply`}
+                  >
+                    {tPub('applyStartupCta')}
+                  </Link>
+                ) : (
+                  <a
+                    className="btn btn-ghost"
+                    href={event.resultsVisible ? '#standings' : '#how-to-vote'}
+                  >
+                    {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
+                  </a>
+                )}
+              </div>
+
+              <div className="startup-telemetry-line">
+                <span>
+                  <b>{event.contestants}</b> {countLabel}
+                </span>
+                <i aria-hidden="true">/</i>
+                <span>
+                  <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
+                </span>
+                <i aria-hidden="true">/</i>
+                <span>MTN MoMo · OM</span>
+              </div>
+            </div>
+
+            {/* 3D-Elevated Founder Pass / Command Deck */}
+            <div className="startup-founder-pass">
+              <span className="startup-pass-sheen" aria-hidden="true" />
+              <div className="startup-deck-head">
+                <span className="startup-deck-status">{tPub('startupDeckStatus')}</span>
+                <span className="startup-deck-crest" aria-hidden="true">
+                  {event.logoMode === 'image' && event.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
+                      alt=""
+                      decoding="async"
+                    />
+                  ) : (
+                    monogram
+                  )}
+                </span>
+              </div>
+
+              {hasCloseDate && (
+                <div className="startup-deck-cd">
+                  <HeroLiveCountdown
+                    closesAt={event.closesAt}
+                    variant="card"
+                    initialDays={initialDays}
+                    votingPhase={phase}
+                  />
+                </div>
+              )}
+
+              <div className="startup-deck-metrics">
+                <div className="startup-metric-copy">
+                  <small>{event.resultsVisible ? tPub('votesCast') : tPub('untilReveal')}</small>
+                  <strong>
+                    {event.resultsVisible
+                      ? formatNumber(event.totalVotes, locale)
+                      : tCommon('hidden')}
+                  </strong>
+                </div>
+                <div className="startup-spark-bars" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+
+              {featuredStartups.length > 0 && (
+                <div className="startup-deck-list-wrap">
+                  <div className="startup-deck-list-label">{tPub('featuredStartups')}</div>
+                  <div className="startup-deck-list">
+                    {featuredStartups.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/events/${event.slug}/contestants/${item.slug}`}
+                        className="startup-deck-row"
+                      >
+                        <span className="startup-deck-avatar" style={{ background: item.color }}>
+                          {item.photoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            item.name.slice(0, 2).toUpperCase()
+                          )}
+                        </span>
+                        <span className="startup-deck-info">
+                          <b>{item.name}</b>
+                          <small>{item.tagline?.trim() || item.category}</small>
+                        </span>
+                        <span className="startup-deck-num">
+                          {formatContestantNumber(item.number, locale)}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {acceptingApplications && (
+                <Link href={`/events/${event.slug}/apply`} className="startup-deck-apply">
+                  <span>{tPub('applyStartupCta')}</span>
+                  <ArrowRight size={15} />
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Kinetic Monospace Ticker */}
+        <ThemeTicker
+          template="startup"
+          items={[
+            event.title,
+            event.organizer,
+            tPub('tickerVotePrice', { price: formatNumber(event.pricePerVoteFcfa, locale) }),
+            tPub('tickerContestants', {
+              count: event.contestants,
+              termPlural: termPlural.toUpperCase(),
+            }),
+            'MTN MOMO · ORANGE MONEY',
+          ]}
+        />
+
+        {/* 3. Architectural 4-Column Telemetry Band */}
+        <div className="startup-metrics-band">
+          <div className="site-wrap startup-metrics-grid">
+            <ScrollReveal delay={0} className="startup-metric-cell">
+              <span className="startup-cell-idx">{tPub('startupMetricStatus')}</span>
+              <strong>
+                {phase === 'announced'
+                  ? tPub('winnersAnnouncedStatus')
+                  : phase === 'closed'
+                    ? tPub('votingClosedStatus')
+                    : hasCloseDate
+                      ? `${daysUntilClose(event.closesAt)} ${tPub('daysLeft')}`
+                      : tCommon('open')}
+              </strong>
+            </ScrollReveal>
+
+            <ScrollReveal delay={60} className="startup-metric-cell">
+              <span className="startup-cell-idx">{tPub('startupMetricTeams')}</span>
+              <strong>
+                {event.contestants} {countLabel}
+              </strong>
+            </ScrollReveal>
+
+            <ScrollReveal delay={120} className="startup-metric-cell">
+              <span className="startup-cell-idx">{tPub('startupMetricVotes')}</span>
+              <strong>
+                {event.resultsVisible
+                  ? `${formatNumber(event.totalVotes, locale)} ${tPub('votesCast')}`
+                  : tCommon('hidden')}
+              </strong>
+            </ScrollReveal>
+
+            <ScrollReveal delay={180} className="startup-metric-cell">
+              <span className="startup-cell-idx">{tPub('startupMetricRate')}</span>
+              <strong>
+                {formatFcfa(event.pricePerVoteFcfa, locale)} / {tCommon('voteSingular')}
+              </strong>
+            </ScrollReveal>
+          </div>
+        </div>
+
+        {/* Official Winners / Closed Banner */}
+        {phase === 'announced' && (
+          <OfficialWinnersShowcase event={event} contestants={contestants} />
+        )}
+
+        {phase === 'closed' && (
+          <div className="site-wrap" style={{ paddingTop: 28 }}>
+            <div className="hidden-results-banner" style={{ marginTop: 0 }}>
+              <strong>{tPub('votingClosedBannerTitle')}</strong>{' '}
+              {tPub('votingClosedBannerBody', { organizer: event.organizer })}
+            </div>
+          </div>
+        )}
+
+        {/* 4. Warm-Chalk YC-Directory Startups Section */}
+        <section className="startup-directory-section" id="finalists">
+          <div className="site-wrap">
+            {acceptingApplications && (
+              <ScrollReveal variant="scale" className="startup-apply-card">
+                <div className="startup-apply-copy">
+                  <span className="startup-section-idx startup-idx-mint">
+                    {tPub('startupDirIndex')}
+                  </span>
+                  <h3>{tPub('applyStartupBannerTitle')}</h3>
+                  <p>{tPub('applyStartupBannerDesc')}</p>
+                  <Link className="btn btn-primary" href={`/events/${event.slug}/apply`}>
+                    {tPub('applyStartupCta')} <ArrowRight size={16} />
+                  </Link>
+                </div>
+                <StartupPitchArt />
+              </ScrollReveal>
+            )}
+
+            <ScrollReveal className="startup-section-head">
+              <div>
+                <span className="startup-section-idx">{tPub('startupDirIndex')}</span>
+                <h2>
+                  {tPub('chooseYour')} <em>{termLower}.</em>
+                </h2>
+              </div>
+              <Link className="startup-section-link" href="/leaderboard">
+                {tPub('fullLeaderboard')} <ArrowRight size={16} />
+              </Link>
+            </ScrollReveal>
+
+            <ScrollReveal delay={70}>
+              {contestants.length === 0 ? (
+                <div className="empty-state">{tPub('finalistsSoon', { termPlural })}</div>
+              ) : (
+                <ContestantDirectory
+                  contestants={contestants}
+                  eventSlug={event.slug}
+                  resultsVisible={event.resultsVisible}
+                  votingOpen={votingOpen}
+                  winnerIds={winnerIds}
+                />
+              )}
+            </ScrollReveal>
+          </div>
+        </section>
+
+        {/* 5. Cinematic Dark-Obsidian Live Traction Leaderboard */}
+        <section className="startup-leaderboard-section" id="standings">
+          <div className="site-wrap">
+            <div className="startup-lb-head">
+              <ScrollReveal>
+                <span className="startup-section-idx startup-idx-orange">
+                  {tPub('startupTractionIndex')}
+                </span>
+                <h2>
+                  {event.resultsVisible ? (
+                    <>
+                      {tPub('currentLeadersLead')} <em>{tPub('currentLeadersEm')}</em>
+                    </>
+                  ) : (
+                    <>
+                      {tPub('totalsStayLead')} <em>{tPub('totalsStayEm')}</em>
+                    </>
+                  )}
+                </h2>
+              </ScrollReveal>
+              <ScrollReveal variant="scale" delay={80} className="startup-lb-art-slot">
+                <StartupTractionArt />
+              </ScrollReveal>
+            </div>
+
+            {!event.resultsVisible ? (
+              <div className="startup-hidden-panel">
+                <Lock size={18} aria-hidden="true" />
+                <div>
+                  <strong>{tPub('hiddenSuspense')}</strong>
+                  <p>{tPub('hiddenSuspenseBody', { term: termLower, organizer: event.organizer })}</p>
+                </div>
+              </div>
+            ) : topFive.length === 0 ? (
+              <div className="startup-hidden-panel">
+                <p>{tPub('rankingsStartSoon')}</p>
+              </div>
+            ) : (
+              <div className="startup-lb-list">
+                {topFive.map((item, index) => {
+                  const displayRank = item.rank ?? index + 1;
+                  const sharePct = Math.round(((item.votes ?? 0) / totalVoteSum) * 100);
+                  const barPct = Math.max(4, Math.round(((item.votes ?? 0) / maxVotes) * 100));
+                  return (
+                    <ScrollReveal
+                      key={item.id}
+                      delay={index * 65}
+                      className={`startup-lb-row${displayRank === 1 ? ' is-leader' : ''}`}
+                    >
+                      <span className="startup-lb-rank">
+                        {String(displayRank).padStart(2, '0')}
+                      </span>
+
+                      <div className="startup-lb-avatar" style={{ background: item.color }}>
+                        {item.photoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
+                            alt={item.name}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          item.name.slice(0, 2).toUpperCase()
+                        )}
+                      </div>
+
+                      <div className="startup-lb-info">
+                        <div className="startup-lb-titleline">
+                          <h3>{item.name}</h3>
+                          <span className="startup-lb-share">
+                            {tPub('startupShareOfVotes', { pct: sharePct })}
+                          </span>
+                        </div>
+                        <p>
+                          {formatContestantNumber(item.number, locale)} · {item.category} ·{' '}
+                          {formatNumber(item.votes ?? 0, locale)} {tCommon('votes')}
+                        </p>
+                        <div className="startup-lb-track">
+                          <i style={{ width: `${barPct}%` }} />
+                        </div>
+                      </div>
+
+                      {votingOpen ? (
+                        <Link className="btn btn-primary btn-sm startup-lb-cta" href={`/vote/${item.id}`}>
+                          {tCommon('vote')}
+                        </Link>
+                      ) : (
+                        <Link
+                          className="btn btn-ghost btn-sm startup-lb-cta"
+                          href={`/events/${event.slug}/contestants/${item.slug}`}
+                        >
+                          {tCommon('profile')}
+                        </Link>
+                      )}
+                    </ScrollReveal>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="startup-lb-foot">
+              <Link className="startup-section-link-dark" href="/leaderboard">
+                {tCommon('viewAll')} <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Warm-Chalk Governance & Vote Flow Band */}
+        <section className="startup-governance-section" id="rules">
+          <div className="site-wrap">
+            <div className={`startup-gov-grid${hasRules ? '' : ' is-single'}`}>
+              <ScrollReveal className="startup-flow-card" delay={0}>
+                <div id="how-to-vote">
+                  <span className="startup-section-idx">{tPub('startupFlowIndex')}</span>
+                  <h2>{tPub('howToVote')}</h2>
+                  <StartupVoteFlowArt />
+                  <div className="startup-flow-steps">
+                    <div className="startup-flow-step">
+                      <span>01</span>
+                      <div>
+                        <h3>{tPub('step1Title', { term: termLower })}</h3>
+                        <p>{tPub('step1Desc')}</p>
+                      </div>
+                    </div>
+                    <div className="startup-flow-step">
+                      <span>02</span>
+                      <div>
+                        <h3>{tPub('step2Title')}</h3>
+                        <p>{tPub('step2Desc', { price: formatNumber(event.pricePerVoteFcfa, locale) })}</p>
+                      </div>
+                    </div>
+                    <div className="startup-flow-step">
+                      <span>03</span>
+                      <div>
+                        <h3>{tPub('step3Title')}</h3>
+                        <p>{tPub('step3Desc')}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+
+              {hasRules && (
+                <ScrollReveal className="startup-rules-card" delay={90}>
+                  <span className="startup-section-idx">{tPub('startupGovIndex')}</span>
+                  <h2>{tPub('votingRules')}</h2>
+                  <ul className="startup-rules-list">
+                    {event.rules.map((rule, idx) => (
+                      <li key={rule}>
+                        <span className="startup-rule-num">{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="startup-rule-text">{rule}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="startup-presenter-box">
+                    <small>{tPub('presentedBy')}</small>
+                    <b>{event.organizer}</b>
+                  </div>
+                </ScrollReveal>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  /* =====================================================================
+   * ALL OTHER 7 THEMES (unchanged architecture)
+   * ===================================================================== */
   const isTraditionalStage = event.template === 'traditional' && visualMode === 'stage';
   const isChurchStage = event.template === 'church' && visualMode === 'stage';
-  const isStartupStage = event.template === 'startup' && visualMode === 'stage';
-  const featuredStartups = contestants.slice(0, 3);
   const previewAvatars = contestants.slice(0, 5);
   const extraCount = Math.max(0, event.contestants - previewAvatars.length);
 
@@ -160,7 +610,7 @@ export async function EventTakeoverHome({
                             decoding="async"
                           />
                         ) : (
-                          item.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')
+                          item.name.slice(0, 2).toUpperCase()
                         )}
                       </span>
                     ))}
@@ -185,194 +635,64 @@ export async function EventTakeoverHome({
             </div>
           </div>
         ) : isChurchStage ? (
-          <div className="site-wrap church-hero-nave">
-            <div className="church-crest-arch" aria-hidden="true">
+          <div className="site-wrap church-hero-sanctuary">
+            <div className="church-arch-window" aria-hidden="true">
+              <div className="church-arch-cross">
+                <svg viewBox="0 0 24 32" width="18" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <line x1="12" y1="2" x2="12" y2="30" />
+                  <line x1="4" y1="10" x2="20" y2="10" />
+                </svg>
+              </div>
               {event.logoMode === 'image' && event.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
                   alt=""
+                  className="church-arch-logo"
                   decoding="async"
                 />
               ) : (
-                <svg viewBox="0 0 28 36" width="22" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                  <line x1="14" y1="3" x2="14" y2="33" />
-                  <line x1="5" y1="12" x2="23" y2="12" />
-                </svg>
+                <b className="church-arch-monogram">{monogram}</b>
               )}
+              <small className="church-arch-caption">{event.organizer}</small>
             </div>
 
-            <p className="tpl-kicker church-kicker-ruled">
-              <span aria-hidden="true">✦</span>
-              <span>{kicker}</span>
-              <span aria-hidden="true">✦</span>
-            </p>
+            <div className="church-hero-copy">
+              <p className="tpl-kicker church-kicker-ruled">
+                <span>{kicker}</span>
+              </p>
 
-            <h1>{event.title}</h1>
-            <p className="tpl-hero-desc">{event.description}</p>
-
-            <div className="hero-buttons ev-hero-centered-actions">
-              <a className="btn btn-primary" href={primaryHeroHref}>
-                {cta} <ArrowRight size={17} />
-              </a>
-              <a
-                className="btn btn-ghost"
-                href={event.resultsVisible ? '#standings' : '#how-to-vote'}
-              >
-                {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
-              </a>
-            </div>
-
-            <div className="church-sanctuary-bar">
-              {hasCloseDate && (
-                <div className="church-sanctuary-cd">
-                  <HeroLiveCountdown
-                    closesAt={event.closesAt}
-                    variant="card"
-                    initialDays={initialDays}
-                    votingPhase={phase}
-                  />
-                </div>
-              )}
-
-              <a href="#finalists" className="ev-lineup-strip church-sanctuary-lineup">
-                {previewAvatars.length > 0 && (
-                  <div className="ev-lineup-avatars" aria-hidden="true">
-                    {previewAvatars.map((item) => (
-                      <span
-                        key={item.id}
-                        className="ev-lineup-avatar"
-                        style={{ background: item.color }}
-                      >
-                        {item.photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={optimizeCloudinaryUrl(item.photoUrl, 'avatar')}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        ) : (
-                          item.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')
-                        )}
-                      </span>
-                    ))}
-                    {extraCount > 0 && (
-                      <span className="ev-lineup-avatar ev-lineup-more">+{extraCount}</span>
-                    )}
-                  </div>
-                )}
-                <div className="ev-lineup-copy">
-                  <b>
-                    {tPub('competingCount', {
-                      count: event.contestants,
-                      termPlural: termPlural.toLowerCase(),
-                    })}
-                  </b>
-                  <small>
-                    {formatFcfa(event.pricePerVoteFcfa, locale)} / {tCommon('voteSingular')}
-                  </small>
-                </div>
-                <ArrowRight size={16} className="ev-lineup-arrow" />
-              </a>
-            </div>
-          </div>
-        ) : isStartupStage ? (
-          <div className="site-wrap startup-hero-grid">
-            <div className="startup-hero-copy">
-              <p className="tpl-kicker startup-kicker">{kicker}</p>
               <h1>{event.title}</h1>
               <p className="tpl-hero-desc">{event.description}</p>
-              <div className="hero-buttons startup-hero-actions">
+
+              <div className="hero-buttons">
                 <a className="btn btn-primary" href={primaryHeroHref}>
                   {cta} <ArrowRight size={17} />
                 </a>
-                {acceptingApplications ? (
-                  <Link className="btn btn-ghost startup-apply-btn" href={`/events/${event.slug}/apply`}>
-                    {tPub('applyStartupCta')}
-                  </Link>
-                ) : (
-                  <a
-                    className="btn btn-ghost"
-                    href={event.resultsVisible ? '#standings' : '#how-to-vote'}
-                  >
-                    {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
-                  </a>
-                )}
-              </div>
-              <div className="startup-telemetry-line">
-                <span>
-                  <b>{event.contestants}</b> {countLabel}
-                </span>
-                <i aria-hidden="true">/</i>
-                <span>
-                  <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
-                </span>
-                <i aria-hidden="true">/</i>
-                <span>MTN MoMo · OM</span>
-              </div>
-            </div>
-
-            <div className="startup-command-deck">
-              <div className="startup-deck-head">
-                <span className="startup-deck-status">{tPub('startupDeckStatus')}</span>
-                <span className="startup-deck-crest" aria-hidden="true">
-                  {event.logoMode === 'image' && event.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={optimizeCloudinaryUrl(event.logoUrl, 'logo')}
-                      alt=""
-                      decoding="async"
-                    />
-                  ) : (
-                    monogram
-                  )}
-                </span>
+                <a
+                  className="btn btn-ghost"
+                  href={event.resultsVisible ? '#standings' : '#how-to-vote'}
+                >
+                  {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
+                </a>
               </div>
 
-              {hasCloseDate && (
-                <div className="startup-deck-cd">
+              <div className="church-meta-bar">
+                {hasCloseDate && (
                   <HeroLiveCountdown
                     closesAt={event.closesAt}
-                    variant="card"
+                    variant="inline"
                     initialDays={initialDays}
                     votingPhase={phase}
                   />
-                </div>
-              )}
-
-              <div className="startup-deck-metrics">
-                <div className="startup-metric-copy">
-                  <small>{event.resultsVisible ? tPub('votesCast') : tPub('untilReveal')}</small>
-                  <strong>
-                    {event.resultsVisible
-                      ? formatNumber(event.totalVotes, locale)
-                      : tCommon('hidden')}
-                  </strong>
-                </div>
-                <div className="startup-spark-bars" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              </div>
-
-              {featuredStartups.length > 0 && (
-                <div className="startup-deck-list-wrap">
-                  <div className="startup-deck-list-label">{tPub('featuredStartups')}</div>
-                  <div className="startup-deck-list">
-                    {featuredStartups.map((item) => (
-                      <Link
-                        key={item.id}
-                        href={`/events/${event.slug}/contestants/${item.slug}`}
-                        className="startup-deck-row"
-                      >
+                )}
+                <a href="#finalists" className="ev-lineup-strip church-lineup-pill">
+                  {previewAvatars.length > 0 && (
+                    <div className="ev-lineup-avatars" aria-hidden="true">
+                      {previewAvatars.map((item) => (
                         <span
-                          className="startup-deck-avatar"
+                          key={item.id}
+                          className="ev-lineup-avatar"
                           style={{ background: item.color }}
                         >
                           {item.photoUrl ? (
@@ -387,25 +707,26 @@ export async function EventTakeoverHome({
                             item.name.slice(0, 2).toUpperCase()
                           )}
                         </span>
-                        <span className="startup-deck-info">
-                          <b>{item.name}</b>
-                          <small>{item.tagline?.trim() || item.category}</small>
-                        </span>
-                        <span className="startup-deck-num">
-                          {formatContestantNumber(item.number, locale)}
-                        </span>
-                      </Link>
-                    ))}
+                      ))}
+                      {extraCount > 0 && (
+                        <span className="ev-lineup-avatar ev-lineup-more">+{extraCount}</span>
+                      )}
+                    </div>
+                  )}
+                  <div className="ev-lineup-copy">
+                    <b>
+                      {tPub('competingCount', {
+                        count: event.contestants,
+                        termPlural: termPlural.toLowerCase(),
+                      })}
+                    </b>
+                    <small>
+                      {formatFcfa(event.pricePerVoteFcfa, locale)} / {tCommon('voteSingular')}
+                    </small>
                   </div>
-                </div>
-              )}
-
-              {acceptingApplications && (
-                <Link href={`/events/${event.slug}/apply`} className="startup-deck-apply">
-                  <span>{tPub('applyStartupCta')}</span>
-                  <ArrowRight size={15} />
-                </Link>
-              )}
+                  <ArrowRight size={16} className="ev-lineup-arrow" />
+                </a>
+              </div>
             </div>
           </div>
         ) : visualMode === 'minimal' ? (

@@ -169,7 +169,7 @@ export function EventTakeoverLayout({
                 variant={isLightHeader ? 'light' : 'event'}
                 mode="dropdown"
                 align="right"
-                direction="up"
+                direction="down"
               />
               <span className="ev-header-divider" aria-hidden="true" />
               {user && dashboardHref ? (
@@ -374,7 +374,7 @@ export function EventTakeoverLayout({
               })}
             </span>
             <span className="ev-powered">
-              <LanguageSwitcher variant="event" mode="dropdown" align="right" />
+              <LanguageSwitcher variant="event" mode="dropdown" align="right" direction="up" />
               <Link href="/about">{tNav('poweredBy')}</Link>
               <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
             </span>
