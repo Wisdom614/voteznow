@@ -37,6 +37,8 @@ export async function GET(
   }
 }
 
+const SAFE_EVENT_REF_RE = /^[a-zA-Z0-9_-]{2,128}$/;
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ eventId: string }> },
@@ -51,6 +53,9 @@ export async function POST(
   }
 
   const { eventId } = await context.params;
+  if (!SAFE_EVENT_REF_RE.test(eventId)) {
+    return NextResponse.json({ error: 'Invalid event reference.' }, { status: 400 });
+  }
   const parsed = createApplicationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
@@ -80,6 +85,15 @@ export async function POST(
       return NextResponse.json(
         { error: 'Applications are currently closed for this event.' },
         { status: 403 },
+      );
+    }
+    if (error instanceof Error && error.message === 'APPLICATIONS_QUEUE_FULL') {
+      return NextResponse.json(
+        {
+          error:
+            'Applications are temporarily full while the organiser reviews pending entries.',
+        },
+        { status: 429 },
       );
     }
     if (error instanceof Error && error.message === 'DUPLICATE_PENDING') {

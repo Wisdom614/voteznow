@@ -8,12 +8,14 @@ import { syncVoteTransactionStatus } from '@/lib/services/voting';
 
 export const dynamic = 'force-dynamic';
 
+const SAFE_TX_ID_RE = /^[a-zA-Z0-9_-]{8,128}$/;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ transactionId: string }> },
 ) {
   const { transactionId } = await context.params;
-  if (!transactionId || transactionId.length > 128) {
+  if (!SAFE_TX_ID_RE.test(transactionId)) {
     return NextResponse.json({ error: 'Invalid transaction ID.' }, { status: 400 });
   }
 

@@ -5,6 +5,12 @@ import {
   sanitizePublicEvent,
 } from '@/lib/security/public-projection';
 import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from '@/lib/security/rate-limit';
+import {
+  getCachedEventById,
   getEventById,
   getEventBySlug,
   listEventContestants,
@@ -13,18 +19,37 @@ import {
 import { formatZodValidationError } from '@/validations/format';
 import { updateEventSchema } from '@/validations/schemas';
 
+const SAFE_EVENT_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
+
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await context.params;
+  if (!SAFE_EVENT_ID_RE.test(eventId)) {
+    return NextResponse.json({ error: 'Invalid event ID.' }, { status: 400 });
+  }
+
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(`public-event-get:${ip}`, 60, 60_000);
+  if (!limit.allowed) {
+    return rateLimitResponse(limit.retryAfterSeconds);
+  }
+
   try {
-    const event = await getEventById(eventId);
+    const session = await getServerSession();
+    let event = await getCachedEventById(eventId);
+    if (
+      !event &&
+      session &&
+      (session.role === 'super_admin' || session.role === 'organizer')
+    ) {
+      event = await getEventById(eventId);
+    }
     if (!event) {
       return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
     }
 
-    const session = await getServerSession();
     const isPrivileged = Boolean(
       session && (session.role === 'super_admin' || event.organizerId === session.uid),
     );

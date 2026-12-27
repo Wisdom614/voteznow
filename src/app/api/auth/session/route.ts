@@ -35,7 +35,16 @@ export async function POST(request: NextRequest) {
 
   try {
     const auth = getFirebaseAdminAuth();
-    const decoded = await auth.verifyIdToken(parsed.data.idToken);
+    const decoded = await auth.verifyIdToken(parsed.data.idToken, true);
+
+    const authTimeSec = Number(decoded.auth_time ?? 0);
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!Number.isFinite(authTimeSec) || nowSec - authTimeSec > 600) {
+      return NextResponse.json(
+        { error: 'Please sign in again to refresh your session.' },
+        { status: 401 },
+      );
+    }
 
     if (!decoded.email_verified) {
       return NextResponse.json(

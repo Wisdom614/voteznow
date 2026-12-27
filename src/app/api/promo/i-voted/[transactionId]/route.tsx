@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import { getCachedEventById, listEventContestants } from '@/lib/services/competitions';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { sanitizeVoterDisplayName } from '@/lib/promo/captions';
 import { renderIVotedCardElement } from '@/lib/promo/i-voted-template';
@@ -21,12 +22,14 @@ function displayHost(origin: string): string {
   }
 }
 
+const SAFE_TX_ID_RE = /^[a-zA-Z0-9_-]{8,128}$/;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ transactionId: string }> },
 ) {
   const ip = getClientIp(request.headers);
-  const limit = checkRateLimit(`promo-ivoted:${ip}`, 30, 60_000);
+  const limit = checkRateLimit(`promo-ivoted:${ip}`, 15, 60_000);
   if (!limit.allowed) {
     return rateLimitResponse(
       limit.retryAfterSeconds,
@@ -35,7 +38,7 @@ export async function GET(
   }
 
   const { transactionId } = await context.params;
-  if (!transactionId || transactionId.length > 128) {
+  if (!SAFE_TX_ID_RE.test(transactionId)) {
     return new Response('Invalid transaction ID.', { status: 400 });
   }
 
@@ -64,30 +67,26 @@ export async function GET(
     return new Response('Transaction metadata incomplete.', { status: 404 });
   }
 
-  const [eventSnap, contestantSnap] = await Promise.all([
-    db.collection('events').doc(eventId).get(),
-    db.collection('events').doc(eventId).collection('contestants').doc(contestantId).get(),
+  const [cachedEvent, cachedContestants] = await Promise.all([
+    getCachedEventById(eventId),
+    listEventContestants(eventId),
   ]);
-
-  const eventData = eventSnap.exists ? (eventSnap.data() as Record<string, unknown>) : {};
-  const contestantData = contestantSnap.exists
-    ? (contestantSnap.data() as Record<string, unknown>)
-    : {};
+  const cachedContestant = cachedContestants.find((c) => c.id === contestantId) ?? null;
 
   const langParam = sp.get('lang');
   const locale: 'en' | 'fr' =
     langParam === 'fr' || langParam === 'en'
       ? langParam
-      : eventData.defaultLanguage === 'fr'
+      : cachedEvent?.defaultLanguage === 'fr'
         ? 'fr'
         : 'en';
 
-  const eventTitle = String(eventData.title ?? tx.eventTitle ?? 'VotezNow');
-  const contestantName = String(contestantData.name ?? tx.contestantName ?? 'Contestant');
-  const contestantNumber = String(contestantData.number ?? '00');
+  const eventTitle = String(cachedEvent?.title ?? tx.eventTitle ?? 'VotezNow');
+  const contestantName = String(cachedContestant?.name ?? tx.contestantName ?? 'Contestant');
+  const contestantNumber = String(cachedContestant?.number ?? '00');
   const category =
-    typeof contestantData.category === 'string' ? contestantData.category : null;
-  const city = typeof contestantData.city === 'string' ? contestantData.city : null;
+    typeof cachedContestant?.category === 'string' ? cachedContestant.category : null;
+  const city = typeof cachedContestant?.city === 'string' ? cachedContestant.city : null;
   const votes = Number(tx.votes ?? 0);
 
   const overrideName = sanitizeVoterDisplayName(sp.get('name'));
@@ -97,7 +96,7 @@ export async function GET(
   const voterName = overrideName || storedName;
 
   const photoUrl = toPosterPhotoUrl(
-    typeof contestantData.photoUrl === 'string' ? contestantData.photoUrl : null,
+    typeof cachedContestant?.photoUrl === 'string' ? cachedContestant.photoUrl : null,
     520,
     580,
   );

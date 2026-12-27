@@ -5,7 +5,10 @@ import { cache } from 'react';
 import type { z } from 'zod';
 import type { SessionUser } from '@/lib/auth/session';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
-import { getEventById, getEventBySlug } from '@/lib/services/competitions';
+import {
+  getCachedEventById,
+  getCachedEventBySlug,
+} from '@/lib/services/competitions';
 import { getOrganizerSettings } from '@/lib/services/organizer-settings';
 import {
   ADMIN_OVERVIEW_TAG,
@@ -128,7 +131,7 @@ export async function submitContestantApplication(
   organizerWhatsappPhone: string | null;
 }> {
   const event =
-    (await getEventBySlug(eventIdOrSlug)) ?? (await getEventById(eventIdOrSlug));
+    (await getCachedEventBySlug(eventIdOrSlug)) ?? (await getCachedEventById(eventIdOrSlug));
   if (!event) {
     throw new Error('EVENT_NOT_FOUND');
   }
@@ -142,15 +145,18 @@ export async function submitContestantApplication(
   const normalizedPhone = normalizePhoneDigits(input.applicantPhone);
   const normalizedName = input.name.trim().toLowerCase();
 
-  const existingPending = await appsRef.where('status', '==', 'pending').get();
+  const existingPending = await appsRef.where('status', '==', 'pending').limit(150).get();
+  if (existingPending.size >= 150) {
+    throw new Error('APPLICATIONS_QUEUE_FULL');
+  }
+  let pendingForPhone = 0;
   const isDuplicate = existingPending.docs.some((doc) => {
     const data = doc.data() as Record<string, unknown>;
-    return (
-      normalizePhoneDigits(String(data.applicantPhone ?? '')) === normalizedPhone &&
-      String(data.name ?? '').trim().toLowerCase() === normalizedName
-    );
+    const samePhone = normalizePhoneDigits(String(data.applicantPhone ?? '')) === normalizedPhone;
+    if (samePhone) pendingForPhone += 1;
+    return samePhone && String(data.name ?? '').trim().toLowerCase() === normalizedName;
   });
-  if (isDuplicate) {
+  if (isDuplicate || pendingForPhone >= 2) {
     throw new Error('DUPLICATE_PENDING');
   }
 

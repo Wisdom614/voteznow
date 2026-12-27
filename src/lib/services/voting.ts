@@ -22,6 +22,8 @@ import {
   isSandboxVotingAllowed,
 } from '@/lib/fapshi/client';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import { getPlatformSettings } from '@/lib/services/platform-settings';
+import { getPublicActiveData } from '@/lib/services/public-data';
 import {
   ADMIN_FINANCE_TAG,
   ADMIN_OVERVIEW_TAG,
@@ -130,6 +132,33 @@ export interface AuditLogView {
 }
 
 const ACTIVE_DOC_PATH = 'platform/activeCompetition';
+const MISSING_TX_CACHE_MAX = 1000;
+const MISSING_TX_TTL_MS = 30_000;
+const missingTxCache = new Map<string, number>();
+
+function isKnownMissingTransaction(transactionId: string, now = Date.now()): boolean {
+  const expiresAt = missingTxCache.get(transactionId);
+  if (expiresAt === undefined) return false;
+  if (expiresAt <= now) {
+    missingTxCache.delete(transactionId);
+    return false;
+  }
+  return true;
+}
+
+function markTransactionMissing(transactionId: string, now = Date.now()): void {
+  if (missingTxCache.size >= MISSING_TX_CACHE_MAX) {
+    for (const [key, exp] of missingTxCache) {
+      if (exp <= now) missingTxCache.delete(key);
+    }
+    while (missingTxCache.size >= MISSING_TX_CACHE_MAX) {
+      const oldest = missingTxCache.keys().next().value;
+      if (oldest === undefined) break;
+      missingTxCache.delete(oldest);
+    }
+  }
+  missingTxCache.set(transactionId, now + MISSING_TX_TTL_MS);
+}
 
 function toIso(value: unknown): string | null {
   if (!value) return null;
@@ -162,6 +191,27 @@ export async function initializeVoteTransaction(
     throw new Error('PAYMENTS_NOT_CONFIGURED');
   }
 
+  // Fast cache-backed pre-flight gate before entering a Firestore transaction
+  // so invalid or flooded requests cannot burn transactional Firestore reads/writes.
+  const [cachedSettings, cachedActive] = await Promise.all([
+    getPlatformSettings().catch(() => null),
+    getPublicActiveData().catch(() => null),
+  ]);
+  if (cachedSettings?.votingPaused) {
+    throw new Error('VOTING_PAUSED');
+  }
+  if (cachedActive) {
+    if (!cachedActive.event || cachedActive.event.id !== input.eventId) {
+      throw new Error('EVENT_NOT_ACTIVE');
+    }
+    if (!isEventAcceptingVotes(cachedActive.event)) {
+      throw new Error('VOTING_CLOSED');
+    }
+    if (!cachedActive.contestants.some((c) => c.id === input.contestantId)) {
+      throw new Error('CONTESTANT_NOT_FOUND');
+    }
+  }
+
   const mode: PaymentMode = fapshiReady ? 'fapshi' : 'sandbox';
   const db = getFirebaseAdminFirestore();
   const txRef = db.collection('paymentTransactions').doc(input.idempotencyKey);
@@ -170,7 +220,7 @@ export async function initializeVoteTransaction(
   const eventRef = db.collection('events').doc(input.eventId);
   const contestantRef = eventRef.collection('contestants').doc(input.contestantId);
 
-  const transaction = await db.runTransaction(async (trx) => {
+  const { transaction, createdInThisCall } = await db.runTransaction(async (trx) => {
     const [existingTxSnap, pointerSnap, settingsSnap, eventSnap, contestantSnap] =
       await Promise.all([
         trx.get(txRef),
@@ -186,12 +236,23 @@ export async function initializeVoteTransaction(
 
     if (existingTxSnap.exists) {
       const existing = existingTxSnap.data() ?? {};
+      const sameOrder =
+        String(existing.eventId ?? '') === input.eventId &&
+        String(existing.contestantId ?? '') === input.contestantId &&
+        Number(existing.votes ?? 0) === input.voteCount &&
+        String(existing.phoneLast4 ?? '') === input.phoneNumber.slice(-4);
+      if (!sameOrder) {
+        throw new Error('IDEMPOTENCY_KEY_CONFLICT');
+      }
       return {
-        ...(existing as Omit<PaymentTransactionDoc, 'id'>),
-        id: existingTxSnap.id,
-        createdAt: toIso(existing.createdAt),
-        fulfilledAt: toIso(existing.fulfilledAt),
-      } satisfies PaymentTransactionDoc;
+        createdInThisCall: false,
+        transaction: {
+          ...(existing as Omit<PaymentTransactionDoc, 'id'>),
+          id: existingTxSnap.id,
+          createdAt: toIso(existing.createdAt),
+          fulfilledAt: toIso(existing.fulfilledAt),
+        } satisfies PaymentTransactionDoc,
+      };
     }
 
     const pointer = pointerSnap.exists
@@ -264,14 +325,22 @@ export async function initializeVoteTransaction(
     });
 
     return {
-      ...doc,
-      id: input.idempotencyKey,
-      createdAt: new Date().toISOString(),
-      fulfilledAt: null,
-    } satisfies PaymentTransactionDoc;
+      createdInThisCall: true,
+      transaction: {
+        ...doc,
+        id: input.idempotencyKey,
+        createdAt: new Date().toISOString(),
+        fulfilledAt: null,
+      } satisfies PaymentTransactionDoc,
+    };
   });
 
-  if (mode === 'fapshi' && transaction.status === 'pending' && !transaction.providerRef) {
+  if (
+    createdInThisCall &&
+    mode === 'fapshi' &&
+    transaction.status === 'pending' &&
+    !transaction.providerRef
+  ) {
     const paymentMessage = `${transaction.votes} votes for ${transaction.contestantName} (${transaction.eventTitle})`;
 
     try {
@@ -462,11 +531,16 @@ export async function syncVoteTransactionStatus(
   transactionId: string,
   forceRemoteCheck = false,
 ): Promise<VoteTransactionStatusView> {
+  if (isKnownMissingTransaction(transactionId)) {
+    throw new Error('TRANSACTION_NOT_FOUND');
+  }
+
   const db = getFirebaseAdminFirestore();
   const txRef = db.collection('paymentTransactions').doc(transactionId);
   const snap = await txRef.get();
 
   if (!snap.exists) {
+    markTransactionMissing(transactionId);
     throw new Error('TRANSACTION_NOT_FOUND');
   }
 
@@ -479,13 +553,23 @@ export async function syncVoteTransactionStatus(
   if (data.mode === 'fapshi' && providerRef && isFapshiConfigured()) {
     const lastCheckedIso = toIso(data.lastCheckedAt);
     const lastCheckedMs = toMs(lastCheckedIso);
-    const shouldPollRemote = forceRemoteCheck || Date.now() - lastCheckedMs >= 9_000;
+    const minCooldownMs = forceRemoteCheck ? 4_000 : 9_000;
+    const shouldPollRemote = Date.now() - lastCheckedMs >= minCooldownMs;
 
     if (shouldPollRemote) {
       await txRef.update({ lastCheckedAt: FieldValue.serverTimestamp() }).catch(() => {});
       try {
         const remote = await getFapshiPaymentStatus(providerRef);
         const expectedAmount = Number(data.amountFcfa ?? 0);
+
+        if (remote.externalId && remote.externalId !== snap.id) {
+          console.warn(
+            'SECURITY: Fapshi status externalId mismatch during poll:',
+            snap.id,
+            remote.externalId,
+          );
+          return toStatusView(snap.id, data);
+        }
 
         if (
           remote.status === 'SUCCESSFUL' &&
@@ -579,14 +663,26 @@ export async function fulfillVoteTransaction(
     }
 
     const amountFcfa = Number(txData.amountFcfa ?? 0);
-    if (
+    const votes = Number(txData.votes ?? 0);
+    if (!Number.isFinite(amountFcfa) || amountFcfa <= 0 || !Number.isFinite(votes) || votes <= 0) {
+      throw new Error('INVALID_TRANSACTION_AMOUNT');
+    }
+
+    if (txData.mode === 'fapshi') {
+      if (
+        typeof verifiedPaidAmountFcfa !== 'number' ||
+        !Number.isFinite(verifiedPaidAmountFcfa) ||
+        verifiedPaidAmountFcfa < amountFcfa
+      ) {
+        throw new Error('PAYMENT_AMOUNT_MISMATCH');
+      }
+    } else if (
       verifiedPaidAmountFcfa !== undefined &&
       verifiedPaidAmountFcfa !== null &&
       verifiedPaidAmountFcfa < amountFcfa
     ) {
       throw new Error('PAYMENT_AMOUNT_MISMATCH');
     }
-    const votes = Number(txData.votes ?? 0);
     const commercialModel: OrganizerCommercialModel =
       txData.commercialModel === 'fixed_subscription'
         ? 'fixed_subscription'

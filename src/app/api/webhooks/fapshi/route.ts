@@ -63,7 +63,22 @@ export async function POST(request: NextRequest) {
     // Handle payout disbursement webhook
     if (payoutId) {
       const storedPayout = await findPayoutById(payoutId);
-      const providerRef = payload.transId || storedPayout?.providerTransId || null;
+      if (
+        storedPayout?.providerTransId &&
+        payload.transId &&
+        payload.transId !== storedPayout.providerTransId
+      ) {
+        console.warn(
+          'SECURITY: Fapshi payout webhook transId mismatch for payout:',
+          payoutId,
+          payload.transId,
+        );
+        return NextResponse.json(
+          { error: 'Provider transaction reference mismatch.' },
+          { status: 409 },
+        );
+      }
+      const providerRef = storedPayout?.providerTransId || payload.transId || null;
       let verifiedStatus = normalizedStatus;
       let financialRef = payload.financialTransId ?? providerRef ?? null;
       let reason = payload.reason ?? null;
@@ -110,7 +125,22 @@ export async function POST(request: NextRequest) {
       if (!txRecord) {
         return NextResponse.json({ error: 'Transaction not found.' }, { status: 404 });
       }
-      const providerRef = payload.transId || txRecord.providerRef || null;
+      if (
+        txRecord.providerRef &&
+        payload.transId &&
+        payload.transId !== txRecord.providerRef
+      ) {
+        console.warn(
+          'SECURITY: Fapshi webhook transId mismatch for tx:',
+          transactionId,
+          payload.transId,
+        );
+        return NextResponse.json(
+          { error: 'Provider transaction reference mismatch.' },
+          { status: 409 },
+        );
+      }
+      const providerRef = txRecord.providerRef || payload.transId || null;
 
       // Defense-in-depth: unconditionally verify status and paid amount with Fapshi.
       let verifiedStatus = normalizedStatus;
@@ -127,6 +157,17 @@ export async function POST(request: NextRequest) {
         }
         try {
           const remote = await getFapshiPaymentStatus(providerRef);
+          if (remote.externalId && remote.externalId !== transactionId) {
+            console.warn(
+              'SECURITY: Fapshi webhook remote externalId mismatch:',
+              transactionId,
+              remote.externalId,
+            );
+            return NextResponse.json(
+              { error: 'Transaction external ID mismatch.' },
+              { status: 409 },
+            );
+          }
           verifiedStatus = remote.status;
           verifiedPaidAmount = remote.amount;
           verifiedRef = remote.financialTransId ?? remote.transId ?? verifiedRef;

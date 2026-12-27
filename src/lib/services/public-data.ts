@@ -14,6 +14,7 @@ import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatShortDate } from '@/lib/i18n/locale';
 import {
   getActiveCompetition,
+  getCachedEventBySlug,
   getEventBySlug,
   listEventContestants,
 } from '@/lib/services/competitions';
@@ -180,7 +181,7 @@ const loadEventBySlugCached = unstable_cache(
     event: PublicEvent | null;
     contestants: PublicContestant[];
   }> => {
-    const liveEvent = await getEventBySlug(slug);
+    const liveEvent = await getCachedEventBySlug(slug);
     if (!liveEvent || !liveEvent.published) {
       return { event: null, contestants: [] };
     }
@@ -263,7 +264,7 @@ const loadApplyEventBySlugCached = unstable_cache(
     categories: string[];
     organizerWhatsappPhone: string | null;
   }> => {
-    const liveEvent = await getEventBySlug(slug);
+    const liveEvent = await getCachedEventBySlug(slug);
     if (!liveEvent) {
       return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
     }

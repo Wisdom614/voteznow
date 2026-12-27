@@ -7,8 +7,12 @@ import { csvCell } from '@/lib/security/csv';
 import { isTrustedSameOriginRequest } from '@/lib/security/origin';
 import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import {
+  contestantSelfUpdateSchema,
+  createContestantSchema,
   createPayoutRequestSchema,
   initializeVoteSchema,
+  updateContestantSchema,
+  updateEventSchema,
 } from '@/validations/schemas';
 
 describe('open redirect protection (sanitizeNextPath)', () => {
@@ -93,6 +97,35 @@ describe('CSRF same-origin validation', () => {
       }),
     ).toBe(false);
   });
+
+  it('blocks authenticated mutating requests that strip Origin and Referer without same-origin Fetch Metadata', () => {
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'POST',
+        url: 'https://voteznow.vercel.app/api/admin/users/role',
+        headers: new Headers({ cookie: '__session=fake-token' }),
+      }),
+    ).toBe(false);
+
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'POST',
+        url: 'https://voteznow.vercel.app/api/admin/users/role',
+        headers: new Headers({
+          cookie: '__session=fake-token',
+          'sec-fetch-site': 'same-origin',
+        }),
+      }),
+    ).toBe(true);
+
+    expect(
+      isTrustedSameOriginRequest({
+        method: 'POST',
+        url: 'https://voteznow.vercel.app/api/webhooks/fapshi',
+        headers: new Headers({ 'x-wh-secret': 'whsec' }),
+      }),
+    ).toBe(true);
+  });
 });
 
 describe('rate limiter', () => {
@@ -172,6 +205,69 @@ describe('schema hardening (idempotencyKey & payout carrier match)', () => {
       idempotencyKey: 'abc/def/ghi123',
     });
     expect(bad.success).toBe(false);
+  });
+
+  it('strips privileged mass-assignment fields from contestant and event schemas', () => {
+    const created = createContestantSchema.parse({
+      name: 'Ada Ventures',
+      slug: 'ada-ventures',
+      number: '01',
+      category: 'FinTech',
+      bio: 'Building instant campus payments for students.',
+      votes: 99999,
+      userId: null,
+      role: 'super_admin',
+    });
+    expect('votes' in created).toBe(false);
+    expect('role' in created).toBe(false);
+
+    const updatedContestant = updateContestantSchema.parse({
+      bio: 'Updated pitch bio for Demo Day.',
+      votes: 50000,
+      eventId: 'other-event',
+    });
+    expect('votes' in updatedContestant).toBe(false);
+    expect('eventId' in updatedContestant).toBe(false);
+
+    const selfUpdated = contestantSelfUpdateSchema.parse({
+      bio: 'Refined startup description here.',
+      votes: 12345,
+      number: '01',
+      category: 'Hacked',
+      userId: 'victim-uid',
+    });
+    expect('votes' in selfUpdated).toBe(false);
+    expect('number' in selfUpdated).toBe(false);
+    expect('category' in selfUpdated).toBe(false);
+    expect('userId' in selfUpdated).toBe(false);
+
+    const updatedEvent = updateEventSchema.parse({
+      title: 'COT Best Startup Awards',
+      totalVotes: 999999,
+      totalRevenueFcfa: 99999999,
+      status: 'active',
+      organizerId: 'attacker-uid',
+    });
+    expect('totalVotes' in updatedEvent).toBe(false);
+    expect('totalRevenueFcfa' in updatedEvent).toBe(false);
+    expect('status' in updatedEvent).toBe(false);
+    expect('organizerId' in updatedEvent).toBe(false);
+  });
+
+  it('rejects out-of-bounds vote counts and short idempotency keys', () => {
+    const base = {
+      eventId: 'evt-1',
+      contestantId: 'c-1',
+      phoneNumber: '670123456',
+      idempotencyKey: 'valid-key-123456',
+    };
+    expect(initializeVoteSchema.safeParse({ ...base, voteCount: 0 }).success).toBe(false);
+    expect(initializeVoteSchema.safeParse({ ...base, voteCount: -5 }).success).toBe(false);
+    expect(initializeVoteSchema.safeParse({ ...base, voteCount: 1.5 }).success).toBe(false);
+    expect(initializeVoteSchema.safeParse({ ...base, voteCount: 10001 }).success).toBe(false);
+    expect(
+      initializeVoteSchema.safeParse({ ...base, voteCount: 2, idempotencyKey: 'short' }).success,
+    ).toBe(false);
   });
 
   it('rejects payout requests where channel does not match Cameroon carrier prefix', () => {

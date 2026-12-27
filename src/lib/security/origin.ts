@@ -69,6 +69,13 @@ export function isTrustedSameOriginRequest(request: {
     return allowedOrigins.has(parsedRefererOrigin);
   }
 
-  // Non-browser API clients (curl, server-to-server) omit Origin/Referer.
+  // Block authenticated mutating requests that strip both Origin and Referer
+  // unless the browser explicitly attests same-origin via Sec-Fetch-Site.
+  const cookieHeader = request.headers.get('cookie') ?? '';
+  if (/(?:^|;\s*)__session=/.test(cookieHeader) && fetchSite !== 'same-origin') {
+    return false;
+  }
+
+  // Unauthenticated / webhook API clients (curl, server-to-server) omit Origin/Referer.
   return true;
 }

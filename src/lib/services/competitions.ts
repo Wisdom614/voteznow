@@ -156,6 +156,26 @@ export const listEvents = cache(async (organizerId?: string): Promise<EventDocum
   return loadEventsCached(organizerId ?? '');
 });
 
+/**
+ * Resolves an event by slug from the cached events list (0 Firestore reads on cache hits and 404 scans).
+ */
+export async function getCachedEventBySlug(slug: string): Promise<EventDocument | null> {
+  const normalized = slug.trim();
+  if (!normalized) return null;
+  const events = await listEvents();
+  return events.find((event) => event.slug === normalized) ?? null;
+}
+
+/**
+ * Resolves an event by ID from the cached events list (0 Firestore reads on cache hits and 404 scans).
+ */
+export async function getCachedEventById(eventId: string): Promise<EventDocument | null> {
+  const normalized = eventId.trim();
+  if (!normalized) return null;
+  const events = await listEvents();
+  return events.find((event) => event.id === normalized) ?? null;
+}
+
 export async function createDraftEvent(
   input: z.infer<typeof createEventSchema>,
   actor: SessionUser,

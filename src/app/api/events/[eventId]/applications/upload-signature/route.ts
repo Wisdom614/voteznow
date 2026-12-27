@@ -5,15 +5,23 @@ import {
   getClientIp,
   rateLimitResponse,
 } from '@/lib/security/rate-limit';
-import { getEventById, getEventBySlug } from '@/lib/services/competitions';
+import { getCachedEventById, getCachedEventBySlug } from '@/lib/services/competitions';
 import { isEventAcceptingApplications } from '@/lib/utils/event-lifecycle';
+
+const SAFE_EVENT_REF_RE = /^[a-zA-Z0-9_-]{2,128}$/;
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ eventId: string }> },
 ) {
+  const fetchSite = request.headers.get('sec-fetch-site')?.toLowerCase().trim();
+  const hasOrigin = Boolean(request.headers.get('origin'));
+  if (fetchSite !== 'same-origin' && !hasOrigin) {
+    return NextResponse.json({ error: 'Browser origin verification required.' }, { status: 403 });
+  }
+
   const ip = getClientIp(request.headers);
-  const limit = checkRateLimit(`apply-upload:${ip}`, 12, 15 * 60_000);
+  const limit = checkRateLimit(`apply-upload:${ip}`, 6, 15 * 60_000);
   if (!limit.allowed) {
     return rateLimitResponse(
       limit.retryAfterSeconds,
@@ -22,8 +30,12 @@ export async function POST(
   }
 
   const { eventId } = await context.params;
+  if (!SAFE_EVENT_REF_RE.test(eventId)) {
+    return NextResponse.json({ error: 'Invalid event reference.' }, { status: 400 });
+  }
+
   try {
-    const event = (await getEventBySlug(eventId)) ?? (await getEventById(eventId));
+    const event = (await getCachedEventBySlug(eventId)) ?? (await getCachedEventById(eventId));
     if (!event) {
       return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
     }

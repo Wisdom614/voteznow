@@ -11,7 +11,7 @@ import { initializeVoteSchema } from '@/validations/schemas';
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const ipLimit = checkRateLimit(`vote-init:ip:${ip}`, 12, 60_000);
+  const ipLimit = checkRateLimit(`vote-init:ip:${ip}`, 8, 60_000);
   if (!ipLimit.allowed) {
     return rateLimitResponse(
       ipLimit.retryAfterSeconds,
@@ -30,11 +30,18 @@ export async function POST(request: NextRequest) {
   }
 
   const phoneDigits = parsed.data.phoneNumber.replace(/\D+/g, '').replace(/^237/, '');
-  const phoneLimit = checkRateLimit(`vote-init:phone:${phoneDigits}`, 5, 60_000);
+  const phoneLimit = checkRateLimit(`vote-init:phone:${phoneDigits}`, 3, 60_000);
   if (!phoneLimit.allowed) {
     return rateLimitResponse(
       phoneLimit.retryAfterSeconds,
       'Too many payment prompts sent to this number. Please wait a minute.',
+    );
+  }
+  const phoneBurstLimit = checkRateLimit(`vote-init:phone-15m:${phoneDigits}`, 10, 15 * 60_000);
+  if (!phoneBurstLimit.allowed) {
+    return rateLimitResponse(
+      phoneBurstLimit.retryAfterSeconds,
+      'Too many payment prompts sent to this number recently. Please try again later.',
     );
   }
 
@@ -73,6 +80,15 @@ export async function POST(request: NextRequest) {
               'Enter an MTN MoMo (67X, 650–654, 680–683) or Orange Money (69X, 655–659, 686–689) number.',
           },
           { status: 400 },
+        );
+      }
+      if (error.message === 'IDEMPOTENCY_KEY_CONFLICT') {
+        return NextResponse.json(
+          {
+            error:
+              'This payment request key was already used for a different order. Please refresh and try again.',
+          },
+          { status: 409 },
         );
       }
       if (error.message === 'AMOUNT_BELOW_MINIMUM') {

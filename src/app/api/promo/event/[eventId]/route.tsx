@@ -1,7 +1,11 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
 import { getServerSession } from '@/lib/auth/session';
-import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import {
+  getCachedEventById,
+  getEventById,
+  listEventContestants,
+} from '@/lib/services/competitions';
 import { formatShortDate } from '@/lib/i18n/locale';
 import {
   renderEventLaunchPosterElement,
@@ -68,12 +72,14 @@ function toIso(value: unknown): string | null {
   return null;
 }
 
+const SAFE_EVENT_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ eventId: string }> },
 ) {
   const ip = getClientIp(request.headers);
-  const limit = checkRateLimit(`promo-event:${ip}`, 30, 60_000);
+  const limit = checkRateLimit(`promo-event:${ip}`, 15, 60_000);
   if (!limit.allowed) {
     return rateLimitResponse(
       limit.retryAfterSeconds,
@@ -82,7 +88,7 @@ export async function GET(
   }
 
   const { eventId } = await context.params;
-  if (!eventId || eventId.length > 128) {
+  if (!SAFE_EVENT_ID_RE.test(eventId)) {
     return new Response('Invalid event ID.', { status: 400 });
   }
 
@@ -101,17 +107,24 @@ export async function GET(
   const format: PosterFormat = sp.get('format') === 'square' ? 'square' : 'story';
   const shouldDownload = sp.get('download') === '1';
 
-  const db = getFirebaseAdminFirestore();
-  const [eventSnap, fonts] = await Promise.all([
-    db.collection('events').doc(eventId).get(),
+  const [cachedEvent, fonts] = await Promise.all([
+    getCachedEventById(eventId),
     loadPosterFonts(),
   ]);
 
-  if (!eventSnap.exists) {
+  let eventData = cachedEvent;
+  let sessionCache: Awaited<ReturnType<typeof getServerSession>> | undefined;
+  if (!eventData) {
+    sessionCache = await getServerSession();
+    if (sessionCache && (sessionCache.role === 'super_admin' || sessionCache.role === 'organizer')) {
+      eventData = await getEventById(eventId);
+    }
+  }
+
+  if (!eventData) {
     return new Response('Event not found.', { status: 404 });
   }
 
-  const eventData = eventSnap.data() as Record<string, unknown>;
   const isPublic = Boolean(eventData.published) || eventData.status === 'active';
   const closesAtIso = toIso(eventData.closesAt);
   const votingClosedAtIso = toIso(eventData.votingClosedAt);
@@ -126,7 +139,7 @@ export async function GET(
   // Protect unpublished drafts and unannounced winner posters.
   const needsOwnerAuth = !isPublic || (variant === 'winner' && phase !== 'announced');
   if (needsOwnerAuth) {
-    const session = await getServerSession();
+    const session = sessionCache !== undefined ? sessionCache : await getServerSession();
     const organizerId = String(eventData.organizerId ?? '');
     if (!session || (session.role !== 'super_admin' && session.uid !== organizerId)) {
       return new Response(
@@ -186,26 +199,16 @@ export async function GET(
 
   try {
     if (variant === 'winner') {
-      const cSnap = await db
-        .collection('events')
-        .doc(eventId)
-        .collection('contestants')
-        .orderBy('votes', 'desc')
-        .limit(25)
-        .get();
-
-      const rawList = cSnap.docs.map((doc) => {
-        const c = doc.data() as Record<string, unknown>;
-        return {
-          id: doc.id,
-          name: String(c.name ?? 'Finalist'),
-          number: String(c.number ?? '00'),
-          category: typeof c.category === 'string' ? c.category : null,
-          city: typeof c.city === 'string' ? c.city : null,
-          votes: Number(c.votes ?? 0),
-          photoUrl: typeof c.photoUrl === 'string' ? c.photoUrl : null,
-        };
-      });
+      const cachedContestants = await listEventContestants(eventId);
+      const rawList = cachedContestants.slice(0, 25).map((c) => ({
+        id: c.id,
+        name: String(c.name ?? 'Finalist'),
+        number: String(c.number ?? '00'),
+        category: typeof c.category === 'string' ? c.category : null,
+        city: typeof c.city === 'string' ? c.city : null,
+        votes: Number(c.votes ?? 0),
+        photoUrl: typeof c.photoUrl === 'string' ? c.photoUrl : null,
+      }));
 
       const announcedIds = Array.isArray(eventData.announcedWinnerIds)
         ? (eventData.announcedWinnerIds as string[])
@@ -270,28 +273,18 @@ export async function GET(
     }
 
     if (variant === 'countdown' || variant === 'standings') {
-      const cSnap = await db
-        .collection('events')
-        .doc(eventId)
-        .collection('contestants')
-        .orderBy('votes', 'desc')
-        .limit(10)
-        .get();
-
+      const cachedContestants = await listEventContestants(eventId);
       const resultsVisible =
         eventData.resultVisibility === 'live' || Boolean(winnersAnnouncedAtIso);
 
-      const rawList = cSnap.docs.map((doc) => {
-        const c = doc.data() as Record<string, unknown>;
-        return {
-          id: doc.id,
-          name: String(c.name ?? 'Finalist'),
-          number: String(c.number ?? '00'),
-          category: typeof c.category === 'string' ? c.category : null,
-          votes: Number(c.votes ?? 0),
-          photoUrl: typeof c.photoUrl === 'string' ? c.photoUrl : null,
-        };
-      });
+      const rawList = cachedContestants.slice(0, 10).map((c) => ({
+        id: c.id,
+        name: String(c.name ?? 'Finalist'),
+        number: String(c.number ?? '00'),
+        category: typeof c.category === 'string' ? c.category : null,
+        votes: Number(c.votes ?? 0),
+        photoUrl: typeof c.photoUrl === 'string' ? c.photoUrl : null,
+      }));
 
       const sorted = resultsVisible
         ? sortContestantsByVotes(rawList)
@@ -344,26 +337,20 @@ export async function GET(
     let totalContestants = 0;
 
     if (variant === 'launch') {
-      const cSnap = await db
-        .collection('events')
-        .doc(eventId)
-        .collection('contestants')
-        .orderBy('number', 'asc')
-        .limit(12)
-        .get();
-      totalContestants = cSnap.size;
-      contestants = cSnap.docs.slice(0, 3).map((doc) => {
-        const c = doc.data() as Record<string, unknown>;
-        return {
-          name: String(c.name ?? 'Finalist'),
-          number: String(c.number ?? '00'),
-          photoUrl: toPosterPhotoUrl(
-            typeof c.photoUrl === 'string' ? c.photoUrl : null,
-            360,
-            440,
-          ),
-        };
-      });
+      const cachedContestants = await listEventContestants(eventId);
+      const byNumber = [...cachedContestants]
+        .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }))
+        .slice(0, 12);
+      totalContestants = byNumber.length;
+      contestants = byNumber.slice(0, 3).map((c) => ({
+        name: String(c.name ?? 'Finalist'),
+        number: String(c.number ?? '00'),
+        photoUrl: toPosterPhotoUrl(
+          typeof c.photoUrl === 'string' ? c.photoUrl : null,
+          360,
+          440,
+        ),
+      }));
     }
 
     const eventUrl = `${baseOrigin}/events/${encodeURIComponent(eventSlug)}`;

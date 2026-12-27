@@ -27,12 +27,14 @@ function displayHost(origin: string): string {
   }
 }
 
+const SAFE_CONTESTANT_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ contestantId: string }> },
 ) {
   const ip = getClientIp(request.headers);
-  const limit = checkRateLimit(`promo-poster:${ip}`, 30, 60_000);
+  const limit = checkRateLimit(`promo-poster:${ip}`, 15, 60_000);
   if (!limit.allowed) {
     return rateLimitResponse(
       limit.retryAfterSeconds,
@@ -41,6 +43,9 @@ export async function GET(
   }
 
   const { contestantId } = await context.params;
+  if (!SAFE_CONTESTANT_ID_RE.test(contestantId)) {
+    return new Response('Invalid contestant ID.', { status: 400 });
+  }
   const sp = request.nextUrl.searchParams;
   const format: PosterFormat = sp.get('format') === 'square' ? 'square' : 'story';
   const eventSlug = sp.get('eventSlug')?.trim() || '';
