@@ -1,9 +1,42 @@
 import { z } from 'zod';
 import { isAllowedCloudinaryImageUrl } from '@/lib/cloudinary/url';
+import { normalizeAndValidateExternalUrl } from '@/lib/security/external-url';
 import {
   detectCameroonCarrier,
   normalizeCameroonLocalPhone,
 } from '@/lib/constants/cameroon-carriers';
+
+const externalWebsiteUrlSchema = z.preprocess(
+  (val) => {
+    if (val == null) return null;
+    if (typeof val !== 'string') return val;
+    const trimmed = val.trim();
+    return trimmed === '' ? null : trimmed;
+  },
+  z
+    .string()
+    .nullable()
+    .optional()
+    .superRefine((val, ctx) => {
+      if (!val) return;
+      const result = normalizeAndValidateExternalUrl(val);
+      if (!result.valid) {
+        const message =
+          result.reason === 'protocol'
+            ? 'Please use a secure https:// website link.'
+            : result.reason === 'homograph'
+              ? 'Internationalised or lookalike domains are not permitted.'
+              : result.reason === 'too_long'
+                ? 'Website link is too long (max 2,048 characters).'
+                : 'Enter a valid public website URL (e.g. https://yourstartup.cm).';
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+      }
+    })
+    .transform((val) => {
+      if (!val) return null;
+      return normalizeAndValidateExternalUrl(val).normalized;
+    }),
+);
 
 function cloudinaryImageUrlSchema(message: string) {
   return z
@@ -159,6 +192,7 @@ export const createContestantSchema = z.object({
     .max(160, 'Tagline cannot exceed 160 characters.')
     .optional()
     .nullable(),
+  websiteUrl: externalWebsiteUrlSchema,
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex code.')
@@ -190,6 +224,7 @@ export const createApplicationSchema = z.object({
     .max(160, 'Tagline cannot exceed 160 characters.')
     .optional()
     .nullable(),
+  websiteUrl: externalWebsiteUrlSchema,
   bio: z
     .string()
     .trim()
@@ -235,6 +270,7 @@ export const contestantSelfUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   city: z.string().trim().max(80).optional().nullable(),
   tagline: z.string().trim().max(160).optional().nullable(),
+  websiteUrl: externalWebsiteUrlSchema,
   bio: z.string().trim().min(10).max(1000).optional(),
   photoUrl: cloudinaryImageUrlSchema('Photo must be a valid image URL.')
     .optional()

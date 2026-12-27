@@ -571,6 +571,9 @@
     "shareToGetVotes": "Share to get votes",
     "shareProfile": "Share profile",
     "aboutName": "About {name}",
+    "officialWebsite": "Website",
+    "externalLinkNote": "External link",
+    "visitWebsite": "Visit website",
     "moreTerm": "More {termPlural}",
     "shareHeading": "Share {name}",
     "shareSubtitle": "Send a direct link so friends and groups can vote in seconds.",
@@ -965,6 +968,9 @@
     "category": "Category",
     "cityRegion": "City / region",
     "shortTagline": "Short tagline (optional)",
+    "websiteUrlLabel": "Website link (optional)",
+    "websiteUrlPlaceholder": "https://yourstartup.cm",
+    "inspectWebsite": "Open external website in a new tab",
     "accentColour": "Accent colour",
     "shortBio": "Short bio",
     "contestantPhoto": "Contestant photo (Cloudinary)",
@@ -1274,6 +1280,8 @@
     "displayName": "Display name",
     "cityRegion": "City / region",
     "campaignTagline": "Campaign tagline",
+    "websiteUrl": "Website link (optional)",
+    "websiteUrlPlaceholder": "https://yourstartup.cm",
     "shortBio": "Short bio",
     "unlinkedHint": "No active contestant document is linked to your account yet. An organiser or admin can link your UID when adding you to the active competition.",
     "savedFirestore": "Profile saved to Firestore.",
@@ -1548,6 +1556,13 @@
     "startupSubmitCta": "Submit startup",
     "draftRestored": "Draft saved",
     "editStep1": "Edit details",
-    "editStep2": "Edit pitch & logo"
+    "editStep2": "Edit pitch & logo",
+    "websiteLabel": "Website or demo link",
+    "websitePlaceholder": "https://yourstartup.cm",
+    "websiteHint": "Secure https:// link only (optional)",
+    "addWebsite": "+ Add website link",
+    "errWebsite": "Enter a valid public website URL (e.g. https://yourstartup.cm).",
+    "errWebsiteHttps": "Please use a secure https:// link.",
+    "websitePreviewOk": "Verified link: {host}"
   }
 }

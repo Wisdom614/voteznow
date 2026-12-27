@@ -1,12 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Save } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, Globe, Save } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ContestantDocument, EventDocument, UserRole } from '@/types/domain';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import {
+  formatExternalUrlDisplay,
+  getSafeExternalHref,
+} from '@/lib/security/external-url';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 import { ImageUploadField } from '@/components/shared/image-upload-field';
 import styles from '@/app/(contestant)/contestant/contestant-page.module.css';
@@ -29,6 +33,7 @@ export function ContestantProfileEditor({
   const [tagline, setTagline] = useState(
     contestant?.tagline ?? 'Every voice builds a brighter tomorrow.',
   );
+  const [websiteUrl, setWebsiteUrl] = useState(contestant?.websiteUrl ?? '');
   const [bio, setBio] = useState(
     contestant?.bio ?? 'A law student and community literacy advocate from Yaoundé.',
   );
@@ -71,6 +76,7 @@ export function ContestantProfileEditor({
           name,
           city: city || null,
           tagline: tagline || null,
+          websiteUrl: websiteUrl.trim() || null,
           bio,
           photoUrl,
           photoPublicId,
@@ -143,6 +149,32 @@ export function ContestantProfileEditor({
             </p>
             <h3>{name}</h3>
             {tagline && <p className={styles.previewTagline}>“{tagline}”</p>}
+            {(() => {
+              const safeHref = getSafeExternalHref(websiteUrl);
+              const host = formatExternalUrlDisplay(safeHref);
+              if (!safeHref || !host) return null;
+              return (
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-jetbrains-mono), monospace',
+                    color: '#0e8a73',
+                    marginBottom: 6,
+                  }}
+                >
+                  <Globe size={13} aria-hidden="true" />
+                  <span>{host}</span>
+                  <ExternalLink size={11} aria-hidden="true" />
+                </a>
+              );
+            })()}
             <p>{bio}</p>
             <div className={styles.previewMeta}>
               <span>
@@ -207,6 +239,19 @@ export function ContestantProfileEditor({
                 value={tagline}
                 onChange={(e) => {
                   setTagline(e.target.value);
+                  setSavedMessage(null);
+                }}
+              />
+            </label>
+            <label className={styles.field}>
+              {t('websiteUrl')}
+              <input
+                type="url"
+                inputMode="url"
+                placeholder={t('websiteUrlPlaceholder')}
+                value={websiteUrl}
+                onChange={(e) => {
+                  setWebsiteUrl(e.target.value);
                   setSavedMessage(null);
                 }}
               />

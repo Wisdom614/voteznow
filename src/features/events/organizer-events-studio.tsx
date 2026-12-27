@@ -289,6 +289,7 @@ export function OrganizerEventsStudio({
   const [cCategory, setCCategory] = useState('People’s Choice');
   const [cCity, setCCity] = useState('');
   const [cTagline, setCTagline] = useState('');
+  const [cWebsiteUrl, setCWebsiteUrl] = useState('');
   const [cBio, setCBio] = useState('');
   const [cColor, setCColor] = useState('#b76e59');
   const [cPhotoUrl, setCPhotoUrl] = useState<string | null>(null);
@@ -301,6 +302,7 @@ export function OrganizerEventsStudio({
   const [ecCategory, setEcCategory] = useState('');
   const [ecCity, setEcCity] = useState('');
   const [ecTagline, setEcTagline] = useState('');
+  const [ecWebsiteUrl, setEcWebsiteUrl] = useState('');
   const [ecBio, setEcBio] = useState('');
   const [ecColor, setEcColor] = useState('#b76e59');
   const [ecPhotoUrl, setEcPhotoUrl] = useState<string | null>(null);
@@ -351,6 +353,7 @@ export function OrganizerEventsStudio({
       category: t('category'),
       city: t('cityRegion'),
       tagline: t('shortTagline'),
+      websiteUrl: t('websiteUrlLabel'),
       bio: t('shortBio'),
       color: t('accentColour'),
       photoUrl: t('contestantPhoto'),
@@ -734,6 +737,7 @@ export function OrganizerEventsStudio({
           category: cCategory.trim(),
           city: cCity.trim() || null,
           tagline: cTagline.trim() || null,
+          websiteUrl: cWebsiteUrl.trim() || null,
           bio: cBio.trim(),
           color: cColor,
           photoUrl: cPhotoUrl,
@@ -768,6 +772,7 @@ export function OrganizerEventsStudio({
       setCNumber(String(selectedContestants.length + 2).padStart(2, '0'));
       setCCity('');
       setCTagline('');
+      setCWebsiteUrl('');
       setCBio('');
       setCPhotoUrl(null);
       setCPhotoPublicId(null);
@@ -791,6 +796,7 @@ export function OrganizerEventsStudio({
     setEcCategory(c.category);
     setEcCity(c.city ?? '');
     setEcTagline(c.tagline ?? '');
+    setEcWebsiteUrl(c.websiteUrl ?? '');
     setEcBio(c.bio);
     setEcColor(c.color || '#b76e59');
     setEcPhotoUrl(c.photoUrl ?? null);
@@ -833,6 +839,7 @@ export function OrganizerEventsStudio({
             category: ecCategory.trim(),
             city: ecCity.trim() || null,
             tagline: ecTagline.trim() || null,
+            websiteUrl: ecWebsiteUrl.trim() || null,
             bio: ecBio.trim(),
             color: ecColor,
             photoUrl: ecPhotoUrl,
@@ -2181,6 +2188,26 @@ export function OrganizerEventsStudio({
                       <span className={styles.fieldError}>{contestantErrors.tagline}</span>
                     )}
                   </label>
+                  <label
+                    className={`${styles.field} ${contestantErrors.websiteUrl ? styles.fieldInvalid : ''}`}
+                    data-field="cadd-websiteUrl"
+                  >
+                    {t('websiteUrlLabel')}
+                    <input
+                      type="url"
+                      inputMode="url"
+                      placeholder={t('websiteUrlPlaceholder')}
+                      value={cWebsiteUrl}
+                      aria-invalid={Boolean(contestantErrors.websiteUrl)}
+                      onChange={(e) => {
+                        setCWebsiteUrl(e.target.value);
+                        clearFieldError(setContestantErrors, 'websiteUrl');
+                      }}
+                    />
+                    {contestantErrors.websiteUrl && (
+                      <span className={styles.fieldError}>{contestantErrors.websiteUrl}</span>
+                    )}
+                  </label>
                   <label className={styles.field}>
                     {t('accentColour')}
                     <input
@@ -2475,6 +2502,28 @@ export function OrganizerEventsStudio({
                           {editContestantErrors.tagline && (
                             <span className={styles.fieldError}>
                               {editContestantErrors.tagline}
+                            </span>
+                          )}
+                        </label>
+                        <label
+                          className={`${styles.field} ${editContestantErrors.websiteUrl ? styles.fieldInvalid : ''}`}
+                          data-field="cedit-websiteUrl"
+                        >
+                          {t('websiteUrlLabel')}
+                          <input
+                            type="url"
+                            inputMode="url"
+                            placeholder={t('websiteUrlPlaceholder')}
+                            value={ecWebsiteUrl}
+                            aria-invalid={Boolean(editContestantErrors.websiteUrl)}
+                            onChange={(e) => {
+                              setEcWebsiteUrl(e.target.value);
+                              clearFieldError(setEditContestantErrors, 'websiteUrl');
+                            }}
+                          />
+                          {editContestantErrors.websiteUrl && (
+                            <span className={styles.fieldError}>
+                              {editContestantErrors.websiteUrl}
                             </span>
                           )}
                         </label>

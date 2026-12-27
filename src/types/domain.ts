@@ -94,6 +94,7 @@ export interface ContestantDocument {
   bio: string;
   city?: string | null;
   tagline?: string | null;
+  websiteUrl?: string | null;
   color: string;
   photoUrl?: string | null;
   photoPublicId?: string | null;
@@ -113,6 +114,7 @@ export interface ContestantApplicationDocument {
   bio: string;
   city?: string | null;
   tagline?: string | null;
+  websiteUrl?: string | null;
   color: string;
   photoUrl?: string | null;
   photoPublicId?: string | null;

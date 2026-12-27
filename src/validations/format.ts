@@ -37,6 +37,7 @@ const FIELD_LABELS: Record<string, string> = {
   bio: 'Bio',
   city: 'City',
   tagline: 'Tagline',
+  websiteUrl: 'Website link',
   color: 'Accent colour',
   photoUrl: 'Photo URL',
 };

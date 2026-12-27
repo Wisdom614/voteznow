@@ -6,6 +6,7 @@ import {
   CircleAlert,
   Copy,
   ExternalLink,
+  Globe,
   MessageCircle,
   UserCheck,
   X,
@@ -15,6 +16,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatDateTime } from '@/lib/i18n/locale';
+import {
+  formatExternalUrlDisplay,
+  getSafeExternalHref,
+} from '@/lib/security/external-url';
 import {
   buildApprovalWhatsappMessage,
   buildInviteToApplyMessage,
@@ -395,6 +400,36 @@ export function OrganizerApplicationsQueue({
                 </div>
 
                 {app.tagline && <p className={styles.appTagline}>“{app.tagline}”</p>}
+                {(() => {
+                  const safeUrl = getSafeExternalHref(app.websiteUrl);
+                  const displayHost = formatExternalUrlDisplay(safeUrl);
+                  if (!safeUrl || !displayHost) return null;
+                  return (
+                    <a
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow ugc"
+                      className={styles.appWhatsappLink}
+                      style={{
+                        width: 'fit-content',
+                        maxWidth: '100%',
+                        fontFamily: 'var(--font-jetbrains-mono), monospace',
+                        fontSize: 12,
+                        marginBottom: 8,
+                        background: '#f1f5f9',
+                        color: '#0f172a',
+                        borderColor: '#cbd5e1',
+                      }}
+                      title={t('inspectWebsite')}
+                    >
+                      <Globe size={13} aria-hidden="true" />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {displayHost}
+                      </span>
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                  );
+                })()}
                 <p className={styles.appBio}>{app.bio}</p>
 
                 <div className={styles.appContactRow}>

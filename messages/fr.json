@@ -571,6 +571,9 @@
     "shareToGetVotes": "Partager pour voter",
     "shareProfile": "Partager le profil",
     "aboutName": "À propos de {name}",
+    "officialWebsite": "Site web",
+    "externalLinkNote": "Lien externe",
+    "visitWebsite": "Visiter le site",
     "moreTerm": "Autres {termPlural}",
     "shareHeading": "Partager {name}",
     "shareSubtitle": "Envoyez un lien direct pour que vos proches votent en quelques secondes.",
@@ -965,6 +968,9 @@
     "category": "Catégorie",
     "cityRegion": "Ville / région",
     "shortTagline": "Slogan court (optionnel)",
+    "websiteUrlLabel": "Lien du site web (optionnel)",
+    "websiteUrlPlaceholder": "https://votrestartup.cm",
+    "inspectWebsite": "Ouvrir le site externe dans un nouvel onglet",
     "accentColour": "Couleur d'accent",
     "shortBio": "Biographie courte",
     "contestantPhoto": "Photo du candidat (Cloudinary)",
@@ -1274,6 +1280,8 @@
     "displayName": "Nom affiché",
     "cityRegion": "Ville / région",
     "campaignTagline": "Slogan de campagne",
+    "websiteUrl": "Lien du site web (optionnel)",
+    "websiteUrlPlaceholder": "https://votrestartup.cm",
     "shortBio": "Biographie courte",
     "unlinkedHint": "Aucun profil candidat actif n'est lié à votre compte. Un organisateur ou admin peut associer votre UID.",
     "savedFirestore": "Profil enregistré dans Firestore.",
@@ -1548,6 +1556,13 @@
     "startupSubmitCta": "Soumettre la startup",
     "draftRestored": "Brouillon enregistré",
     "editStep1": "Modifier les infos",
-    "editStep2": "Modifier logo & pitch"
+    "editStep2": "Modifier logo & pitch",
+    "websiteLabel": "Site web ou lien démo",
+    "websitePlaceholder": "https://votrestartup.cm",
+    "websiteHint": "Lien sécurisé https:// uniquement (optionnel)",
+    "addWebsite": "+ Ajouter un lien web",
+    "errWebsite": "Entrez une URL publique valide (ex. https://votrestartup.cm).",
+    "errWebsiteHttps": "Utilisez un lien sécurisé https://.",
+    "websitePreviewOk": "Lien vérifié : {host}"
   }
 }

@@ -19,6 +19,7 @@ import {
 } from '@/lib/services/competitions';
 import { getOrganizerSettings } from '@/lib/services/organizer-settings';
 import { PUBLIC_COMPETITION_TAG } from '@/lib/services/public-cache';
+import { getSafeExternalHref } from '@/lib/security/external-url';
 import {
   getEventVotingPhase,
   isEventAcceptingApplications,
@@ -67,6 +68,7 @@ export interface PublicContestant {
   bio: string;
   city?: string | null;
   tagline?: string | null;
+  websiteUrl?: string | null;
   votes: number | null;
   rank: number | null;
   category: string;
@@ -147,6 +149,7 @@ function mapLiveEventAndContestants(
       bio: item.bio,
       city: item.city ?? null,
       tagline: item.tagline ?? null,
+      websiteUrl: getSafeExternalHref(item.websiteUrl),
       votes: resultsVisible ? item.votes ?? 0 : null,
       rank: resultsVisible ? ranks[index] : null,
       category: item.category,

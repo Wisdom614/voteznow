@@ -5600,6 +5600,38 @@
   overflow: hidden;
 }
 
+.contestant-site-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--tpl-link, #0e8a73) !important;
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  min-height: 24px;
+}
+
+.contestant-site-link span {
+  display: inline !important;
+  margin: 0 !important;
+  color: inherit !important;
+  font-size: inherit !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contestant-site-link:hover {
+  text-decoration: underline;
+}
+
 .tpl-scope[data-template='startup'] .contestant-card {
   position: relative;
   background: #ffffff;

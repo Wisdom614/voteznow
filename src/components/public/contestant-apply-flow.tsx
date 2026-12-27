@@ -8,6 +8,8 @@ import {
   Camera,
   Check,
   Copy,
+  ExternalLink,
+  Globe,
   Loader2,
   MessageCircle,
   UserRound,
@@ -17,6 +19,10 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { uploadImageToCloudinary } from '@/lib/cloudinary/upload';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
+import {
+  formatExternalUrlDisplay,
+  normalizeAndValidateExternalUrl,
+} from '@/lib/security/external-url';
 import type { PublicEvent } from '@/lib/services/public-data';
 import { buildApplicationWhatsappMessage, buildWhatsappUrl } from '@/lib/utils/whatsapp';
 import { formatContestantNumber } from '@/lib/utils/ranking';
@@ -37,6 +43,7 @@ type DraftState = {
   applicantPhone: string;
   applicantEmail: string;
   tagline: string;
+  websiteUrl: string;
   bio: string;
   color: string;
   photoUrl: string | null;
@@ -90,6 +97,8 @@ export function ContestantApplyFlow({
   const [showEmail, setShowEmail] = useState(false);
   const [tagline, setTagline] = useState('');
   const [showTagline, setShowTagline] = useState(isStartup);
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [showWebsite, setShowWebsite] = useState(isStartup);
   const [bio, setBio] = useState('');
   const [color, setColor] = useState(SWATCH_COLORS[0]);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -124,6 +133,10 @@ export function ContestantApplyFlow({
           setTagline(saved.tagline);
           setShowTagline(true);
         }
+        if (saved.websiteUrl) {
+          setWebsiteUrl(saved.websiteUrl);
+          setShowWebsite(true);
+        }
         if (saved.bio) setBio(saved.bio);
         if (saved.color) setColor(saved.color);
         if (saved.photoUrl) setPhotoUrl(saved.photoUrl);
@@ -149,6 +162,7 @@ export function ContestantApplyFlow({
         applicantPhone,
         applicantEmail,
         tagline,
+        websiteUrl,
         bio,
         color,
         photoUrl,
@@ -168,6 +182,7 @@ export function ContestantApplyFlow({
     applicantPhone,
     applicantEmail,
     tagline,
+    websiteUrl,
     bio,
     color,
     photoUrl,
@@ -220,6 +235,12 @@ export function ContestantApplyFlow({
   const validateStep2 = (): Record<string, string> => {
     const errs: Record<string, string> = {};
     if (bio.trim().length < 10) errs.bio = t('errBio');
+    if (websiteUrl.trim()) {
+      const check = normalizeAndValidateExternalUrl(websiteUrl);
+      if (!check.valid) {
+        errs.websiteUrl = check.reason === 'protocol' ? t('errWebsiteHttps') : t('errWebsite');
+      }
+    }
     return errs;
   };
 
@@ -279,6 +300,9 @@ export function ContestantApplyFlow({
           applicantPhone: normalizedPhone,
           applicantEmail: applicantEmail.trim() || null,
           tagline: tagline.trim() || null,
+          websiteUrl: websiteUrl.trim()
+            ? normalizeAndValidateExternalUrl(websiteUrl).normalized ?? websiteUrl.trim()
+            : null,
           bio: bio.trim(),
           color,
           photoUrl,
@@ -403,6 +427,11 @@ export function ContestantApplyFlow({
   }
 
   const bioLen = bio.trim().length;
+  const websiteCheck = useMemo(
+    () => normalizeAndValidateExternalUrl(websiteUrl),
+    [websiteUrl],
+  );
+  const websitePreview = websiteUrl.trim() && websiteCheck.valid ? formatExternalUrlDisplay(websiteCheck.normalized) : null;
 
   return (
     <main className={`site-wrap ${styles.page}`}>
@@ -711,6 +740,58 @@ export function ContestantApplyFlow({
                 {errors.bio && <span className={styles.fieldError}>{errors.bio}</span>}
               </label>
 
+              {showWebsite || isStartup ? (
+                <label className={`${styles.field} ${errors.websiteUrl ? styles.fieldInvalid : ''}`}>
+                  <span>
+                    {t('websiteLabel')} <span className={styles.fieldOpt}>({t('optional')})</span>
+                  </span>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    autoComplete="url"
+                    data-apply-field="websiteUrl"
+                    value={websiteUrl}
+                    onChange={(e) => {
+                      setWebsiteUrl(e.target.value);
+                      clearError('websiteUrl');
+                    }}
+                    onBlur={() => {
+                      if (!websiteUrl.trim()) return;
+                      const check = normalizeAndValidateExternalUrl(websiteUrl);
+                      if (check.valid && check.normalized) {
+                        setWebsiteUrl(check.normalized);
+                        clearError('websiteUrl');
+                      } else if (!check.valid) {
+                        setErrors((prev) => ({
+                          ...prev,
+                          websiteUrl:
+                            check.reason === 'protocol' ? t('errWebsiteHttps') : t('errWebsite'),
+                        }));
+                      }
+                    }}
+                    placeholder={t('websitePlaceholder')}
+                  />
+                  {errors.websiteUrl ? (
+                    <span className={styles.fieldError}>{errors.websiteUrl}</span>
+                  ) : websitePreview ? (
+                    <span className={styles.websiteOk}>
+                      <Globe size={12} aria-hidden="true" />{' '}
+                      {t('websitePreviewOk', { host: websitePreview })}
+                    </span>
+                  ) : (
+                    <span className={styles.fieldHint}>{t('websiteHint')}</span>
+                  )}
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.optionalToggle}
+                  onClick={() => setShowWebsite(true)}
+                >
+                  {t('addWebsite')}
+                </button>
+              )}
+
               {!photoUrl && (
                 <div className={styles.field}>
                   <span>{t('accentColor')}</span>
@@ -754,6 +835,13 @@ export function ContestantApplyFlow({
                   </span>
                   <b>{name.trim()}</b>
                   {tagline.trim() && <span className={styles.previewTagline}>{tagline.trim()}</span>}
+                  {websitePreview && (
+                    <span className={styles.previewWebsite}>
+                      <Globe size={12} aria-hidden="true" />
+                      <span>{websitePreview}</span>
+                      <ExternalLink size={11} aria-hidden="true" />
+                    </span>
+                  )}
                   <p className={styles.previewBio}>{bio.trim()}</p>
                 </div>
               </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Crown, Lock, Trophy } from 'lucide-react';
+import { ArrowRight, Crown, ExternalLink, Globe, Lock, Trophy } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { Breadcrumbs } from '@/components/public/page-parts';
@@ -13,6 +13,10 @@ import { resolveEventLocale } from '@/i18n/server-locale';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import {
+  formatExternalUrlDisplay,
+  getSafeExternalHref,
+} from '@/lib/security/external-url';
 import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { getPublicEventBySlug } from '@/lib/services/public-data';
@@ -113,6 +117,8 @@ export default async function ContestantPage({
       : 0;
 
   const others = contestants.filter((x) => x.id !== contestant.id).slice(0, 3);
+  const safeWebsiteHref = getSafeExternalHref(contestant.websiteUrl);
+  const websiteDisplay = formatExternalUrlDisplay(safeWebsiteHref, 46);
   const initials = contestant.name
     .split(' ')
     .filter(Boolean)
@@ -292,6 +298,28 @@ export default async function ContestantPage({
                   label={tCand('shareToGetVotes')}
                 />
               </div>
+
+              {safeWebsiteHref && websiteDisplay && (
+                <a
+                  href={safeWebsiteHref}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  className={styles.websiteCard}
+                >
+                  <span className={styles.websiteIcon} aria-hidden="true">
+                    <Globe size={18} />
+                  </span>
+                  <span className={styles.websiteBody}>
+                    <small>
+                      {tCand('officialWebsite')} · {tCand('externalLinkNote')}
+                    </small>
+                    <b>{websiteDisplay}</b>
+                  </span>
+                  <span className={styles.websiteAction} aria-hidden="true">
+                    <ExternalLink size={16} />
+                  </span>
+                </a>
+              )}
 
               {contestant.bio && (
                 <div className={styles.bioBlock}>

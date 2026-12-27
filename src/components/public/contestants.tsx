@@ -1,12 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Check, Crown, Search, Share2, Trophy, X } from 'lucide-react';
+import { ArrowRight, Check, Crown, ExternalLink, Globe, Search, Share2, Trophy, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
+import {
+  formatExternalUrlDisplay,
+  getSafeExternalHref,
+} from '@/lib/security/external-url';
 import {
   formatContestantNumber,
   formatOrdinalRank,
@@ -43,6 +47,8 @@ export function ContestantCard({
 
   const profileHref = `/events/${eventSlug}/contestants/${contestant.slug}`;
   const voteHref = `/vote/${contestant.id}`;
+  const safeWebsiteHref = getSafeExternalHref(contestant.websiteUrl);
+  const websiteHost = formatExternalUrlDisplay(safeWebsiteHref, 28);
   const isWinner = Boolean(winnerIds?.includes(contestant.id));
   const metaParts = [
     contestant.category?.trim() || tPub('contestantCardLabel', { number: contestant.number }),
@@ -135,6 +141,18 @@ export function ContestantCard({
         </h3>
         {contestant.tagline?.trim() && (
           <p className="contestant-tagline">{contestant.tagline.trim()}</p>
+        )}
+        {safeWebsiteHref && websiteHost && (
+          <a
+            href={safeWebsiteHref}
+            target="_blank"
+            rel="noopener noreferrer nofollow ugc"
+            className="contestant-site-link"
+          >
+            <Globe size={12} aria-hidden="true" />
+            <span>{websiteHost}</span>
+            <ExternalLink size={10} aria-hidden="true" />
+          </a>
         )}
         <span>
           {resultsVisible && contestant.votes !== null

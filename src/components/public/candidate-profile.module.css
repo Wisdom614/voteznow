@@ -276,6 +276,71 @@
   border-top: 1px solid var(--tpl-border);
 }
 
+.websiteCard {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 12px 14px;
+  min-height: 58px;
+  border-radius: 10px;
+  border: 1px solid var(--tpl-border);
+  background: var(--tpl-card-bg);
+  color: var(--tpl-card-ink);
+  text-decoration: none;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.websiteCard:hover {
+  border-color: var(--tpl-accent);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(10, 14, 24, 0.06);
+}
+
+.websiteIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--tpl-soft);
+  color: var(--tpl-link);
+  flex: none;
+}
+
+.websiteBody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.websiteBody small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tpl-muted-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.websiteBody b {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tpl-card-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.websiteAction {
+  color: var(--tpl-muted-ink);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
 .bioBlock h2 {
   font-family: var(--tpl-font-display);
   font-size: 20px;
