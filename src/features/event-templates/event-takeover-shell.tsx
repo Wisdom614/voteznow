@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ArrowRight,
+  ArrowUp,
   ChevronDown,
   LayoutDashboard,
   Mail,
@@ -64,6 +66,12 @@ function EventLogoMark({ event }: { event: PublicEvent }) {
   );
 }
 
+function isNavHrefActive(pathname: string | null, href: string): boolean {
+  if (!pathname || href.includes('#')) return false;
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function EventTakeoverLayout({
   event,
   children,
@@ -71,10 +79,12 @@ export function EventTakeoverLayout({
   event: PublicEvent;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
   const tTpl = useTranslations(`templates.${event.template}`);
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [user, setUser] = useState<SessionSummary | null>(() => peekClientSessionUser() ?? null);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -102,6 +112,13 @@ export function EventTakeoverLayout({
             ? tNav('applyShort')
             : tNav('lineupShort')
           : tNav('voteShort');
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -157,7 +174,7 @@ export function EventTakeoverLayout({
 
   return (
     <TemplateScope template={event.template} className="ev-shell">
-      <header className="ev-header">
+      <header className={`ev-header${scrolled ? ' ev-header-scrolled' : ''}`}>
         <div className="site-wrap ev-header-inner">
           <Link href="/" className="ev-brand">
             <EventLogoMark event={event} />
@@ -168,11 +185,19 @@ export function EventTakeoverLayout({
           </Link>
 
           <nav className="ev-nav" aria-label={tNav('competitionNavAria')}>
-            {navLinks.map(([label, href]) => (
-              <Link key={href} href={href}>
-                {label}
-              </Link>
-            ))}
+            {navLinks.map(([label, href]) => {
+              const active = isNavHrefActive(pathname, href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={active ? 'active' : undefined}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="ev-header-actions">
@@ -273,11 +298,20 @@ export function EventTakeoverLayout({
             />
             <nav className="ev-mobile-nav" role="dialog" aria-modal="true" aria-label={tNav('competitionNavAria')}>
               <div className="ev-mobile-nav-group">
-                {navLinks.map(([label, href]) => (
-                  <Link key={href} href={href} onClick={() => setOpen(false)}>
-                    {label}
-                  </Link>
-                ))}
+                {navLinks.map(([label, href]) => {
+                  const active = isNavHrefActive(pathname, href);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className={active ? 'active' : undefined}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => setOpen(false)}
+                    >
+                      {label}
+                    </Link>
+                  );
+                })}
               </div>
 
               <div className="ev-mobile-divider" />
@@ -344,38 +378,51 @@ export function EventTakeoverLayout({
               </p>
             </div>
 
-            <div className="ev-footer-col">
-              <b>{tNav('thisVote')}</b>
-              <Link href="/#finalists">{termPlural}</Link>
-              <Link href="/leaderboard">{tNav('leaderboard')}</Link>
-              {hasRules && <Link href="/#rules">{tNav('officialRules')}</Link>}
-              <Link href="/#how-to-vote">{tNav('howToVote')}</Link>
-            </div>
+            <div className="ev-footer-cols">
+              <div className="ev-footer-col">
+                <b>{tNav('thisVote')}</b>
+                <Link href="/#finalists">{termPlural}</Link>
+                <Link href="/leaderboard">{tNav('leaderboard')}</Link>
+                {hasRules && <Link href="/#rules">{tNav('officialRules')}</Link>}
+                <Link href="/#how-to-vote">{tNav('howToVote')}</Link>
+              </div>
 
-            <div className="ev-footer-col">
-              <b>{tNav('contactInfo')}</b>
-              {event.supportEmail && (
-                <a
-                  href={`mailto:${event.supportEmail}`}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Mail size={13} /> {event.supportEmail}
-                </a>
-              )}
-              {event.supportPhone && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Phone size={13} /> {event.supportPhone}
-                </span>
-              )}
-              {!event.supportEmail && !event.supportPhone && (
-                <Link href="/contact">{tNav('contactOrganiser')}</Link>
-              )}
-              <Link href="/privacy">{tNav('privacy')}</Link>
-              <Link href="/terms">{tNav('terms')}</Link>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                <ShieldCheck size={14} /> {tNav('secureMobileMoney')}
-              </span>
+              <div className="ev-footer-col">
+                <b>{tNav('contactInfo')}</b>
+                {event.supportEmail && (
+                  <a
+                    href={`mailto:${event.supportEmail}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <Mail size={13} /> {event.supportEmail}
+                  </a>
+                )}
+                {event.supportPhone && (
+                  <span className="ev-footer-phone">
+                    <Phone size={13} /> {event.supportPhone}
+                  </span>
+                )}
+                {!event.supportEmail && !event.supportPhone && (
+                  <Link href="/contact">{tNav('contactOrganiser')}</Link>
+                )}
+                <Link href="/privacy">{tNav('privacy')}</Link>
+                <Link href="/terms">{tNav('terms')}</Link>
+              </div>
             </div>
+          </div>
+
+          <div className="ev-footer-trust" aria-label={tNav('secureMobileMoney')}>
+            <span className="ev-footer-trust-badge">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span>{tNav('secureMobileMoney')}</span>
+            </span>
+            <span className="ev-footer-trust-rails">
+              <span>{tNav('mtnMomoShort')}</span>
+              <i aria-hidden="true">·</i>
+              <span>{tNav('orangeMoneyShort')}</span>
+              <i aria-hidden="true">·</i>
+              <span>{tNav('serverVerifiedVotes')}</span>
+            </span>
           </div>
 
           <div className="ev-footer-bottom">
@@ -389,6 +436,15 @@ export function EventTakeoverLayout({
               <LanguageSwitcher variant="event" mode="dropdown" align="right" direction="up" />
               <Link href="/about">{tNav('poweredBy')}</Link>
               <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
+              <button
+                type="button"
+                className="ev-back-top"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                aria-label={tNav('backToTop')}
+              >
+                <ArrowUp size={13} aria-hidden="true" />
+                <span>{tNav('backToTop')}</span>
+              </button>
             </span>
           </div>
         </div>

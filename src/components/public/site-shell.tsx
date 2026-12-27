@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ArrowRight,
+  ArrowUp,
   ChevronDown,
   LayoutDashboard,
   Menu,
@@ -44,13 +46,28 @@ export function Logo() {
   );
 }
 
+function isNavHrefActive(pathname: string | null, href: string): boolean {
+  if (!pathname || href.includes('#')) return false;
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
+  const pathname = usePathname();
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [user, setUser] = useState<NavbarUser | null>(() => peekClientSessionUser() ?? null);
   const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -106,16 +123,24 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
   const mobileAccountLabel = user?.role === 'voter' ? tCommon('account') : tCommon('dashboard');
 
   return (
-    <header className="site-header">
+    <header className={`site-header${scrolled ? ' site-header-scrolled' : ''}`}>
       <div className="site-wrap header-inner">
         <Logo />
 
         <nav className="desktop-nav" aria-label={tNav('exploreHeading')}>
-          {links.map(([label, href]) => (
-            <Link key={href} href={href}>
-              {label}
-            </Link>
-          ))}
+          {links.map(([label, href]) => {
+            const active = isNavHrefActive(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={active ? 'active' : undefined}
+                aria-current={active ? 'page' : undefined}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="header-cta">
@@ -211,11 +236,20 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
           />
           <nav className="mobile-nav" aria-label={tNav('exploreHeading')}>
             <div className="mobile-nav-group">
-              {links.map(([label, href]) => (
-                <Link key={href} href={href} onClick={() => setOpen(false)}>
-                  {label}
-                </Link>
-              ))}
+              {links.map(([label, href]) => {
+                const active = isNavHrefActive(pathname, href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={active ? 'active' : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
             </div>
 
             <div className="mobile-nav-divider" />
@@ -270,17 +304,19 @@ export function Footer() {
           <Logo />
           <p>{tNav('footerTagline')}</p>
         </div>
-        <div>
-          <b>{tNav('exploreHeading')}</b>
-          <Link href="/events">{tNav('activeCompetition')}</Link>
-          <Link href="/leaderboard">{tNav('leaderboard')}</Link>
-          <Link href="/about">{tNav('howItWorks')}</Link>
-        </div>
-        <div>
-          <b>{tNav('companyHeading')}</b>
-          <Link href="/about">{tNav('aboutUs')}</Link>
-          <Link href="/contact">{tNav('contact')}</Link>
-          <Link href="/terms">{tNav('terms')}</Link>
+        <div className="footer-cols">
+          <div>
+            <b>{tNav('exploreHeading')}</b>
+            <Link href="/events">{tNav('activeCompetition')}</Link>
+            <Link href="/leaderboard">{tNav('leaderboard')}</Link>
+            <Link href="/about">{tNav('howItWorks')}</Link>
+          </div>
+          <div>
+            <b>{tNav('companyHeading')}</b>
+            <Link href="/about">{tNav('aboutUs')}</Link>
+            <Link href="/contact">{tNav('contact')}</Link>
+            <Link href="/terms">{tNav('terms')}</Link>
+          </div>
         </div>
         <div className="secure-note">
           <ShieldCheck />
@@ -291,14 +327,36 @@ export function Footer() {
           </span>
         </div>
       </div>
+      <div className="site-wrap footer-trust-bar" aria-label={tNav('secureMobileMoney')}>
+        <span className="footer-trust-badge">
+          <ShieldCheck size={14} aria-hidden="true" />
+          <span>{tNav('secureMobileMoney')}</span>
+        </span>
+        <span className="footer-trust-rails">
+          <span>{tNav('mtnMomoShort')}</span>
+          <i aria-hidden="true">·</i>
+          <span>{tNav('orangeMoneyShort')}</span>
+          <i aria-hidden="true">·</i>
+          <span>{tNav('serverVerifiedVotes')}</span>
+        </span>
+      </div>
       <div className="site-wrap footer-bottom">
-        <span>© 2026 VotezNow.</span>
+        <span>© {new Date().getUTCFullYear()} VotezNow.</span>
         <div className="footer-bottom-right">
           <LanguageSwitcher variant="dark" mode="dropdown" align="right" direction="up" />
           <span>
             <Link href="/privacy">{tNav('privacy')}</Link> ·{' '}
             <Link href="/terms">{tNav('terms')}</Link>
           </span>
+          <button
+            type="button"
+            className="footer-back-top"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label={tNav('backToTop')}
+          >
+            <ArrowUp size={13} aria-hidden="true" />
+            <span>{tNav('backToTop')}</span>
+          </button>
         </div>
       </div>
     </footer>

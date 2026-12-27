@@ -122,7 +122,11 @@
     "standingsShort": "Classement",
     "winnersShort": "Vainqueurs",
     "applyShort": "Postuler",
-    "lineupShort": "Liste"
+    "lineupShort": "Liste",
+    "backToTop": "Haut de page",
+    "serverVerifiedVotes": "Votes vérifiés serveur",
+    "mtnMomoShort": "MTN MoMo",
+    "orangeMoneyShort": "Orange Money"
   },
   "emptyHome": {
     "heroTitleLead": "Votre compétition, son propre",
