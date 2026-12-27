@@ -199,7 +199,7 @@ export async function EventTakeoverHome({
                         fontSize: 11,
                         letterSpacing: '0.12em',
                         textTransform: 'uppercase',
-                        opacity: 0.72,
+                        color: 'rgba(241, 245, 249, 0.82)',
                         fontWeight: 700,
                       }}
                     >

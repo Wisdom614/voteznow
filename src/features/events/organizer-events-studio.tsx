@@ -33,7 +33,11 @@ import type {
   VotingMode,
 } from '@/types/domain';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
-import { formatNumber } from '@/lib/i18n/locale';
+import {
+  formatNumber,
+  isoToWatDatetimeLocal,
+  watDatetimeLocalToIso,
+} from '@/lib/i18n/locale';
 import {
   buildCompetitionRankMap,
   formatContestantNumber,
@@ -84,18 +88,11 @@ function slugify(value: string): string {
 }
 
 function toDatetimeLocalValue(iso?: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return isoToWatDatetimeLocal(iso);
 }
 
 function toIsoOrNull(localValue: string): string | null {
-  if (!localValue) return null;
-  const d = new Date(localValue);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString();
+  return watDatetimeLocalToIso(localValue);
 }
 
 function parseRules(text: string): string[] {

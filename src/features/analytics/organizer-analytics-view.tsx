@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ContestantDocument, EventDocument } from '@/types/domain';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
-import { formatNumber } from '@/lib/i18n/locale';
+import { APP_TIMEZONE, formatNumber } from '@/lib/i18n/locale';
 import {
   buildCompetitionRankMap,
   formatContestantNumber,
@@ -149,7 +149,7 @@ export function OrganizerAnalyticsView({
                 : bucket.key
                   ? new Date(`${bucket.key}T12:00:00Z`).toLocaleDateString(
                       locale === 'fr' ? 'fr-FR' : 'en-GB',
-                      { weekday: 'short' },
+                      { timeZone: APP_TIMEZONE, weekday: 'short' },
                     )
                   : bucket.label;
               return (

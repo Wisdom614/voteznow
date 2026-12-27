@@ -4,6 +4,10 @@ export type EventDefaultLanguage = 'auto' | AppLocale;
 
 export const DEFAULT_LOCALE: AppLocale = 'en';
 export const LOCALE_COOKIE_NAME = 'vz_locale';
+export const APP_TIMEZONE = 'Africa/Douala';
+export const APP_TIMEZONE_LABEL = 'WAT';
+
+const WAT_LOCAL_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
 
 export function isAppLocale(value: unknown): value is AppLocale {
   return value === 'en' || value === 'fr';
@@ -51,6 +55,7 @@ export function formatShortDate(iso: string | null | undefined, locale: string):
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return locale === 'fr' ? 'Ouvert' : 'Open now';
   return new Intl.DateTimeFormat(toIntlLocale(locale), {
+    timeZone: APP_TIMEZONE,
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -61,11 +66,48 @@ export function formatDateTime(iso: string | null | undefined, locale: string): 
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(toIntlLocale(locale), {
+  const formatted = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    timeZone: APP_TIMEZONE,
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   }).format(date);
+  return `${formatted} ${APP_TIMEZONE_LABEL}`;
+}
+
+/**
+ * Converts an ISO timestamp to `YYYY-MM-DDTHH:mm` in Cameroon WAT (`Africa/Douala`),
+ * independent of the browser or server runtime timezone.
+ */
+export function isoToWatDatetimeLocal(iso?: string | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  return `${pick('year')}-${pick('month')}-${pick('day')}T${pick('hour')}:${pick('minute')}`;
+}
+
+/**
+ * Interprets a `datetime-local` value as Cameroon WAT (fixed UTC+01:00, no DST)
+ * and converts it to a canonical UTC ISO string for storage in Firestore.
+ */
+export function watDatetimeLocalToIso(localValue: string): string | null {
+  const trimmed = localValue.trim();
+  if (!trimmed) return null;
+  const candidate = WAT_LOCAL_DATETIME_RE.test(trimmed) ? `${trimmed}+01:00` : trimmed;
+  const date = new Date(candidate);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString();
 }

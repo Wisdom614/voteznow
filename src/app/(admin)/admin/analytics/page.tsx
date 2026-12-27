@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
-import { formatNumber } from '@/lib/i18n/locale';
+import { APP_TIMEZONE, formatNumber } from '@/lib/i18n/locale';
 import {
   computeCompetitionRanks,
   formatContestantNumber,
@@ -88,7 +88,7 @@ export default async function AdminAnalyticsPage() {
                 : bucket.key
                   ? new Date(`${bucket.key}T12:00:00Z`).toLocaleDateString(
                       locale === 'fr' ? 'fr-FR' : 'en-GB',
-                      { weekday: 'short' },
+                      { timeZone: APP_TIMEZONE, weekday: 'short' },
                     )
                   : bucket.label;
               return (

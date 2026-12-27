@@ -28,6 +28,8 @@ import {
   formatDateTime,
   formatNumber,
   formatShortDate,
+  isoToWatDatetimeLocal,
+  watDatetimeLocalToIso,
   type AppLocale,
 } from '@/lib/i18n/locale';
 import {
@@ -50,20 +52,11 @@ function initialsOf(name: string): string {
 }
 
 function toDatetimeLocalValue(iso?: string | null): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60_000);
-  return local.toISOString().slice(0, 16);
+  return isoToWatDatetimeLocal(iso);
 }
 
 function toIsoOrNull(localValue: string): string | null {
-  const trimmed = localValue.trim();
-  if (!trimmed) return null;
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toISOString();
+  return watDatetimeLocalToIso(localValue);
 }
 
 export function OrganizerWinnersPanel({

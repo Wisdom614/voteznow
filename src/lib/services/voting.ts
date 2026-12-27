@@ -22,6 +22,7 @@ import {
   isSandboxVotingAllowed,
 } from '@/lib/fapshi/client';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import { APP_TIMEZONE } from '@/lib/i18n/locale';
 import { getPlatformSettings } from '@/lib/services/platform-settings';
 import { getPublicActiveData } from '@/lib/services/public-data';
 import {
@@ -975,24 +976,35 @@ export interface PlatformAnalyticsSummary {
   dailyBuckets: DailyBucket[];
 }
 
+function formatWatDayKey(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 function buildDailyBuckets(votes: VoteRecordDoc[], numDays = 7): DailyBucket[] {
   const now = new Date();
   const buckets: { key: string; isToday: boolean; label: string; votes: number }[] = [];
 
   for (let i = numDays - 1; i >= 0; i -= 1) {
-    const d = new Date(now);
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
+    const d = new Date(now.getTime() - i * 86_400_000);
+    const key = formatWatDayKey(d);
     const isToday = i === 0;
-    const label = isToday ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' });
+    const label = isToday
+      ? 'Today'
+      : d.toLocaleDateString('en-GB', { timeZone: APP_TIMEZONE, weekday: 'short' });
     buckets.push({ key, isToday, label, votes: 0 });
   }
 
   const indexMap = new Map(buckets.map((b, idx) => [b.key, idx]));
   for (const vote of votes) {
     if (!vote.createdAt) continue;
-    const key = vote.createdAt.slice(0, 10);
+    const parsed = new Date(vote.createdAt);
+    if (Number.isNaN(parsed.getTime())) continue;
+    const key = formatWatDayKey(parsed);
     const idx = indexMap.get(key);
     if (idx !== undefined) {
       buckets[idx].votes += vote.votes;
