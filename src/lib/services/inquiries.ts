@@ -1,6 +1,12 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { SessionUser } from '@/lib/auth/session';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
+import {
+  ADMIN_OVERVIEW_TAG,
+  revalidateAdminOverviewCache,
+} from '@/lib/services/public-cache';
 
 export type InquiryStatus = 'new' | 'reviewed' | 'resolved';
 
@@ -45,16 +51,24 @@ function toInquiryDoc(id: string, data: Record<string, unknown>): InquiryDoc {
   };
 }
 
-export async function listInquiries(maxItems = 30): Promise<InquiryDoc[]> {
-  const snap = await getFirebaseAdminFirestore()
-    .collection('inquiries')
-    .limit(maxItems)
-    .get();
+const loadInquiriesCached = unstable_cache(
+  async (maxItems: number): Promise<InquiryDoc[]> => {
+    const snap = await getFirebaseAdminFirestore()
+      .collection('inquiries')
+      .limit(maxItems)
+      .get();
 
-  return snap.docs
-    .map((doc) => toInquiryDoc(doc.id, doc.data()))
-    .sort((a, b) => Date.parse(b.createdAt ?? '0') - Date.parse(a.createdAt ?? '0'));
-}
+    return snap.docs
+      .map((doc) => toInquiryDoc(doc.id, doc.data()))
+      .sort((a, b) => Date.parse(b.createdAt ?? '0') - Date.parse(a.createdAt ?? '0'));
+  },
+  ['admin-inquiries'],
+  { revalidate: 60, tags: [ADMIN_OVERVIEW_TAG] },
+);
+
+export const listInquiries = cache(async (maxItems = 30): Promise<InquiryDoc[]> => {
+  return loadInquiriesCached(maxItems);
+});
 
 export async function updateInquiryStatus(
   inquiryId: string,
@@ -65,7 +79,7 @@ export async function updateInquiryStatus(
   const ref = db.collection('inquiries').doc(inquiryId);
   const auditRef = db.collection('auditLogs').doc();
 
-  return db.runTransaction(async (trx) => {
+  const updated = await db.runTransaction(async (trx) => {
     const snap = await trx.get(ref);
     if (!snap.exists) {
       throw new Error('INQUIRY_NOT_FOUND');
@@ -98,4 +112,7 @@ export async function updateInquiryStatus(
       reviewedBy: actor.uid,
     });
   });
+
+  revalidateAdminOverviewCache();
+  return updated;
 }

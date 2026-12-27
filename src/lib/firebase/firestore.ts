@@ -1,5 +1,13 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { UserProfile, UserRole } from '@/types/domain';
+import {
+  ADMIN_OVERVIEW_TAG,
+  USER_PROFILE_TAG,
+  revalidateAdminOverviewCache,
+  revalidateUserProfileCache,
+} from '@/lib/services/public-cache';
 import { getFirebaseAdminAuth, getFirebaseAdminFirestore } from './admin';
 
 export type { UserProfile };
@@ -22,10 +30,18 @@ function serializeUserProfile(uid: string, data: Record<string, unknown>): UserP
   };
 }
 
-export async function getUserProfile(uid: string): Promise<UserProfile | null> {
-  const snapshot = await getFirebaseAdminFirestore().collection('users').doc(uid).get();
-  return snapshot.exists ? serializeUserProfile(snapshot.id, snapshot.data() ?? {}) : null;
-}
+const loadUserProfileCached = unstable_cache(
+  async (uid: string): Promise<UserProfile | null> => {
+    const snapshot = await getFirebaseAdminFirestore().collection('users').doc(uid).get();
+    return snapshot.exists ? serializeUserProfile(snapshot.id, snapshot.data() ?? {}) : null;
+  },
+  ['user-profile-by-uid'],
+  { revalidate: 300, tags: [USER_PROFILE_TAG] },
+);
+
+export const getUserProfile = cache(async (uid: string): Promise<UserProfile | null> => {
+  return loadUserProfileCached(uid);
+});
 
 /**
  * Ensures a user profile exists without overwriting an existing user's role or createdAt.
@@ -37,7 +53,7 @@ export async function ensureUserProfile(
   const db = getFirebaseAdminFirestore();
   const userRef = db.collection('users').doc(input.uid);
 
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(userRef);
 
     if (!snapshot.exists) {
@@ -72,6 +88,10 @@ export async function ensureUserProfile(
       displayName: nextDisplayName,
     };
   });
+
+  revalidateUserProfileCache();
+  revalidateAdminOverviewCache();
+  return result;
 }
 
 /** Updates a user's role in both Firebase Auth custom claims and Firestore, with an audit log. */
@@ -130,16 +150,26 @@ export async function setUserRole(
 
   // Immediately invalidate existing session cookies and ID tokens with the old role claim.
   await auth.revokeRefreshTokens(uid);
+  revalidateUserProfileCache();
+  revalidateAdminOverviewCache();
 
   return profile;
 }
 
-export async function listUserProfiles(limitCount = 50): Promise<UserProfile[]> {
-  const snapshot = await getFirebaseAdminFirestore()
-    .collection('users')
-    .orderBy('createdAt', 'desc')
-    .limit(limitCount)
-    .get();
+const loadUserProfilesCached = unstable_cache(
+  async (limitCount: number): Promise<UserProfile[]> => {
+    const snapshot = await getFirebaseAdminFirestore()
+      .collection('users')
+      .orderBy('createdAt', 'desc')
+      .limit(limitCount)
+      .get();
 
-  return snapshot.docs.map((doc) => serializeUserProfile(doc.id, doc.data()));
-}
+    return snapshot.docs.map((doc) => serializeUserProfile(doc.id, doc.data()));
+  },
+  ['admin-user-profiles'],
+  { revalidate: 60, tags: [ADMIN_OVERVIEW_TAG] },
+);
+
+export const listUserProfiles = cache(async (limitCount = 50): Promise<UserProfile[]> => {
+  return loadUserProfilesCached(limitCount);
+});

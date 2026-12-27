@@ -8,21 +8,36 @@ import {
 } from '@/lib/utils/ranking';
 import { getActiveCompetition, listEventContestants } from '@/lib/services/competitions';
 import { getPlatformAnalyticsSummary } from '@/lib/services/voting';
+import { EMPTY_PLATFORM_ANALYTICS, safeFetch } from '@/lib/utils/safe-fetch';
 import styles from '../admin-page.module.css';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAnalyticsPage() {
   const [summary, active, locale, t, tOrg, tCommon] = await Promise.all([
-    getPlatformAnalyticsSummary(),
-    getActiveCompetition(),
+    safeFetch(
+      getPlatformAnalyticsSummary(),
+      EMPTY_PLATFORM_ANALYTICS,
+      'admin.analytics.summary',
+    ),
+    safeFetch(
+      getActiveCompetition(),
+      { pointer: null, event: null },
+      'admin.analytics.activeCompetition',
+    ),
     getLocale(),
     getTranslations('admin'),
     getTranslations('organizer'),
     getTranslations('common'),
   ]);
   const contestants = active.event
-    ? sortContestantsByVotes(await listEventContestants(active.event.id))
+    ? sortContestantsByVotes(
+        await safeFetch(
+          listEventContestants(active.event.id),
+          [],
+          'admin.analytics.contestants',
+        ),
+      )
     : [];
   const topContestants = contestants.slice(0, 6);
   const topRanks = computeCompetitionRanks(topContestants);

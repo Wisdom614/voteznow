@@ -1,4 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { z } from 'zod';
 import type {
   ActiveCompetitionPointer,
@@ -8,7 +10,11 @@ import type {
 import type { SessionUser } from '@/lib/auth/session';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
-import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
+import {
+  ADMIN_OVERVIEW_TAG,
+  PUBLIC_COMPETITION_TAG,
+  revalidatePublicCompetitionCache,
+} from '@/lib/services/public-cache';
 import { isStopDatePassed, resolveOfficialWinners } from '@/lib/utils/event-lifecycle';
 import type {
   createContestantSchema,
@@ -75,32 +81,40 @@ function timestampToMs(value: unknown): number {
   return 0;
 }
 
-export async function getActiveCompetition(): Promise<{
-  pointer: ActiveCompetitionPointer | null;
-  event: EventDocument | null;
-}> {
-  const db = getFirebaseAdminFirestore();
-  const pointerSnap = await db.doc(ACTIVE_DOC_PATH).get();
+const loadActiveCompetitionCached = unstable_cache(
+  async (): Promise<{
+    pointer: ActiveCompetitionPointer | null;
+    event: EventDocument | null;
+  }> => {
+    const db = getFirebaseAdminFirestore();
+    const pointerSnap = await db.doc(ACTIVE_DOC_PATH).get();
 
-  if (!pointerSnap.exists) {
-    return { pointer: null, event: null };
-  }
+    if (!pointerSnap.exists) {
+      return { pointer: null, event: null };
+    }
 
-  const pointer = serializeTimestamps(pointerSnap.data() as ActiveCompetitionPointer);
-  if (!pointer.eventId) {
-    return { pointer, event: null };
-  }
+    const pointer = serializeTimestamps(pointerSnap.data() as ActiveCompetitionPointer);
+    if (!pointer.eventId) {
+      return { pointer, event: null };
+    }
 
-  const eventSnap = await db.collection('events').doc(pointer.eventId).get();
-  if (!eventSnap.exists) {
-    return { pointer, event: null };
-  }
+    const eventSnap = await db.collection('events').doc(pointer.eventId).get();
+    if (!eventSnap.exists) {
+      return { pointer, event: null };
+    }
 
-  return {
-    pointer,
-    event: toEventDocument(eventSnap.id, eventSnap.data() ?? {}),
-  };
-}
+    return {
+      pointer,
+      event: toEventDocument(eventSnap.id, eventSnap.data() ?? {}),
+    };
+  },
+  ['active-competition-doc'],
+  { revalidate: 180, tags: [PUBLIC_COMPETITION_TAG] },
+);
+
+export const getActiveCompetition = cache(async () => {
+  return loadActiveCompetitionCached();
+});
 
 export async function getEventById(eventId: string): Promise<EventDocument | null> {
   const snap = await getFirebaseAdminFirestore().collection('events').doc(eventId).get();
@@ -120,19 +134,27 @@ export async function getEventBySlug(slug: string): Promise<EventDocument | null
   return toEventDocument(doc.id, doc.data());
 }
 
-export async function listEvents(organizerId?: string): Promise<EventDocument[]> {
-  const db = getFirebaseAdminFirestore();
-  let query: FirebaseFirestore.Query = db.collection('events');
+const loadEventsCached = unstable_cache(
+  async (organizerKey: string): Promise<EventDocument[]> => {
+    const db = getFirebaseAdminFirestore();
+    let query: FirebaseFirestore.Query = db.collection('events');
 
-  if (organizerId) {
-    query = query.where('organizerId', '==', organizerId);
-  }
+    if (organizerKey) {
+      query = query.where('organizerId', '==', organizerKey);
+    }
 
-  const snapshot = await query.limit(100).get();
-  const items = snapshot.docs.map((doc) => toEventDocument(doc.id, doc.data()));
+    const snapshot = await query.limit(100).get();
+    const items = snapshot.docs.map((doc) => toEventDocument(doc.id, doc.data()));
 
-  return items.sort((a, b) => timestampToMs(b.updatedAt) - timestampToMs(a.updatedAt));
-}
+    return items.sort((a, b) => timestampToMs(b.updatedAt) - timestampToMs(a.updatedAt));
+  },
+  ['events-list'],
+  { revalidate: 60, tags: [ADMIN_OVERVIEW_TAG, PUBLIC_COMPETITION_TAG] },
+);
+
+export const listEvents = cache(async (organizerId?: string): Promise<EventDocument[]> => {
+  return loadEventsCached(organizerId ?? '');
+});
 
 export async function createDraftEvent(
   input: z.infer<typeof createEventSchema>,
@@ -192,6 +214,7 @@ export async function createDraftEvent(
   });
 
   const nowIso = new Date().toISOString();
+  revalidatePublicCompetitionCache();
   return { id: eventRef.id, ...eventData, createdAt: nowIso, updatedAt: nowIso };
 }
 
@@ -551,17 +574,28 @@ export async function manageEventWinnersAndClosing(
   return result;
 }
 
-export async function listEventContestants(eventId: string): Promise<ContestantDocument[]> {
-  const db = getFirebaseAdminFirestore();
-  const snapshot = await db
-    .collection('events')
-    .doc(eventId)
-    .collection('contestants')
-    .get();
+const loadEventContestantsCached = unstable_cache(
+  async (eventId: string): Promise<ContestantDocument[]> => {
+    const db = getFirebaseAdminFirestore();
+    const snapshot = await db
+      .collection('events')
+      .doc(eventId)
+      .collection('contestants')
+      .limit(250)
+      .get();
 
-  const items = snapshot.docs.map((doc) => toContestantDocument(doc.id, doc.data()));
-  return items.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
-}
+    const items = snapshot.docs.map((doc) => toContestantDocument(doc.id, doc.data()));
+    return items.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+  },
+  ['event-contestants'],
+  { revalidate: 180, tags: [PUBLIC_COMPETITION_TAG] },
+);
+
+export const listEventContestants = cache(
+  async (eventId: string): Promise<ContestantDocument[]> => {
+    return loadEventContestantsCached(eventId);
+  },
+);
 
 export async function addEventContestant(
   eventId: string,

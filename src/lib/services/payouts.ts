@@ -1,6 +1,12 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { z } from 'zod';
 import type { SessionUser } from '@/lib/auth/session';
+import {
+  ADMIN_FINANCE_TAG,
+  revalidateAdminFinanceCache,
+} from '@/lib/services/public-cache';
 import {
   FapshiPayoutError,
   getFapshiPayoutBalance,
@@ -167,116 +173,147 @@ function toPayoutDoc(
   return doc;
 }
 
-export async function listPayoutRequests(
-  organizerId?: string,
-  options?: { includeSensitivePhone?: boolean },
-): Promise<PayoutRequestDoc[]> {
-  const db = getFirebaseAdminFirestore();
-  let query: FirebaseFirestore.Query = db.collection('payoutRequests');
-  if (organizerId) {
-    query = query.where('organizerId', '==', organizerId);
-  }
+const loadPayoutRequestsCached = unstable_cache(
+  async (organizerKey: string, includeSensitivePhone: boolean): Promise<PayoutRequestDoc[]> => {
+    const db = getFirebaseAdminFirestore();
+    let query: FirebaseFirestore.Query = db.collection('payoutRequests');
+    if (organizerKey) {
+      query = query.where('organizerId', '==', organizerKey);
+    }
 
-  const snap = await query.limit(150).get();
-  const items = snap.docs.map((doc) => toPayoutDoc(doc.id, doc.data(), options));
-  return items.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
-}
+    const snap = await query.limit(150).get();
+    const items = snap.docs.map((doc) =>
+      toPayoutDoc(doc.id, doc.data(), { includeSensitivePhone }),
+    );
+    return items.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+  },
+  ['payout-requests-list'],
+  { revalidate: 60, tags: [ADMIN_FINANCE_TAG] },
+);
 
-export async function getPlatformFinanceSummary(): Promise<PlatformFinanceSummary> {
-  const db = getFirebaseAdminFirestore();
-  const [ledgerSnap, payoutsSnap] = await Promise.all([
-    db.collection('commissionLedger').get(),
-    db.collection('payoutRequests').get(),
-  ]);
+export const listPayoutRequests = cache(
+  async (
+    organizerId?: string,
+    options?: { includeSensitivePhone?: boolean },
+  ): Promise<PayoutRequestDoc[]> => {
+    return loadPayoutRequestsCached(
+      organizerId ?? '',
+      Boolean(options?.includeSensitivePhone),
+    );
+  },
+);
 
-  let grossRevenueFcfa = 0;
-  let platformFeesFcfa = 0;
-  let organizerNetTotalFcfa = 0;
+const loadPlatformFinanceSummaryCached = unstable_cache(
+  async (): Promise<PlatformFinanceSummary> => {
+    const db = getFirebaseAdminFirestore();
+    const [ledgerSnap, payoutsSnap] = await Promise.all([
+      db.collection('commissionLedger').limit(2000).get(),
+      db.collection('payoutRequests').limit(500).get(),
+    ]);
 
-  for (const doc of ledgerSnap.docs) {
-    const data = doc.data();
-    grossRevenueFcfa += Number(data.grossAmountFcfa ?? 0);
-    platformFeesFcfa += Number(data.platformFeeFcfa ?? 0);
-    organizerNetTotalFcfa += Number(data.organizerNetFcfa ?? 0);
-  }
+    let grossRevenueFcfa = 0;
+    let platformFeesFcfa = 0;
+    let organizerNetTotalFcfa = 0;
 
-  let settledPayoutsFcfa = 0;
-  let pendingPayoutsFcfa = 0;
-  let pendingCount = 0;
+    for (const doc of ledgerSnap.docs) {
+      const data = doc.data();
+      grossRevenueFcfa += Number(data.grossAmountFcfa ?? 0);
+      platformFeesFcfa += Number(data.platformFeeFcfa ?? 0);
+      organizerNetTotalFcfa += Number(data.organizerNetFcfa ?? 0);
+    }
 
-  for (const doc of payoutsSnap.docs) {
-    const data = doc.data();
-    const amount = Number(data.amountFcfa ?? 0);
-    const status = String(data.status ?? 'pending');
-    if (status === 'settled') {
-      settledPayoutsFcfa += amount;
-    } else if (isReservedPayoutStatus(status)) {
-      pendingPayoutsFcfa += amount;
-      if (status === 'pending' || status === 'approved' || status === 'processing') {
-        pendingCount += 1;
+    let settledPayoutsFcfa = 0;
+    let pendingPayoutsFcfa = 0;
+    let pendingCount = 0;
+
+    for (const doc of payoutsSnap.docs) {
+      const data = doc.data();
+      const amount = Number(data.amountFcfa ?? 0);
+      const status = String(data.status ?? 'pending');
+      if (status === 'settled') {
+        settledPayoutsFcfa += amount;
+      } else if (isReservedPayoutStatus(status)) {
+        pendingPayoutsFcfa += amount;
+        if (status === 'pending' || status === 'approved' || status === 'processing') {
+          pendingCount += 1;
+        }
       }
     }
-  }
 
-  return {
-    grossRevenueFcfa,
-    platformFeesFcfa,
-    organizerNetTotalFcfa,
-    settledPayoutsFcfa,
-    pendingPayoutsFcfa,
-    availablePayoutPoolFcfa: Math.max(0, organizerNetTotalFcfa - settledPayoutsFcfa),
-    pendingCount,
-  };
-}
+    return {
+      grossRevenueFcfa,
+      platformFeesFcfa,
+      organizerNetTotalFcfa,
+      settledPayoutsFcfa,
+      pendingPayoutsFcfa,
+      availablePayoutPoolFcfa: Math.max(0, organizerNetTotalFcfa - settledPayoutsFcfa),
+      pendingCount,
+    };
+  },
+  ['platform-finance-summary'],
+  { revalidate: 60, tags: [ADMIN_FINANCE_TAG] },
+);
 
-export async function getOrganizerFinanceSummary(
-  organizerId?: string,
-): Promise<OrganizerFinanceSummary> {
-  const db = getFirebaseAdminFirestore();
-  const ledgerQuery = organizerId
-    ? db.collection('commissionLedger').where('organizerId', '==', organizerId)
-    : db.collection('commissionLedger');
-  const payoutQuery = organizerId
-    ? db.collection('payoutRequests').where('organizerId', '==', organizerId)
-    : db.collection('payoutRequests');
+export const getPlatformFinanceSummary = cache(async (): Promise<PlatformFinanceSummary> => {
+  return loadPlatformFinanceSummaryCached();
+});
 
-  const [ledgerSnap, payoutsSnap] = await Promise.all([ledgerQuery.get(), payoutQuery.get()]);
+const loadOrganizerFinanceSummaryCached = unstable_cache(
+  async (organizerKey: string): Promise<OrganizerFinanceSummary> => {
+    const db = getFirebaseAdminFirestore();
+    const ledgerQuery = organizerKey
+      ? db.collection('commissionLedger').where('organizerId', '==', organizerKey).limit(2000)
+      : db.collection('commissionLedger').limit(2000);
+    const payoutQuery = organizerKey
+      ? db.collection('payoutRequests').where('organizerId', '==', organizerKey).limit(500)
+      : db.collection('payoutRequests').limit(500);
 
-  let grossRevenueFcfa = 0;
-  let platformFeesFcfa = 0;
-  let netEarnedFcfa = 0;
+    const [ledgerSnap, payoutsSnap] = await Promise.all([ledgerQuery.get(), payoutQuery.get()]);
 
-  for (const doc of ledgerSnap.docs) {
-    const data = doc.data();
-    grossRevenueFcfa += Number(data.grossAmountFcfa ?? 0);
-    platformFeesFcfa += Number(data.platformFeeFcfa ?? 0);
-    netEarnedFcfa += Number(data.organizerNetFcfa ?? 0);
-  }
+    let grossRevenueFcfa = 0;
+    let platformFeesFcfa = 0;
+    let netEarnedFcfa = 0;
 
-  let pendingPayoutsFcfa = 0;
-  let settledPayoutsFcfa = 0;
-
-  for (const doc of payoutsSnap.docs) {
-    const data = doc.data();
-    const amount = Number(data.amountFcfa ?? 0);
-    const status = String(data.status ?? 'pending');
-    if (status === 'settled') {
-      settledPayoutsFcfa += amount;
-    } else if (isReservedPayoutStatus(status)) {
-      pendingPayoutsFcfa += amount;
+    for (const doc of ledgerSnap.docs) {
+      const data = doc.data();
+      grossRevenueFcfa += Number(data.grossAmountFcfa ?? 0);
+      platformFeesFcfa += Number(data.platformFeeFcfa ?? 0);
+      netEarnedFcfa += Number(data.organizerNetFcfa ?? 0);
     }
-    // Rejected and failed payouts are excluded so reserved funds return automatically.
-  }
 
-  return {
-    grossRevenueFcfa,
-    platformFeesFcfa,
-    netEarnedFcfa,
-    pendingPayoutsFcfa,
-    settledPayoutsFcfa,
-    availableBalanceFcfa: Math.max(0, netEarnedFcfa - pendingPayoutsFcfa - settledPayoutsFcfa),
-  };
-}
+    let pendingPayoutsFcfa = 0;
+    let settledPayoutsFcfa = 0;
+
+    for (const doc of payoutsSnap.docs) {
+      const data = doc.data();
+      const amount = Number(data.amountFcfa ?? 0);
+      const status = String(data.status ?? 'pending');
+      if (status === 'settled') {
+        settledPayoutsFcfa += amount;
+      } else if (isReservedPayoutStatus(status)) {
+        pendingPayoutsFcfa += amount;
+      }
+      // Rejected and failed payouts are excluded so reserved funds return automatically.
+    }
+
+    return {
+      grossRevenueFcfa,
+      platformFeesFcfa,
+      netEarnedFcfa,
+      pendingPayoutsFcfa,
+      settledPayoutsFcfa,
+      availableBalanceFcfa: Math.max(0, netEarnedFcfa - pendingPayoutsFcfa - settledPayoutsFcfa),
+    };
+  },
+  ['organizer-finance-summary'],
+  { revalidate: 60, tags: [ADMIN_FINANCE_TAG] },
+);
+
+export const getOrganizerFinanceSummary = cache(
+  async (organizerId?: string): Promise<OrganizerFinanceSummary> => {
+    return loadOrganizerFinanceSummaryCached(organizerId ?? '');
+  },
+);
 
 export async function createPayoutRequest(
   input: z.infer<typeof createPayoutRequestSchema>,
@@ -436,11 +473,13 @@ export async function createPayoutRequest(
       createdAt: FieldValue.serverTimestamp(),
     });
 
-    return toPayoutDoc(payoutRef.id, {
+    const created = toPayoutDoc(payoutRef.id, {
       ...payload,
       createdAt: nowIso,
       updatedAt: nowIso,
     });
+    revalidateAdminFinanceCache();
+    return created;
   });
 }
 
@@ -584,6 +623,23 @@ async function applyRemotePayoutOutcome(
   });
 }
 
+async function applyRemotePayoutOutcomeAndRevalidate(
+  payoutId: string,
+  remoteStatus: string,
+  opts: {
+    financialTransId?: string | null;
+    providerTransId?: string | null;
+    reason?: string | null;
+    actorUid: string;
+    actorRole?: SessionUser['role'];
+    source: 'fapshi_sync' | 'fapshi_webhook' | 'fapshi_init';
+  },
+): Promise<PayoutRequestDoc> {
+  const result = await applyRemotePayoutOutcome(payoutId, remoteStatus, opts);
+  revalidateAdminFinanceCache();
+  return result;
+}
+
 export async function reviewOrDisbursePayout(
   payoutId: string,
   input: z.infer<typeof adminPayoutActionSchema>,
@@ -676,6 +732,7 @@ export async function reviewOrDisbursePayout(
       );
     });
 
+    revalidateAdminFinanceCache();
     return { payout };
   }
 
@@ -699,7 +756,7 @@ export async function reviewOrDisbursePayout(
       );
     }
     const remote = await getFapshiPayoutStatus(transId);
-    const updated = await applyRemotePayoutOutcome(payoutId, remote.status, {
+    const updated = await applyRemotePayoutOutcomeAndRevalidate(payoutId, remote.status, {
       providerTransId: remote.transId,
       financialTransId: remote.financialTransId,
       reason: remote.reason,
@@ -818,12 +875,14 @@ export async function reviewOrDisbursePayout(
         actorRole: actor.role,
         source: 'fapshi_init',
       });
+      revalidateAdminFinanceCache();
       return {
         payout,
         fapshiBalanceFcfa: Math.max(0, balanceInfo.balanceFcfa - preAmount),
       };
     } catch {
       const freshSnap = await payoutRef.get();
+      revalidateAdminFinanceCache();
       return {
         payout: toPayoutDoc(payoutId, freshSnap.data() ?? {}, { includeSensitivePhone: true }),
         fapshiBalanceFcfa: Math.max(0, balanceInfo.balanceFcfa - preAmount),
@@ -831,7 +890,7 @@ export async function reviewOrDisbursePayout(
     }
   } catch (err) {
     if (err instanceof FapshiPayoutError && err.definiteFailure) {
-      const payout = await applyRemotePayoutOutcome(payoutId, 'FAILED', {
+      const payout = await applyRemotePayoutOutcomeAndRevalidate(payoutId, 'FAILED', {
         reason: err.message,
         actorUid: actor.uid,
         actorRole: actor.role,
@@ -846,6 +905,7 @@ export async function reviewOrDisbursePayout(
       updatedAt: FieldValue.serverTimestamp(),
     });
     const ambiguousSnap = await payoutRef.get();
+    revalidateAdminFinanceCache();
     return {
       payout: toPayoutDoc(payoutId, ambiguousSnap.data() ?? {}, { includeSensitivePhone: true }),
       fapshiBalanceFcfa: balanceInfo.balanceFcfa,
@@ -874,7 +934,7 @@ export async function syncPayoutFromWebhook(
   financialTransId: string | null,
   reason: string | null,
 ): Promise<PayoutRequestDoc> {
-  return applyRemotePayoutOutcome(payoutId, remoteStatus, {
+  return applyRemotePayoutOutcomeAndRevalidate(payoutId, remoteStatus, {
     financialTransId,
     reason,
     actorUid: 'fapshi_webhook',

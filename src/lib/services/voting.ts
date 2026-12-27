@@ -1,4 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { z } from 'zod';
 import type {
   ActiveCompetitionPointer,
@@ -20,7 +22,12 @@ import {
   isSandboxVotingAllowed,
 } from '@/lib/fapshi/client';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
-import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
+import {
+  ADMIN_FINANCE_TAG,
+  ADMIN_OVERVIEW_TAG,
+  revalidateAdminFinanceCache,
+  revalidatePublicCompetitionCache,
+} from '@/lib/services/public-cache';
 import { isEventAcceptingVotes } from '@/lib/utils/event-lifecycle';
 import type { initializeVoteSchema } from '@/validations/schemas';
 
@@ -677,118 +684,145 @@ export async function fulfillVoteTransaction(
 
   if (!result.alreadyFulfilled) {
     revalidatePublicCompetitionCache();
+    revalidateAdminFinanceCache();
   }
   return result;
 }
 
-export async function listEventVotes(
-  eventId: string,
-  options?: { contestantId?: string; limit?: number },
-): Promise<VoteRecordDoc[]> {
-  const snapshot = await getFirebaseAdminFirestore()
-    .collection('votes')
-    .where('eventId', '==', eventId)
-    .get();
+const loadEventVotesCached = unstable_cache(
+  async (eventId: string): Promise<VoteRecordDoc[]> => {
+    const snapshot = await getFirebaseAdminFirestore()
+      .collection('votes')
+      .where('eventId', '==', eventId)
+      .limit(1000)
+      .get();
 
-  let items: VoteRecordDoc[] = snapshot.docs.map((doc) => {
-    const data = doc.data();
-    return {
-      id: doc.id,
-      transactionId: String(data.transactionId ?? doc.id),
-      eventId: String(data.eventId ?? eventId),
-      contestantId: String(data.contestantId ?? ''),
-      contestantName: String(data.contestantName ?? 'Contestant'),
-      packageId: String(data.packageId ?? 'custom'),
-      packageName: String(data.packageName ?? ''),
-      votes: Number(data.votes ?? 0),
-      unitPriceFcfa: Number.isFinite(Number(data.unitPriceFcfa))
-        ? Number(data.unitPriceFcfa)
-        : undefined,
-      amountFcfa: Number(data.amountFcfa ?? 0),
-      paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
-      voterName: (data.voterName as string | null) ?? null,
-      voterUid: (data.voterUid as string | null) ?? null,
-      mode: data.mode === 'fapshi' ? 'fapshi' : 'sandbox',
-      createdAt: toIso(data.createdAt),
-    };
-  });
+    const items: VoteRecordDoc[] = snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        transactionId: String(data.transactionId ?? doc.id),
+        eventId: String(data.eventId ?? eventId),
+        contestantId: String(data.contestantId ?? ''),
+        contestantName: String(data.contestantName ?? 'Contestant'),
+        packageId: String(data.packageId ?? 'custom'),
+        packageName: String(data.packageName ?? ''),
+        votes: Number(data.votes ?? 0),
+        unitPriceFcfa: Number.isFinite(Number(data.unitPriceFcfa))
+          ? Number(data.unitPriceFcfa)
+          : undefined,
+        amountFcfa: Number(data.amountFcfa ?? 0),
+        paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
+        voterName: (data.voterName as string | null) ?? null,
+        voterUid: (data.voterUid as string | null) ?? null,
+        mode: data.mode === 'fapshi' ? 'fapshi' : 'sandbox',
+        createdAt: toIso(data.createdAt),
+      };
+    });
 
-  if (options?.contestantId) {
-    items = items.filter((item) => item.contestantId === options.contestantId);
-  }
+    items.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+    return items;
+  },
+  ['event-votes-raw'],
+  { revalidate: 60, tags: [ADMIN_FINANCE_TAG] },
+);
 
-  items.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
-
-  if (options?.limit && options.limit > 0) {
-    return items.slice(0, options.limit);
-  }
-  return items;
-}
-
-export async function getEventFinanceSummary(eventId: string): Promise<EventFinanceSummary> {
-  const db = getFirebaseAdminFirestore();
-  const [ledgerSnap, votesSnap] = await Promise.all([
-    db.collection('commissionLedger').where('eventId', '==', eventId).get(),
-    db.collection('votes').where('eventId', '==', eventId).get(),
-  ]);
-
-  let grossRevenueFcfa = 0;
-  let platformFeesFcfa = 0;
-  let organizerNetFcfa = 0;
-
-  for (const doc of ledgerSnap.docs) {
-    const data = doc.data();
-    grossRevenueFcfa += Number(data.grossAmountFcfa ?? 0);
-    platformFeesFcfa += Number(data.platformFeeFcfa ?? 0);
-    organizerNetFcfa += Number(data.organizerNetFcfa ?? 0);
-  }
-
-  let totalVotes = 0;
-  let mtnVotes = 0;
-  let orangeVotes = 0;
-
-  for (const doc of votesSnap.docs) {
-    const data = doc.data();
-    const votes = Number(data.votes ?? 0);
-    totalVotes += votes;
-    if (data.paymentMethod === 'orange') {
-      orangeVotes += votes;
-    } else {
-      mtnVotes += votes;
+export const listEventVotes = cache(
+  async (
+    eventId: string,
+    options?: { contestantId?: string; limit?: number },
+  ): Promise<VoteRecordDoc[]> => {
+    let items = await loadEventVotesCached(eventId);
+    if (options?.contestantId) {
+      items = items.filter((item) => item.contestantId === options.contestantId);
     }
-  }
+    if (options?.limit && options.limit > 0) {
+      return items.slice(0, options.limit);
+    }
+    return items;
+  },
+);
 
-  return {
-    grossRevenueFcfa,
-    platformFeesFcfa,
-    organizerNetFcfa,
-    transactionCount: ledgerSnap.size,
-    totalVotes,
-    mtnVotes,
-    orangeVotes,
-  };
-}
+const loadEventFinanceSummaryCached = unstable_cache(
+  async (eventId: string): Promise<EventFinanceSummary> => {
+    const db = getFirebaseAdminFirestore();
+    const [ledgerSnap, votes] = await Promise.all([
+      db.collection('commissionLedger').where('eventId', '==', eventId).limit(2000).get(),
+      loadEventVotesCached(eventId),
+    ]);
 
-export async function listRecentAuditLogs(limitCount = 8): Promise<AuditLogView[]> {
-  const snapshot = await getFirebaseAdminFirestore()
-    .collection('auditLogs')
-    .orderBy('createdAt', 'desc')
-    .limit(limitCount)
-    .get();
+    let grossRevenueFcfa = 0;
+    let platformFeesFcfa = 0;
+    let organizerNetFcfa = 0;
 
-  return snapshot.docs.map((doc) => {
-    const data = doc.data();
+    for (const doc of ledgerSnap.docs) {
+      const data = doc.data();
+      grossRevenueFcfa += Number(data.grossAmountFcfa ?? 0);
+      platformFeesFcfa += Number(data.platformFeeFcfa ?? 0);
+      organizerNetFcfa += Number(data.organizerNetFcfa ?? 0);
+    }
+
+    let totalVotes = 0;
+    let mtnVotes = 0;
+    let orangeVotes = 0;
+
+    for (const vote of votes) {
+      totalVotes += vote.votes;
+      if (vote.paymentMethod === 'orange') {
+        orangeVotes += vote.votes;
+      } else {
+        mtnVotes += vote.votes;
+      }
+    }
+
     return {
-      id: doc.id,
-      action: String(data.action ?? 'activity'),
-      actorUid: String(data.actorUid ?? ''),
-      targetType: String(data.targetType ?? ''),
-      targetId: String(data.targetId ?? ''),
-      details: (data.details as Record<string, unknown> | undefined) ?? undefined,
-      createdAt: toIso(data.createdAt),
+      grossRevenueFcfa,
+      platformFeesFcfa,
+      organizerNetFcfa,
+      transactionCount: ledgerSnap.size,
+      totalVotes,
+      mtnVotes,
+      orangeVotes,
     };
-  });
-}
+  },
+  ['event-finance-summary'],
+  { revalidate: 60, tags: [ADMIN_FINANCE_TAG] },
+);
+
+export const getEventFinanceSummary = cache(
+  async (eventId: string): Promise<EventFinanceSummary> => {
+    return loadEventFinanceSummaryCached(eventId);
+  },
+);
+
+const loadRecentAuditLogsCached = unstable_cache(
+  async (limitCount: number): Promise<AuditLogView[]> => {
+    const snapshot = await getFirebaseAdminFirestore()
+      .collection('auditLogs')
+      .orderBy('createdAt', 'desc')
+      .limit(limitCount)
+      .get();
+
+    return snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        action: String(data.action ?? 'activity'),
+        actorUid: String(data.actorUid ?? ''),
+        targetType: String(data.targetType ?? ''),
+        targetId: String(data.targetId ?? ''),
+        details: (data.details as Record<string, unknown> | undefined) ?? undefined,
+        createdAt: toIso(data.createdAt),
+      };
+    });
+  },
+  ['recent-audit-logs'],
+  { revalidate: 60, tags: [ADMIN_OVERVIEW_TAG] },
+);
+
+export const listRecentAuditLogs = cache(async (limitCount = 8): Promise<AuditLogView[]> => {
+  return loadRecentAuditLogsCached(limitCount);
+});
 
 export interface DailyBucket {
   key?: string;
@@ -912,63 +946,74 @@ export async function getEventAnalyticsBundle(eventId: string): Promise<EventAna
   };
 }
 
-export async function getPlatformAnalyticsSummary(): Promise<PlatformAnalyticsSummary> {
-  const db = getFirebaseAdminFirestore();
-  const [votesSnap, usersSnap, eventsSnap] = await Promise.all([
-    db.collection('votes').get(),
-    db.collection('users').get(),
-    db.collection('events').get(),
-  ]);
+const loadPlatformAnalyticsSummaryCached = unstable_cache(
+  async (): Promise<PlatformAnalyticsSummary> => {
+    const db = getFirebaseAdminFirestore();
+    const [votesSnap, usersCountSnap, organizersCountSnap, eventsCountSnap] =
+      await Promise.all([
+        db.collection('votes').limit(2000).get(),
+        db.collection('users').count().get(),
+        db.collection('users').where('role', '==', 'organizer').count().get(),
+        db.collection('events').count().get(),
+      ]);
 
-  const votes: VoteRecordDoc[] = votesSnap.docs.map((doc) => {
-    const data = doc.data();
+    const votes: VoteRecordDoc[] = votesSnap.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        transactionId: String(data.transactionId ?? doc.id),
+        eventId: String(data.eventId ?? ''),
+        contestantId: String(data.contestantId ?? ''),
+        contestantName: String(data.contestantName ?? 'Contestant'),
+        packageId: String(data.packageId ?? 'custom'),
+        packageName: String(data.packageName ?? ''),
+        votes: Number(data.votes ?? 0),
+        amountFcfa: Number(data.amountFcfa ?? 0),
+        paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
+        voterName: (data.voterName as string | null) ?? null,
+        voterUid: (data.voterUid as string | null) ?? null,
+        mode: data.mode === 'fapshi' ? 'fapshi' : 'sandbox',
+        createdAt: toIso(data.createdAt),
+      };
+    });
+
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const totalVotes = votes.reduce((s, v) => s + v.votes, 0);
+    const votesLast7Days = votes
+      .filter((v) => toMs(v.createdAt) >= sevenDaysAgo)
+      .reduce((s, v) => s + v.votes, 0);
+    const totalRevenue = votes.reduce((s, v) => s + v.amountFcfa, 0);
+    const mtnVotes = votes
+      .filter((v) => v.paymentMethod === 'mtn')
+      .reduce((s, v) => s + v.votes, 0);
+    const orangeVotes = totalVotes - mtnVotes;
+    const mtnShare = totalVotes > 0 ? Math.round((mtnVotes / totalVotes) * 100) : 0;
+    const orangeShare = totalVotes > 0 ? 100 - mtnShare : 0;
+
     return {
-      id: doc.id,
-      transactionId: String(data.transactionId ?? doc.id),
-      eventId: String(data.eventId ?? ''),
-      contestantId: String(data.contestantId ?? ''),
-      contestantName: String(data.contestantName ?? 'Contestant'),
-      packageId: String(data.packageId ?? 'custom'),
-      packageName: String(data.packageName ?? ''),
-      votes: Number(data.votes ?? 0),
-      amountFcfa: Number(data.amountFcfa ?? 0),
-      paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
-      voterName: (data.voterName as string | null) ?? null,
-      voterUid: (data.voterUid as string | null) ?? null,
-      mode: data.mode === 'fapshi' ? 'fapshi' : 'sandbox',
-      createdAt: toIso(data.createdAt),
+      totalVotes,
+      votesLast7Days,
+      totalOrders: votes.length,
+      avgOrderFcfa: votes.length > 0 ? Math.round(totalRevenue / votes.length) : 0,
+      mtnVotes,
+      orangeVotes,
+      mtnShare,
+      orangeShare,
+      registeredUsers: usersCountSnap.data().count,
+      organizerCount: organizersCountSnap.data().count,
+      totalEvents: eventsCountSnap.data().count,
+      dailyBuckets: buildDailyBuckets(votes, 7),
     };
-  });
+  },
+  ['platform-analytics-summary'],
+  { revalidate: 90, tags: [ADMIN_FINANCE_TAG, ADMIN_OVERVIEW_TAG] },
+);
 
-  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const totalVotes = votes.reduce((s, v) => s + v.votes, 0);
-  const votesLast7Days = votes
-    .filter((v) => toMs(v.createdAt) >= sevenDaysAgo)
-    .reduce((s, v) => s + v.votes, 0);
-  const totalRevenue = votes.reduce((s, v) => s + v.amountFcfa, 0);
-  const mtnVotes = votes
-    .filter((v) => v.paymentMethod === 'mtn')
-    .reduce((s, v) => s + v.votes, 0);
-  const orangeVotes = totalVotes - mtnVotes;
-  const mtnShare = totalVotes > 0 ? Math.round((mtnVotes / totalVotes) * 100) : 0;
-  const orangeShare = totalVotes > 0 ? 100 - mtnShare : 0;
-  const organizerCount = usersSnap.docs.filter((d) => d.data().role === 'organizer').length;
-
-  return {
-    totalVotes,
-    votesLast7Days,
-    totalOrders: votes.length,
-    avgOrderFcfa: votes.length > 0 ? Math.round(totalRevenue / votes.length) : 0,
-    mtnVotes,
-    orangeVotes,
-    mtnShare,
-    orangeShare,
-    registeredUsers: usersSnap.size,
-    organizerCount,
-    totalEvents: eventsSnap.size,
-    dailyBuckets: buildDailyBuckets(votes, 7),
-  };
-}
+export const getPlatformAnalyticsSummary = cache(
+  async (): Promise<PlatformAnalyticsSummary> => {
+    return loadPlatformAnalyticsSummaryCached();
+  },
+);
 
 export async function listCommissionLedger(limitCount = 500): Promise<CommissionLedgerDoc[]> {
   const snapshot = await getFirebaseAdminFirestore()

@@ -170,7 +170,7 @@ const loadActiveDataCached = unstable_cache(
     return mapLiveEventAndContestants(event, contestants);
   },
   ['public-active-data'],
-  { revalidate: 30, tags: [PUBLIC_COMPETITION_TAG] },
+  { revalidate: 300, tags: [PUBLIC_COMPETITION_TAG] },
 );
 
 const loadEventBySlugCached = unstable_cache(
@@ -188,7 +188,7 @@ const loadEventBySlugCached = unstable_cache(
     return mapLiveEventAndContestants(liveEvent, contestants);
   },
   ['public-event-by-slug'],
-  { revalidate: 30, tags: [PUBLIC_COMPETITION_TAG] },
+  { revalidate: 300, tags: [PUBLIC_COMPETITION_TAG] },
 );
 
 export const getPublicActiveData = cache(
@@ -254,6 +254,51 @@ export const getPublicContestantById = cache(
   },
 );
 
+const loadApplyEventBySlugCached = unstable_cache(
+  async (
+    slug: string,
+  ): Promise<{
+    event: PublicEvent | null;
+    status: 'open' | 'closed' | 'not_found';
+    categories: string[];
+    organizerWhatsappPhone: string | null;
+  }> => {
+    const liveEvent = await getEventBySlug(slug);
+    if (!liveEvent) {
+      return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
+    }
+    const isOpen = isEventAcceptingApplications(liveEvent);
+    if (!liveEvent.published && !isOpen) {
+      return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
+    }
+    const contestants = await listEventContestants(liveEvent.id);
+    const { event } = mapLiveEventAndContestants(liveEvent, contestants);
+
+    const categories = Array.from(
+      new Set(contestants.map((c) => c.category?.trim()).filter(Boolean) as string[]),
+    );
+
+    let organizerWhatsappPhone =
+      liveEvent.applicationWhatsappPhone?.trim() ||
+      liveEvent.supportPhone?.trim() ||
+      null;
+
+    if (!organizerWhatsappPhone && liveEvent.organizerId) {
+      const orgSettings = await getOrganizerSettings(liveEvent.organizerId).catch(() => null);
+      organizerWhatsappPhone = orgSettings?.whatsappPhone?.trim() || null;
+    }
+
+    return {
+      event,
+      status: isOpen ? 'open' : 'closed',
+      categories,
+      organizerWhatsappPhone,
+    };
+  },
+  ['public-apply-event-by-slug'],
+  { revalidate: 180, tags: [PUBLIC_COMPETITION_TAG] },
+);
+
 export const getApplyEventBySlug = cache(
   async (
     slug: string,
@@ -264,37 +309,7 @@ export const getApplyEventBySlug = cache(
     organizerWhatsappPhone: string | null;
   }> => {
     try {
-      const liveEvent = await getEventBySlug(slug);
-      if (!liveEvent) {
-        return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
-      }
-      const isOpen = isEventAcceptingApplications(liveEvent);
-      if (!liveEvent.published && !isOpen) {
-        return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };
-      }
-      const contestants = await listEventContestants(liveEvent.id);
-      const { event } = mapLiveEventAndContestants(liveEvent, contestants);
-
-      const categories = Array.from(
-        new Set(contestants.map((c) => c.category?.trim()).filter(Boolean) as string[]),
-      );
-
-      let organizerWhatsappPhone =
-        liveEvent.applicationWhatsappPhone?.trim() ||
-        liveEvent.supportPhone?.trim() ||
-        null;
-
-      if (!organizerWhatsappPhone && liveEvent.organizerId) {
-        const orgSettings = await getOrganizerSettings(liveEvent.organizerId).catch(() => null);
-        organizerWhatsappPhone = orgSettings?.whatsappPhone?.trim() || null;
-      }
-
-      return {
-        event,
-        status: isOpen ? 'open' : 'closed',
-        categories,
-        organizerWhatsappPhone,
-      };
+      return await loadApplyEventBySlugCached(slug);
     } catch (error) {
       console.error('Unable to load apply event by slug:', error);
       return { event: null, status: 'not_found', categories: [], organizerWhatsappPhone: null };

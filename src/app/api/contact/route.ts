@@ -6,6 +6,7 @@ import {
   getClientIp,
   rateLimitResponse,
 } from '@/lib/security/rate-limit';
+import { revalidateAdminOverviewCache } from '@/lib/services/public-cache';
 import { contactInquirySchema } from '@/validations/schemas';
 
 export async function POST(request: NextRequest) {
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
       createdAt: FieldValue.serverTimestamp(),
     });
 
+    revalidateAdminOverviewCache();
     return NextResponse.json({ ok: true, id: ref.id }, { status: 201 });
   } catch (error) {
     console.error('Failed to save contact inquiry:', error);

@@ -1,11 +1,21 @@
 import { getServerSession } from '@/lib/auth/session';
+import { PLATFORM_COMMISSION_RATE } from '@/lib/constants/voting-packages';
 import { listEvents } from '@/lib/services/competitions';
 import { getOrganizerSettings } from '@/lib/services/organizer-settings';
 import { getOrganizerFinanceSummary, listPayoutRequests } from '@/lib/services/payouts';
 import { getPlatformSettings } from '@/lib/services/platform-settings';
+import { EMPTY_ORGANIZER_FINANCE, safeFetch } from '@/lib/utils/safe-fetch';
 import { OrganizerBillingManager } from '@/features/payments/organizer-billing-manager';
 
 export const dynamic = 'force-dynamic';
+
+const DEFAULT_SETTINGS = {
+  commissionRatePercent: Math.round(PLATFORM_COMMISSION_RATE * 100),
+  votingPaused: false,
+  maintenanceMessage: null,
+  updatedAt: null,
+  updatedBy: null,
+};
 
 export default async function OrganizerBillingPage() {
   const session = await getServerSession();
@@ -13,16 +23,28 @@ export default async function OrganizerBillingPage() {
   const organizerId = isAdmin ? undefined : session?.uid;
 
   const [events, summary, payouts, settings, platformSettings] = await Promise.all([
-    isAdmin ? listEvents() : session ? listEvents(session.uid) : Promise.resolve([]),
-    getOrganizerFinanceSummary(organizerId),
-    listPayoutRequests(organizerId),
+    safeFetch(
+      isAdmin ? listEvents() : session ? listEvents(session.uid) : Promise.resolve([]),
+      [],
+      'organizer.billing.events',
+    ),
+    safeFetch(
+      getOrganizerFinanceSummary(organizerId),
+      EMPTY_ORGANIZER_FINANCE,
+      'organizer.billing.summary',
+    ),
+    safeFetch(listPayoutRequests(organizerId), [], 'organizer.billing.payouts'),
     session
-      ? getOrganizerSettings(session.uid, {
-          organizationName: session.displayName ?? undefined,
-          contactEmail: session.email ?? undefined,
-        })
+      ? safeFetch(
+          getOrganizerSettings(session.uid, {
+            organizationName: session.displayName ?? undefined,
+            contactEmail: session.email ?? undefined,
+          }),
+          null,
+          'organizer.billing.settings',
+        )
       : Promise.resolve(null),
-    getPlatformSettings(),
+    safeFetch(getPlatformSettings(), DEFAULT_SETTINGS, 'organizer.billing.platformSettings'),
   ]);
 
   return (

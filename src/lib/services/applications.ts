@@ -1,11 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { z } from 'zod';
 import type { SessionUser } from '@/lib/auth/session';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { getEventById, getEventBySlug } from '@/lib/services/competitions';
 import { getOrganizerSettings } from '@/lib/services/organizer-settings';
-import { revalidatePublicCompetitionCache } from '@/lib/services/public-cache';
+import {
+  ADMIN_OVERVIEW_TAG,
+  revalidateAdminOverviewCache,
+  revalidatePublicCompetitionCache,
+} from '@/lib/services/public-cache';
 import { isEventAcceptingApplications } from '@/lib/utils/event-lifecycle';
 import type {
   ApplicationStatus,
@@ -87,22 +93,31 @@ function nextAvailableNumber(existingNumbers: string[]): string {
   return String(maxNum + 1).padStart(2, '0');
 }
 
-export async function listEventApplications(
-  eventId: string,
-): Promise<ContestantApplicationDocument[]> {
-  const snapshot = await getFirebaseAdminFirestore()
-    .collection('events')
-    .doc(eventId)
-    .collection('applications')
-    .get();
+const loadEventApplicationsCached = unstable_cache(
+  async (eventId: string): Promise<ContestantApplicationDocument[]> => {
+    const snapshot = await getFirebaseAdminFirestore()
+      .collection('events')
+      .doc(eventId)
+      .collection('applications')
+      .limit(200)
+      .get();
 
-  const docs = snapshot.docs.map((doc) => toApplicationDoc(doc.id, doc.data()));
-  return docs.sort((a, b) => {
-    const aMs = a.createdAt ? Date.parse(a.createdAt) : 0;
-    const bMs = b.createdAt ? Date.parse(b.createdAt) : 0;
-    return bMs - aMs;
-  });
-}
+    const docs = snapshot.docs.map((doc) => toApplicationDoc(doc.id, doc.data()));
+    return docs.sort((a, b) => {
+      const aMs = a.createdAt ? Date.parse(a.createdAt) : 0;
+      const bMs = b.createdAt ? Date.parse(b.createdAt) : 0;
+      return bMs - aMs;
+    });
+  },
+  ['event-applications'],
+  { revalidate: 60, tags: [ADMIN_OVERVIEW_TAG] },
+);
+
+export const listEventApplications = cache(
+  async (eventId: string): Promise<ContestantApplicationDocument[]> => {
+    return loadEventApplicationsCached(eventId);
+  },
+);
 
 export async function submitContestantApplication(
   eventIdOrSlug: string,
@@ -191,6 +206,7 @@ export async function submitContestantApplication(
   }
 
   const nowIso = new Date().toISOString();
+  revalidateAdminOverviewCache();
   return {
     application: {
       id: appRef.id,
@@ -351,6 +367,8 @@ export async function reviewContestantApplication(
 
   if (result.contestant) {
     revalidatePublicCompetitionCache();
+  } else {
+    revalidateAdminOverviewCache();
   }
 
   return result;

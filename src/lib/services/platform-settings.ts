@@ -58,7 +58,7 @@ const loadPlatformSettingsCached = unstable_cache(
     };
   },
   ['platform-settings'],
-  { revalidate: 60, tags: [PLATFORM_SETTINGS_TAG] },
+  { revalidate: 600, tags: [PLATFORM_SETTINGS_TAG] },
 );
 
 export const getPlatformSettings = cache(async (): Promise<PlatformSettingsDoc> => {
