@@ -7,11 +7,14 @@ import {
   Check,
   CheckCircle2,
   CircleAlert,
+  Clock3,
   Copy,
   Crown,
   Download,
   Lock,
   MessageCircle,
+  PauseCircle,
+  Play,
   RefreshCw,
   RotateCcw,
   Save,
@@ -21,7 +24,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
-import { formatNumber, formatShortDate, type AppLocale } from '@/lib/i18n/locale';
+import {
+  formatDateTime,
+  formatNumber,
+  formatShortDate,
+  type AppLocale,
+} from '@/lib/i18n/locale';
 import {
   getEventVotingPhase,
   isStopDatePassed,
@@ -39,6 +47,23 @@ function initialsOf(name: string): string {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('');
+}
+
+function toDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const offset = date.getTimezoneOffset();
+  const local = new Date(date.getTime() - offset * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function toIsoOrNull(localValue: string): string | null {
+  const trimmed = localValue.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
 }
 
 export function OrganizerWinnersPanel({
@@ -64,6 +89,10 @@ export function OrganizerWinnersPanel({
   const [displayMode, setDisplayMode] = useState<WinnerDisplayMode>(
     event.winnerDisplayMode === 'champion' ? 'champion' : 'podium',
   );
+  const [confirmPause, setConfirmPause] = useState(false);
+  const [pauseStartInput, setPauseStartInput] = useState(
+    toDatetimeLocalValue(event.votingStartsAt),
+  );
   const [confirmClose, setConfirmClose] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
@@ -81,10 +110,12 @@ export function OrganizerWinnersPanel({
   useEffect(() => {
     setNote(event.winnerAnnouncementNote ?? '');
     setDisplayMode(event.winnerDisplayMode === 'champion' ? 'champion' : 'podium');
+    setPauseStartInput(toDatetimeLocalValue(event.votingStartsAt));
+    setConfirmPause(false);
     setConfirmClose(false);
     setConfirmPublish(false);
     setConfirmUnpublish(false);
-  }, [event.id, event.winnerAnnouncementNote, event.winnerDisplayMode]);
+  }, [event.id, event.winnerAnnouncementNote, event.winnerDisplayMode, event.votingStartsAt]);
 
   const loadStatus = useCallback(
     async (syncEvent = false) => {
@@ -176,6 +207,7 @@ export function OrganizerWinnersPanel({
         return;
       }
       onEventUpdated(payload.event);
+      setConfirmPause(false);
       setConfirmClose(false);
       setConfirmPublish(false);
       setConfirmUnpublish(false);
@@ -231,7 +263,7 @@ export function OrganizerWinnersPanel({
             className={`${styles.badge} ${
               phase === 'announced'
                 ? ''
-                : phase === 'closed'
+                : phase === 'closed' || phase === 'paused' || phase === 'upcoming'
                   ? styles.badgePending
                   : styles.badgeMuted
             }`}
@@ -240,11 +272,23 @@ export function OrganizerWinnersPanel({
               ? t('phaseAnnouncedLabel')
               : phase === 'closed'
                 ? t('phaseClosedLabel')
-                : t('phaseOpenLabel')}
+                : phase === 'paused'
+                  ? t('phasePausedLabel')
+                  : phase === 'upcoming'
+                    ? t('phaseUpcomingLabel')
+                    : t('phaseOpenLabel')}
           </span>
         </div>
 
         <div className={styles.winnerStatusGrid}>
+          <div>
+            <span>{t('openingDateLabel')}</span>
+            <b>
+              {event.votingStartsAt
+                ? formatDateTime(event.votingStartsAt, locale)
+                : t('immediateStart')}
+            </b>
+          </div>
           <div>
             <span>{t('closingDateLabel')}</span>
             <b>{event.closesAt ? formatShortDate(event.closesAt, locale) : t('noStopDate')}</b>
@@ -258,6 +302,25 @@ export function OrganizerWinnersPanel({
             <b>{pendingCount === null ? '—' : formatNumber(pendingCount, locale)}</b>
           </div>
         </div>
+
+        {(phase === 'paused' || phase === 'upcoming') && event.status === 'active' && (
+          <div className={styles.kycBannerOk} style={{ marginTop: 12 }}>
+            <span>
+              {phase === 'upcoming' ? (
+                <Clock3 size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+              ) : (
+                <PauseCircle size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+              )}
+              {phase === 'upcoming'
+                ? t('upcomingLiveNotice', {
+                    date: event.votingStartsAt
+                      ? formatDateTime(event.votingStartsAt, locale)
+                      : t('immediateStart'),
+                  })
+                : t('pausedLiveNotice')}
+            </span>
+          </div>
+        )}
 
         {pendingCount !== null && pendingCount > 0 && (
           <div className={styles.kycBanner}>
@@ -277,15 +340,117 @@ export function OrganizerWinnersPanel({
         )}
 
         <div className={styles.winnerControlRow}>
-          {phase === 'open' && event.status === 'active' && !confirmClose && (
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              disabled={Boolean(busyAction)}
-              onClick={() => setConfirmClose(true)}
-            >
-              <Lock size={14} /> {t('closeVotingNow')}
-            </button>
+          {phase === 'open' && event.status === 'active' && !confirmClose && !confirmPause && (
+            <>
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                disabled={Boolean(busyAction)}
+                onClick={() => {
+                  setPauseStartInput(toDatetimeLocalValue(event.votingStartsAt));
+                  setConfirmPause(true);
+                }}
+              >
+                <PauseCircle size={14} /> {t('pauseVotingBtn')}
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                disabled={Boolean(busyAction)}
+                onClick={() => setConfirmClose(true)}
+              >
+                <Lock size={14} /> {t('closeVotingNow')}
+              </button>
+            </>
+          )}
+
+          {(phase === 'paused' || phase === 'upcoming') &&
+            event.status === 'active' &&
+            !confirmPause &&
+            !confirmClose && (
+              <>
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  disabled={Boolean(busyAction)}
+                  onClick={() =>
+                    void runAction({ action: 'resume_voting' }, t('phaseOpenLabel'))
+                  }
+                >
+                  <Play size={14} />{' '}
+                  {phase === 'upcoming' ? t('openVotingNowBtn') : t('resumeVotingBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  disabled={Boolean(busyAction)}
+                  onClick={() => {
+                    setPauseStartInput(toDatetimeLocalValue(event.votingStartsAt));
+                    setConfirmPause(true);
+                  }}
+                >
+                  <Clock3 size={14} /> {t('editStartTimeBtn')}
+                </button>
+              </>
+            )}
+
+          {confirmPause && (
+            <div className={styles.winnerConfirmBox} style={{ width: '100%' }}>
+              <div style={{ display: 'grid', gap: 10, width: '100%' }}>
+                <div>
+                  <b style={{ display: 'block', marginBottom: 4, color: '#101827' }}>
+                    {t('pausePanelTitle')}
+                  </b>
+                  <p style={{ margin: 0 }}>{t('pausePanelHint')}</p>
+                </div>
+                <label className={styles.field} style={{ maxWidth: 320 }}>
+                  {t('pauseStartTimeLabel')}
+                  <input
+                    type="datetime-local"
+                    value={pauseStartInput}
+                    onChange={(e) => setPauseStartInput(e.target.value)}
+                  />
+                </label>
+                <div className={styles.rowActionGroup}>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={() => setConfirmPause(false)}
+                  >
+                    {tCommon('cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.primaryBtn}
+                    disabled={busyAction === 'pause_voting'}
+                    onClick={() => {
+                      const nextIso = toIsoOrNull(pauseStartInput);
+                      if (pauseStartInput.trim() && !nextIso) {
+                        setFeedback({ kind: 'err', text: t('errStartsAt') });
+                        return;
+                      }
+                      if (
+                        nextIso &&
+                        event.closesAt &&
+                        Date.parse(nextIso) >= Date.parse(event.closesAt)
+                      ) {
+                        setFeedback({ kind: 'err', text: t('errStartBeforeClose') });
+                        return;
+                      }
+                      void runAction(
+                        { action: 'pause_voting', votingStartsAt: nextIso },
+                        nextIso ? t('phaseUpcomingLabel') : t('phasePausedLabel'),
+                      );
+                    }}
+                  >
+                    <PauseCircle size={13} />{' '}
+                    {pauseStartInput.trim()
+                      ? t('pauseScheduleSubmit')
+                      : t('pauseNowSubmit')}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {confirmClose && (

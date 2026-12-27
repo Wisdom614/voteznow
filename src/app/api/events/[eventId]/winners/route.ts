@@ -68,6 +68,18 @@ export async function POST(
       if (error.message === 'FORBIDDEN') {
         return NextResponse.json({ error: 'You do not own this event.' }, { status: 403 });
       }
+      if (error.message === 'INVALID_SCHEDULE') {
+        return NextResponse.json(
+          { error: 'Voting start date must be earlier than the closing date.' },
+          { status: 400 },
+        );
+      }
+      if (error.message === 'VOTING_CLOSED') {
+        return NextResponse.json(
+          { error: 'Voting is already closed. Reopen voting first.' },
+          { status: 409 },
+        );
+      }
       if (error.message === 'NO_CONTESTANTS') {
         return NextResponse.json(
           { error: 'Add at least one contestant before announcing winners.' },

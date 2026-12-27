@@ -74,7 +74,7 @@ export const commercialModelSchema = z.enum(['fixed_subscription', 'revenue_shar
 export const userRoleSchema = z.enum(['voter', 'contestant', 'organizer', 'super_admin']);
 export const cloudinaryFolderSchema = z.enum(['events', 'contestants', 'profiles', 'applications']);
 
-export const createEventSchema = z.object({
+const baseEventSchema = z.object({
   title: z
     .string()
     .trim()
@@ -106,6 +106,12 @@ export const createEventSchema = z.object({
     .default(100),
   resultVisibility: resultVisibilitySchema.default('live'),
   commercialModel: commercialModelSchema.default('revenue_share'),
+  votingStartsAt: z
+    .string()
+    .datetime('Enter a valid start date and time.')
+    .optional()
+    .nullable(),
+  votingPaused: z.boolean().optional(),
   closesAt: z.string().datetime('Enter a valid closing date and time.').optional().nullable(),
   coverImageUrl: cloudinaryImageUrlSchema('Cover poster must be a valid image URL.')
     .optional()
@@ -154,9 +160,30 @@ export const createEventSchema = z.object({
     .default([]),
 });
 
-export const updateEventSchema = createEventSchema.partial().extend({
-  published: z.boolean().optional(),
-});
+function refineEventSchedule(
+  val: { votingStartsAt?: string | null; closesAt?: string | null },
+  ctx: z.RefinementCtx,
+) {
+  if (!val.votingStartsAt || !val.closesAt) return;
+  const startMs = Date.parse(val.votingStartsAt);
+  const closeMs = Date.parse(val.closesAt);
+  if (Number.isFinite(startMs) && Number.isFinite(closeMs) && startMs >= closeMs) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['votingStartsAt'],
+      message: 'Voting start date must be earlier than the closing date.',
+    });
+  }
+}
+
+export const createEventSchema = baseEventSchema.superRefine(refineEventSchedule);
+
+export const updateEventSchema = baseEventSchema
+  .partial()
+  .extend({
+    published: z.boolean().optional(),
+  })
+  .superRefine(refineEventSchedule);
 
 export const createContestantSchema = z.object({
   name: z
@@ -439,6 +466,17 @@ export const platformSettingsSchema = z.object({
 export const winnerDisplayModeSchema = z.enum(['podium', 'champion']);
 
 export const eventWinnersActionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('pause_voting'),
+    votingStartsAt: z
+      .string()
+      .datetime('Enter a valid start date and time.')
+      .optional()
+      .nullable(),
+  }),
+  z.object({
+    action: z.literal('resume_voting'),
+  }),
   z.object({
     action: z.literal('close_voting'),
   }),

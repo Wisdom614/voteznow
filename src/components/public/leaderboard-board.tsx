@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Crown, EyeOff, Lock, Search, Smartphone, Trophy, Users } from 'lucide-react';
+import { ArrowRight, Clock3, Crown, EyeOff, Lock, PauseCircle, Search, Smartphone, Trophy, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { OfficialWinnersShowcase } from '@/components/public/official-winners-showcase';
 import { ThemeHeroArt } from '@/features/event-templates/theme-art';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
-import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { formatDateTime, formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import {
   formatContestantNumber,
@@ -100,9 +100,13 @@ export function LeaderboardBoard({
                 ? tPub('officialWinnersOverline')
                 : phase === 'closed'
                   ? tPub('votingClosedBadge')
-                  : event.resultsVisible
-                    ? tPub('liveStandingsOverline')
-                    : tPub('resultStatusOverline')}
+                  : phase === 'paused'
+                    ? tPub('votingPausedBadge')
+                    : phase === 'upcoming'
+                      ? tPub('votingOpensSoonBadge')
+                      : event.resultsVisible
+                        ? tPub('liveStandingsOverline')
+                        : tPub('resultStatusOverline')}
             </p>
             <h1 className={styles.heroTitle}>
               {phase === 'closed' || phase === 'announced'
@@ -143,6 +147,10 @@ export function LeaderboardBoard({
                   <Crown size={15} />
                 ) : phase === 'closed' ? (
                   <Lock size={15} />
+                ) : phase === 'paused' ? (
+                  <PauseCircle size={15} />
+                ) : phase === 'upcoming' ? (
+                  <Clock3 size={15} />
                 ) : (
                   <Smartphone size={15} />
                 )}
@@ -151,6 +159,10 @@ export function LeaderboardBoard({
                     <b>{tPub('winnersAnnouncedBadge')}</b>
                   ) : phase === 'closed' ? (
                     <b>{tPub('votingClosedBadge')}</b>
+                  ) : phase === 'paused' ? (
+                    <b>{tPub('votingPausedBadge')}</b>
+                  ) : phase === 'upcoming' ? (
+                    <b>{tPub('votingOpensSoonBadge')}</b>
                   ) : (
                     <>
                       <b>{formatFcfa(event.pricePerVoteFcfa, locale)}</b> {tPub('perVote')}
@@ -180,6 +192,36 @@ export function LeaderboardBoard({
             <div>
               <h2>{tPub('votingClosedBannerTitle')}</h2>
               <p>{tPub('votingClosedBannerBody', { organizer: event.organizer })}</p>
+            </div>
+          </div>
+        )}
+
+        {phase === 'upcoming' && (
+          <div className={`${styles.sealedBanner} profile-surface-card`}>
+            <span className={styles.sealedIcon}>
+              <Clock3 size={20} />
+            </span>
+            <div>
+              <h2>{tPub('votingUpcomingBannerTitle')}</h2>
+              <p>
+                {tPub('votingUpcomingBannerBody', {
+                  date: event.votingStartsAt
+                    ? formatDateTime(event.votingStartsAt, locale)
+                    : tPub('opensSoonShort'),
+                })}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {phase === 'paused' && (
+          <div className={`${styles.sealedBanner} profile-surface-card`}>
+            <span className={styles.sealedIcon}>
+              <PauseCircle size={20} />
+            </span>
+            <div>
+              <h2>{tPub('votingPausedBannerTitle')}</h2>
+              <p>{tPub('votingPausedBannerBody', { organizer: event.organizer })}</p>
             </div>
           </div>
         )}

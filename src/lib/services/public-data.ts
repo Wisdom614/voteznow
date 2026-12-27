@@ -34,6 +34,8 @@ export interface PublicEvent {
   organizer: string;
   description: string;
   status: EventStatus;
+  votingStartsAt: string | null;
+  votingPaused: boolean;
   closesAt: string | null;
   votingClosedAt: string | null;
   winnersAnnouncedAt: string | null;
@@ -101,6 +103,8 @@ function mapLiveEventAndContestants(
       organizer: eventDoc.organizerName,
       description: eventDoc.description,
       status: eventDoc.status,
+      votingStartsAt: eventDoc.votingStartsAt ?? null,
+      votingPaused: Boolean(eventDoc.votingPaused),
       closesAt: eventDoc.closesAt ?? null,
       votingClosedAt: eventDoc.votingClosedAt ?? null,
       winnersAnnouncedAt: eventDoc.winnersAnnouncedAt ?? null,

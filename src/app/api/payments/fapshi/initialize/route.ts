@@ -97,6 +97,15 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
+      if (error.message === 'VOTING_NOT_STARTED') {
+        return NextResponse.json(
+          {
+            error:
+              'Voting has not opened yet for this competition. Check back at the scheduled start time.',
+          },
+          { status: 409 },
+        );
+      }
       if (error.message === 'VOTING_CLOSED') {
         return NextResponse.json(
           { error: 'Voting has closed for this competition.' },

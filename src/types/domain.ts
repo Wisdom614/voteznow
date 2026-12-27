@@ -15,7 +15,7 @@ export type EventHeroVisualMode = 'stage' | 'minimal' | 'poster';
 export type EventLogoMode = 'letter' | 'image';
 export type EventDefaultLanguage = 'auto' | 'en' | 'fr';
 export type EventStatus = 'draft' | 'active' | 'completed';
-export type EventVotingPhase = 'open' | 'closed' | 'announced';
+export type EventVotingPhase = 'upcoming' | 'paused' | 'open' | 'closed' | 'announced';
 export type WinnerDisplayMode = 'podium' | 'champion';
 export type ContestantRegistrationMode = 'manual' | 'self_apply';
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
@@ -71,6 +71,8 @@ export interface EventDocument {
   applicationWhatsappPhone?: string | null;
   heroKicker?: string | null;
   ctaLabel?: string | null;
+  votingStartsAt?: string | null;
+  votingPaused?: boolean;
   closesAt?: string | null;
   votingClosedAt?: string | null;
   winnersAnnouncedAt?: string | null;

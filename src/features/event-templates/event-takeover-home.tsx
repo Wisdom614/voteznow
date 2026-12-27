@@ -6,6 +6,7 @@ import {
   Clock3,
   Crown,
   Lock,
+  PauseCircle,
   Smartphone,
   Trophy,
   Users,
@@ -15,7 +16,7 @@ import { ContestantDirectory } from '@/components/public/contestants';
 import { OfficialWinnersShowcase } from '@/components/public/official-winners-showcase';
 import { ScrollProgressBar, ScrollReveal } from '@/components/public/scroll-reveal';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
-import { formatFcfa, formatNumber, type AppLocale } from '@/lib/i18n/locale';
+import { formatDateTime, formatFcfa, formatNumber, type AppLocale } from '@/lib/i18n/locale';
 import {
   getEventVotingPhase,
   isEventAcceptingApplications,
@@ -63,7 +64,11 @@ export async function EventTakeoverHome({
       ? tPub('officialWinnersOverline')
       : phase === 'closed'
         ? tPub('votingClosedBadge')
-        : event.heroKicker?.trim() || tTpl('defaultKicker');
+        : phase === 'paused'
+          ? tPub('votingPausedBadge')
+          : phase === 'upcoming'
+            ? tPub('votingOpensSoonBadge')
+            : event.heroKicker?.trim() || tTpl('defaultKicker');
   const cta =
     phase === 'announced'
       ? tPub('viewOfficialWinners')
@@ -78,12 +83,15 @@ export async function EventTakeoverHome({
   const topFive = contestants.slice(0, 5);
   const maxVotes = Math.max(1, topFive[0]?.votes ?? 1);
   const hasCloseDate = Boolean(event.closesAt);
+  const hasStartDate = Boolean(event.votingStartsAt);
+  const countdownTarget =
+    phase === 'upcoming' && hasStartDate ? event.votingStartsAt : event.closesAt;
   const hasRules = event.rules.length > 0;
   const monogram = eventMonogram(event.title, event.logoLetters);
   const countLabel = event.contestants === 1 ? termLower : termPlural.toLowerCase();
   const initialDays =
-    hasCloseDate && event.closesAt && !Number.isNaN(Date.parse(event.closesAt))
-      ? Math.max(0, Math.floor((Date.parse(event.closesAt) - Date.now()) / 86_400_000))
+    countdownTarget && !Number.isNaN(Date.parse(countdownTarget))
+      ? Math.max(0, Math.floor((Date.parse(countdownTarget) - Date.now()) / 86_400_000))
       : 0;
   const visualMode =
     event.heroVisualMode === 'poster' && !event.coverImageUrl
@@ -154,7 +162,17 @@ export async function EventTakeoverHome({
             <div className="startup-founder-pass">
               <span className="startup-pass-sheen" aria-hidden="true" />
               <div className="startup-deck-head">
-                <span className="startup-deck-status">{tPub('startupDeckStatus')}</span>
+                <span className="startup-deck-status">
+                  {phase === 'upcoming'
+                    ? tPub('startupDeckUpcoming')
+                    : phase === 'paused'
+                      ? tPub('startupDeckPaused')
+                      : phase === 'closed'
+                        ? tPub('votingClosedBadge')
+                        : phase === 'announced'
+                          ? tPub('winnersAnnouncedBadge')
+                          : tPub('startupDeckStatus')}
+                </span>
                 <span className="startup-deck-crest" aria-hidden="true">
                   {event.logoMode === 'image' && event.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -169,16 +187,36 @@ export async function EventTakeoverHome({
                 </span>
               </div>
 
-              {hasCloseDate && (
+              {(phase === 'upcoming' && hasStartDate) ||
+              phase === 'paused' ||
+              hasCloseDate ? (
                 <div className="startup-deck-cd">
+                  {(phase === 'upcoming' && hasStartDate) ||
+                  (phase === 'open' && hasCloseDate) ? (
+                    <p
+                      style={{
+                        margin: '0 0 8px',
+                        fontSize: 11,
+                        letterSpacing: '0.12em',
+                        textTransform: 'uppercase',
+                        opacity: 0.72,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {phase === 'upcoming'
+                        ? tPub('votingOpensIn')
+                        : tPub('votingClosesIn')}
+                    </p>
+                  ) : null}
                   <HeroLiveCountdown
                     closesAt={event.closesAt}
+                    startsAt={event.votingStartsAt}
                     variant="card"
                     initialDays={initialDays}
                     votingPhase={phase}
                   />
                 </div>
-              )}
+              ) : null}
 
               <div className="startup-deck-metrics">
                 <div className="startup-metric-copy">
@@ -271,9 +309,15 @@ export async function EventTakeoverHome({
                   ? tPub('winnersAnnouncedStatus')
                   : phase === 'closed'
                     ? tPub('votingClosedStatus')
-                    : hasCloseDate
-                      ? `${daysUntilClose(event.closesAt)} ${tPub('daysLeft')}`
-                      : tCommon('open')}
+                    : phase === 'paused'
+                      ? tPub('votingPausedStatus')
+                      : phase === 'upcoming'
+                        ? hasStartDate
+                          ? formatClosesAt(event.votingStartsAt, locale)
+                          : tPub('opensSoonShort')
+                        : hasCloseDate
+                          ? `${daysUntilClose(event.closesAt)} ${tPub('daysLeft')}`
+                          : tCommon('open')}
               </strong>
             </ScrollReveal>
 
@@ -312,6 +356,28 @@ export async function EventTakeoverHome({
             <div className="hidden-results-banner" style={{ marginTop: 0 }}>
               <strong>{tPub('votingClosedBannerTitle')}</strong>{' '}
               {tPub('votingClosedBannerBody', { organizer: event.organizer })}
+            </div>
+          </div>
+        )}
+
+        {phase === 'upcoming' && (
+          <div className="site-wrap" style={{ paddingTop: 28 }}>
+            <div className="hidden-results-banner" style={{ marginTop: 0 }}>
+              <strong>{tPub('votingUpcomingBannerTitle')}</strong>{' '}
+              {tPub('votingUpcomingBannerBody', {
+                date: event.votingStartsAt
+                  ? formatDateTime(event.votingStartsAt, locale)
+                  : tPub('opensSoonShort'),
+              })}
+            </div>
+          </div>
+        )}
+
+        {phase === 'paused' && (
+          <div className="site-wrap" style={{ paddingTop: 28 }}>
+            <div className="hidden-results-banner" style={{ marginTop: 0 }}>
+              <strong>{tPub('votingPausedBannerTitle')}</strong>{' '}
+              {tPub('votingPausedBannerBody', { organizer: event.organizer })}
             </div>
           </div>
         )}
@@ -581,10 +647,11 @@ export async function EventTakeoverHome({
             </div>
 
             <div className="trad-courtyard-bar">
-              {hasCloseDate && (
+              {(hasCloseDate || hasStartDate || phase === 'paused') && (
                 <div className="trad-courtyard-cd">
                   <HeroLiveCountdown
                     closesAt={event.closesAt}
+                    startsAt={event.votingStartsAt}
                     variant="card"
                     initialDays={initialDays}
                     votingPhase={phase}
@@ -678,9 +745,10 @@ export async function EventTakeoverHome({
               </div>
 
               <div className="church-meta-bar">
-                {hasCloseDate && (
+                {(hasCloseDate || hasStartDate || phase === 'paused') && (
                   <HeroLiveCountdown
                     closesAt={event.closesAt}
+                    startsAt={event.votingStartsAt}
                     variant="inline"
                     initialDays={initialDays}
                     votingPhase={phase}
@@ -753,9 +821,10 @@ export async function EventTakeoverHome({
                 {event.resultsVisible ? tPub('liveStandings') : tPub('howToVote')}
               </a>
             </div>
-            {hasCloseDate && (
+            {(hasCloseDate || hasStartDate || phase === 'paused') && (
               <HeroLiveCountdown
                 closesAt={event.closesAt}
+                startsAt={event.votingStartsAt}
                 variant="inline"
                 initialDays={initialDays}
                 votingPhase={phase}
@@ -830,6 +899,8 @@ export async function EventTakeoverHome({
               <Crown />
             ) : phase === 'closed' ? (
               <Lock />
+            ) : phase === 'paused' ? (
+              <PauseCircle />
             ) : (
               <Clock3 />
             )}
@@ -841,6 +912,19 @@ export async function EventTakeoverHome({
               ) : phase === 'closed' ? (
                 <>
                   <b>{tPub('votingClosedStatus')}</b> {tPub('finalStandingsTitle')}
+                </>
+              ) : phase === 'paused' ? (
+                <>
+                  <b>{tPub('votingPausedStatus')}</b> {tPub('votingPausedBadge')}
+                </>
+              ) : phase === 'upcoming' ? (
+                <>
+                  <b>
+                    {hasStartDate
+                      ? formatClosesAt(event.votingStartsAt, locale)
+                      : tPub('opensSoonShort')}
+                  </b>{' '}
+                  {tPub('votingOpensSoonBadge')}
                 </>
               ) : (
                 <>
@@ -893,6 +977,28 @@ export async function EventTakeoverHome({
           <div className="hidden-results-banner" style={{ marginTop: 0 }}>
             <strong>{tPub('votingClosedBannerTitle')}</strong>{' '}
             {tPub('votingClosedBannerBody', { organizer: event.organizer })}
+          </div>
+        </div>
+      )}
+
+      {phase === 'upcoming' && (
+        <div className="site-wrap" style={{ paddingTop: 28 }}>
+          <div className="hidden-results-banner" style={{ marginTop: 0 }}>
+            <strong>{tPub('votingUpcomingBannerTitle')}</strong>{' '}
+            {tPub('votingUpcomingBannerBody', {
+              date: event.votingStartsAt
+                ? formatDateTime(event.votingStartsAt, locale)
+                : tPub('opensSoonShort'),
+            })}
+          </div>
+        </div>
+      )}
+
+      {phase === 'paused' && (
+        <div className="site-wrap" style={{ paddingTop: 28 }}>
+          <div className="hidden-results-banner" style={{ marginTop: 0 }}>
+            <strong>{tPub('votingPausedBannerTitle')}</strong>{' '}
+            {tPub('votingPausedBannerBody', { organizer: event.organizer })}
           </div>
         </div>
       )}

@@ -4,14 +4,29 @@ import {
   type RankableContestant,
 } from '@/lib/utils/ranking';
 
-export type EventVotingPhase = 'open' | 'closed' | 'announced';
+export type EventVotingPhase = 'upcoming' | 'paused' | 'open' | 'closed' | 'announced';
 export type WinnerDisplayMode = 'podium' | 'champion';
 
 export interface EventLifecycleFields {
   status?: string | null;
+  votingStartsAt?: string | null;
+  votingPaused?: boolean | null;
   closesAt?: string | null;
   votingClosedAt?: string | null;
   winnersAnnouncedAt?: string | null;
+}
+
+/**
+ * Returns true while the event's scheduled voting start time (`votingStartsAt`) is still in the future.
+ */
+export function isBeforeStartDate(
+  votingStartsAt: string | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!votingStartsAt) return false;
+  const parsed = Date.parse(votingStartsAt);
+  if (!Number.isFinite(parsed)) return false;
+  return nowMs < parsed;
 }
 
 /**
@@ -28,8 +43,8 @@ export function isStopDatePassed(
 }
 
 /**
- * Resolves the live 3-phase voting lifecycle state for an event.
- * Precedence: announced > closed (completed / draft / manual close / past stop date) > open.
+ * Resolves the live 5-phase voting lifecycle state for an event.
+ * Precedence: announced > closed (completed / draft / manual close / past stop date) > paused > upcoming > open.
  */
 export function getEventVotingPhase(
   event: EventLifecycleFields,
@@ -45,6 +60,12 @@ export function getEventVotingPhase(
     isStopDatePassed(event.closesAt, nowMs)
   ) {
     return 'closed';
+  }
+  if (Boolean(event.votingPaused)) {
+    return 'paused';
+  }
+  if (isBeforeStartDate(event.votingStartsAt, nowMs)) {
+    return 'upcoming';
   }
   return 'open';
 }

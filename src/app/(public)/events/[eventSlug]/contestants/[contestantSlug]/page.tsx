@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Crown, ExternalLink, Globe, Lock, Trophy } from 'lucide-react';
+import { ArrowRight, Clock3, Crown, ExternalLink, Globe, Lock, PauseCircle, Trophy } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { Breadcrumbs } from '@/components/public/page-parts';
@@ -272,6 +272,14 @@ export default async function ContestantPage({
                   <Link className={`btn btn-primary ${styles.ctaPrimary}`} href={votePath}>
                     {tCand('voteFor', { name: firstName })} <ArrowRight size={17} />
                   </Link>
+                ) : phase === 'upcoming' ? (
+                  <Link className={`btn btn-primary ${styles.ctaPrimary}`} href={votePath}>
+                    <Clock3 size={16} /> {tCommon('votingOpensSoonShort')}
+                  </Link>
+                ) : phase === 'paused' ? (
+                  <Link className={`btn btn-primary ${styles.ctaPrimary}`} href={votePath}>
+                    <PauseCircle size={16} /> {tCommon('votingPausedShort')}
+                  </Link>
                 ) : (
                   <Link className={`btn btn-primary ${styles.ctaPrimary}`} href={resultsHref}>
                     {phase === 'announced' ? (
@@ -358,6 +366,14 @@ export default async function ContestantPage({
           {votingOpen ? (
             <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={votePath}>
               {tCand('voteFor', { name: firstName })} <ArrowRight size={16} />
+            </Link>
+          ) : phase === 'upcoming' ? (
+            <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={votePath}>
+              <Clock3 size={16} /> {tCommon('votingOpensSoonShort')}
+            </Link>
+          ) : phase === 'paused' ? (
+            <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={votePath}>
+              <PauseCircle size={16} /> {tCommon('votingPausedShort')}
             </Link>
           ) : (
             <Link className={`btn btn-primary ${styles.mobileVoteBtn}`} href={resultsHref}>

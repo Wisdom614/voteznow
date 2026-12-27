@@ -51,6 +51,8 @@ function toEventDocument(id: string, data: Record<string, unknown>): EventDocume
     ...(data as Omit<EventDocument, 'id'>),
     contestantRegistrationMode: mode,
     applicationWhatsappPhone: (data.applicationWhatsappPhone as string | null | undefined) ?? null,
+    votingStartsAt: (data.votingStartsAt as string | null | undefined) ?? null,
+    votingPaused: Boolean(data.votingPaused),
     votingClosedAt: (data.votingClosedAt as string | null | undefined) ?? null,
     winnersAnnouncedAt: (data.winnersAnnouncedAt as string | null | undefined) ?? null,
     winnerAnnouncementNote: (data.winnerAnnouncementNote as string | null | undefined) ?? null,
@@ -210,6 +212,8 @@ export async function createDraftEvent(
     applicationWhatsappPhone: input.applicationWhatsappPhone ?? null,
     heroKicker: input.heroKicker ?? null,
     ctaLabel: input.ctaLabel ?? null,
+    votingStartsAt: input.votingStartsAt ?? null,
+    votingPaused: Boolean(input.votingPaused),
     closesAt: input.closesAt ?? null,
     rules: input.rules,
     contestantCount: 0,
@@ -514,7 +518,51 @@ export async function manageEventWinnersAndClosing(
     let auditAction = 'event.updated';
     const auditDetails: Record<string, unknown> = {};
 
-    if (input.action === 'close_voting') {
+    if (input.action === 'pause_voting') {
+      if (existingSerialized.winnersAnnouncedAt) {
+        throw new Error('ALREADY_ANNOUNCED');
+      }
+      if (existingSerialized.status === 'completed') {
+        throw new Error('EVENT_COMPLETED');
+      }
+      if (existingSerialized.votingClosedAt) {
+        throw new Error('VOTING_CLOSED');
+      }
+      const nextStartsAt = input.votingStartsAt?.trim() || null;
+      if (nextStartsAt) {
+        const startMs = Date.parse(nextStartsAt);
+        const closeMs = existingSerialized.closesAt
+          ? Date.parse(existingSerialized.closesAt)
+          : Number.NaN;
+        if (Number.isFinite(closeMs) && startMs >= closeMs) {
+          throw new Error('INVALID_SCHEDULE');
+        }
+        updates.votingStartsAt = nextStartsAt;
+        updates.votingPaused = false;
+      } else {
+        updates.votingPaused = true;
+        updates.votingStartsAt = null;
+      }
+      auditAction = 'event.voting_paused';
+      auditDetails.votingStartsAt = updates.votingStartsAt ?? null;
+      auditDetails.votingPaused = updates.votingPaused;
+    } else if (input.action === 'resume_voting') {
+      if (existingSerialized.winnersAnnouncedAt) {
+        throw new Error('ALREADY_ANNOUNCED');
+      }
+      if (existingSerialized.status === 'completed') {
+        throw new Error('EVENT_COMPLETED');
+      }
+      if (existingSerialized.votingClosedAt) {
+        throw new Error('VOTING_CLOSED');
+      }
+      if (isStopDatePassed(existingSerialized.closesAt)) {
+        throw new Error('STOP_DATE_PASSED');
+      }
+      updates.votingPaused = false;
+      updates.votingStartsAt = null;
+      auditAction = 'event.voting_resumed';
+    } else if (input.action === 'close_voting') {
       updates.votingClosedAt = FieldValue.serverTimestamp();
       auditAction = 'event.voting_closed';
     } else if (input.action === 'reopen_voting') {

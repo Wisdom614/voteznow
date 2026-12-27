@@ -131,6 +131,8 @@ export async function GET(
   const winnersAnnouncedAtIso = toIso(eventData.winnersAnnouncedAt);
   const phase = getEventVotingPhase({
     status: String(eventData.status ?? ''),
+    votingStartsAt: toIso(eventData.votingStartsAt),
+    votingPaused: Boolean(eventData.votingPaused),
     closesAt: closesAtIso,
     votingClosedAt: votingClosedAtIso,
     winnersAnnouncedAt: winnersAnnouncedAtIso,

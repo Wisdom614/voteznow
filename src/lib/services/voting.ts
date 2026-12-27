@@ -30,7 +30,7 @@ import {
   revalidateAdminFinanceCache,
   revalidatePublicCompetitionCache,
 } from '@/lib/services/public-cache';
-import { isEventAcceptingVotes } from '@/lib/utils/event-lifecycle';
+import { getEventVotingPhase } from '@/lib/utils/event-lifecycle';
 import type { initializeVoteSchema } from '@/validations/schemas';
 
 export type PaymentMethod = 'mtn' | 'orange';
@@ -204,7 +204,14 @@ export async function initializeVoteTransaction(
     if (!cachedActive.event || cachedActive.event.id !== input.eventId) {
       throw new Error('EVENT_NOT_ACTIVE');
     }
-    if (!isEventAcceptingVotes(cachedActive.event)) {
+    const preflightPhase = getEventVotingPhase(cachedActive.event);
+    if (preflightPhase === 'paused') {
+      throw new Error('VOTING_PAUSED');
+    }
+    if (preflightPhase === 'upcoming') {
+      throw new Error('VOTING_NOT_STARTED');
+    }
+    if (preflightPhase !== 'open') {
       throw new Error('VOTING_CLOSED');
     }
     if (!cachedActive.contestants.some((c) => c.id === input.contestantId)) {
@@ -266,14 +273,21 @@ export async function initializeVoteTransaction(
       throw new Error('EVENT_NOT_ACTIVE');
     }
 
-    if (
-      !isEventAcceptingVotes({
-        status: String(eventData.status ?? ''),
-        closesAt: toIso(eventData.closesAt),
-        votingClosedAt: toIso(eventData.votingClosedAt),
-        winnersAnnouncedAt: toIso(eventData.winnersAnnouncedAt),
-      })
-    ) {
+    const txPhase = getEventVotingPhase({
+      status: String(eventData.status ?? ''),
+      votingStartsAt: toIso(eventData.votingStartsAt),
+      votingPaused: Boolean(eventData.votingPaused),
+      closesAt: toIso(eventData.closesAt),
+      votingClosedAt: toIso(eventData.votingClosedAt),
+      winnersAnnouncedAt: toIso(eventData.winnersAnnouncedAt),
+    });
+    if (txPhase === 'paused') {
+      throw new Error('VOTING_PAUSED');
+    }
+    if (txPhase === 'upcoming') {
+      throw new Error('VOTING_NOT_STARTED');
+    }
+    if (txPhase !== 'open') {
       throw new Error('VOTING_CLOSED');
     }
 

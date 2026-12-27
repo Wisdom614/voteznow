@@ -206,6 +206,7 @@ export function OrganizerEventsStudio({
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [organizerName, setOrganizerName] = useState(defaultOrganizerName);
+  const [votingStartsAt, setVotingStartsAt] = useState('');
   const [closesAt, setClosesAt] = useState('');
   const [description, setDescription] = useState('');
   const [template, setTemplate] = useState<EventTemplateKey>('royal');
@@ -235,6 +236,7 @@ export function OrganizerEventsStudio({
   const [editOrganizerName, setEditOrganizerName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editPrice, setEditPrice] = useState(String(DEFAULT_PRICE_PER_VOTE_FCFA));
+  const [editVotingStartsAt, setEditVotingStartsAt] = useState('');
   const [editClosesAt, setEditClosesAt] = useState('');
   const [editDefaultLanguage, setEditDefaultLanguage] = useState<EventDefaultLanguage>('auto');
   const [editHeroKicker, setEditHeroKicker] = useState('');
@@ -257,6 +259,7 @@ export function OrganizerEventsStudio({
     setEditOrganizerName(selectedEvent.organizerName);
     setEditDescription(selectedEvent.description);
     setEditPrice(String(selectedEvent.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA));
+    setEditVotingStartsAt(toDatetimeLocalValue(selectedEvent.votingStartsAt));
     setEditClosesAt(toDatetimeLocalValue(selectedEvent.closesAt));
     setEditDefaultLanguage(
       selectedEvent.defaultLanguage === 'en' || selectedEvent.defaultLanguage === 'fr'
@@ -332,6 +335,7 @@ export function OrganizerEventsStudio({
       organizerName: t('presenterName'),
       description: t('descriptionLabel'),
       pricePerVoteFcfa: t('pricePerVoteFcfa'),
+      votingStartsAt: t('startsAtLabel'),
       closesAt: t('closesAtLabel'),
       logoUrl: t('eventLogoLabel'),
       logoLetters: t('logoLettersLabel'),
@@ -393,6 +397,7 @@ export function OrganizerEventsStudio({
     organizerName: string;
     description: string;
     priceRaw: string;
+    votingStartsAtRaw: string;
     closesAtRaw: string;
     logoMode: EventLogoMode;
     logoUrl: string | null;
@@ -430,8 +435,16 @@ export function OrganizerEventsStudio({
       errs.pricePerVoteFcfa = t('errPriceRange');
     }
 
-    if (values.closesAtRaw && !toIsoOrNull(values.closesAtRaw)) {
+    const startIso = values.votingStartsAtRaw ? toIsoOrNull(values.votingStartsAtRaw) : null;
+    const closeIso = values.closesAtRaw ? toIsoOrNull(values.closesAtRaw) : null;
+    if (values.votingStartsAtRaw && !startIso) {
+      errs.votingStartsAt = t('errStartsAt');
+    }
+    if (values.closesAtRaw && !closeIso) {
       errs.closesAt = t('errClosesAt');
+    }
+    if (startIso && closeIso && Date.parse(startIso) >= Date.parse(closeIso)) {
+      errs.votingStartsAt = t('errStartBeforeClose');
     }
 
     if (values.logoMode === 'letter' && values.logoLetters.trim().length > 3) {
@@ -495,6 +508,7 @@ export function OrganizerEventsStudio({
       organizerName: organizerName || defaultOrganizerName,
       description,
       priceRaw: pricePerVoteFcfa,
+      votingStartsAtRaw: votingStartsAt,
       closesAtRaw: closesAt,
       logoMode,
       logoUrl,
@@ -533,6 +547,7 @@ export function OrganizerEventsStudio({
           pricePerVoteFcfa: unitPrice,
           resultVisibility,
           commercialModel,
+          votingStartsAt: toIsoOrNull(votingStartsAt),
           closesAt: toIsoOrNull(closesAt),
           coverImageUrl,
           logoMode,
@@ -572,6 +587,7 @@ export function OrganizerEventsStudio({
       setTitle('');
       setSlug('');
       setSlugTouched(false);
+      setVotingStartsAt('');
       setClosesAt('');
       setDescription('');
       setHeroVisualMode('stage');
@@ -655,6 +671,7 @@ export function OrganizerEventsStudio({
       organizerName: editOrganizerName,
       description: editDescription,
       priceRaw: editPrice,
+      votingStartsAtRaw: editVotingStartsAt,
       closesAtRaw: editClosesAt,
       logoMode: editLogoMode,
       logoUrl: editLogoUrl,
@@ -680,6 +697,7 @@ export function OrganizerEventsStudio({
         organizerName: editOrganizerName.trim(),
         description: editDescription.trim(),
         pricePerVoteFcfa: Math.round(Number(editPrice)),
+        votingStartsAt: toIsoOrNull(editVotingStartsAt),
         closesAt: toIsoOrNull(editClosesAt),
         defaultLanguage: editDefaultLanguage,
         heroKicker: editHeroKicker.trim() || null,
@@ -1047,6 +1065,26 @@ export function OrganizerEventsStudio({
               />
               {draftErrors.organizerName && (
                 <span className={styles.fieldError}>{draftErrors.organizerName}</span>
+              )}
+            </label>
+
+            <label
+              className={`${styles.field} ${draftErrors.votingStartsAt ? styles.fieldInvalid : ''}`}
+              data-field="draft-votingStartsAt"
+            >
+              {t('startsAtLabel')}
+              <input
+                type="datetime-local"
+                value={votingStartsAt}
+                aria-invalid={Boolean(draftErrors.votingStartsAt)}
+                onChange={(e) => {
+                  setVotingStartsAt(e.target.value);
+                  clearFieldError(setDraftErrors, 'votingStartsAt');
+                }}
+              />
+              <small>{t('startsAtHint')}</small>
+              {draftErrors.votingStartsAt && (
+                <span className={styles.fieldError}>{draftErrors.votingStartsAt}</span>
               )}
             </label>
 
@@ -1760,6 +1798,26 @@ export function OrganizerEventsStudio({
                     <option value="fr">{t('langFr')}</option>
                   </select>
                   <small>{t('defaultLanguageHint')}</small>
+                </label>
+
+                <label
+                  className={`${styles.field} ${editErrors.votingStartsAt ? styles.fieldInvalid : ''}`}
+                  data-field="edit-votingStartsAt"
+                >
+                  {t('startsAtLabel')}
+                  <input
+                    type="datetime-local"
+                    value={editVotingStartsAt}
+                    aria-invalid={Boolean(editErrors.votingStartsAt)}
+                    onChange={(e) => {
+                      setEditVotingStartsAt(e.target.value);
+                      clearFieldError(setEditErrors, 'votingStartsAt');
+                    }}
+                  />
+                  <small>{t('startsAtHint')}</small>
+                  {editErrors.votingStartsAt && (
+                    <span className={styles.fieldError}>{editErrors.votingStartsAt}</span>
+                  )}
                 </label>
 
                 <label

@@ -1,10 +1,11 @@
 'use client';
 
-import { ArrowRight, Crown, Lock, Smartphone, Trophy, Users } from 'lucide-react';
+import { ArrowRight, Clock3, Crown, Lock, PauseCircle, Smartphone, Trophy, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
-import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
+import { formatDateTime, formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import type { PublicContestant, PublicEvent } from '@/lib/services/public-data';
 import { getEventVotingPhase, type EventVotingPhase } from '@/lib/utils/event-lifecycle';
 
@@ -61,28 +62,60 @@ function initialsOf(name: string): string {
 
 export function HeroLiveCountdown({
   closesAt,
+  startsAt = null,
   variant = 'card',
   initialDays = 0,
   votingPhase,
   onExpired,
+  onStarted,
 }: {
   closesAt: string | null;
+  startsAt?: string | null;
   variant?: 'card' | 'inline';
   initialDays?: number;
   votingPhase?: EventVotingPhase;
   onExpired?: () => void;
+  onStarted?: () => void;
 }) {
+  const router = useRouter();
   const tPub = useTranslations('publicPages');
-  const parts = useCountdown(votingPhase === 'open' || !votingPhase ? closesAt : null);
+  const startedRefreshRef = useRef(false);
+  const isUpcoming = votingPhase === 'upcoming' && Boolean(startsAt);
+  const targetIso = isUpcoming
+    ? startsAt
+    : votingPhase === 'open' || !votingPhase
+      ? closesAt
+      : null;
+  const parts = useCountdown(targetIso);
 
   useEffect(() => {
-    if (parts?.expired && onExpired) {
-      onExpired();
+    if (!parts?.expired) return;
+    if (isUpcoming) {
+      if (!startedRefreshRef.current) {
+        startedRefreshRef.current = true;
+        onStarted?.();
+        router.refresh();
+      }
+      return;
     }
-  }, [parts?.expired, onExpired]);
+    onExpired?.();
+  }, [parts?.expired, isUpcoming, onExpired, onStarted, router]);
+
+  if (votingPhase === 'paused') {
+    return (
+      <div className="ev-cd-inline" aria-live="polite">
+        <span className="ev-cd-inline-label">
+          <PauseCircle size={13} />
+          {tPub('votingPausedBadge')}
+        </span>
+      </div>
+    );
+  }
 
   const effectiveClosed =
-    votingPhase === 'closed' || votingPhase === 'announced' || Boolean(parts?.expired);
+    votingPhase === 'closed' ||
+    votingPhase === 'announced' ||
+    (!isUpcoming && Boolean(parts?.expired));
 
   if (effectiveClosed) {
     const label =
@@ -97,7 +130,7 @@ export function HeroLiveCountdown({
     );
   }
 
-  if (!closesAt) return null;
+  if (!targetIso) return null;
 
   const days = parts ? pad2(parts.days) : pad2(Math.max(0, initialDays));
   const hours = parts ? pad2(parts.hours) : '--';
@@ -109,7 +142,7 @@ export function HeroLiveCountdown({
       <div className="ev-cd-inline" aria-live="off">
         <span className="ev-cd-inline-label">
           <i aria-hidden="true" />
-          {tPub('votingClosesIn')}
+          {isUpcoming ? tPub('votingOpensIn') : tPub('votingClosesIn')}
         </span>
         <span className="ev-cd-inline-time">
           <b>{days}</b>
@@ -174,6 +207,7 @@ export function HeroStageCard({
   const phase: EventVotingPhase =
     serverPhase === 'announced' ? 'announced' : liveExpired ? 'closed' : serverPhase;
   const isOpen = phase === 'open';
+  const isUpcoming = phase === 'upcoming' && Boolean(event.votingStartsAt);
 
   const previewAvatars = contestants.slice(0, 5);
   const extraCount = Math.max(0, event.contestants - previewAvatars.length);
@@ -186,6 +220,16 @@ export function HeroStageCard({
             <>
               <i aria-hidden="true" />
               {tPub('votingOpenBadge')}
+            </>
+          ) : phase === 'upcoming' ? (
+            <>
+              <Clock3 size={12} aria-hidden="true" />
+              {tPub('votingOpensSoonBadge')}
+            </>
+          ) : phase === 'paused' ? (
+            <>
+              <PauseCircle size={12} aria-hidden="true" />
+              {tPub('votingPausedBadge')}
             </>
           ) : phase === 'announced' ? (
             <>
@@ -215,11 +259,34 @@ export function HeroStageCard({
       </div>
 
       <div className="ev-stage-center">
-        {isOpen && event.closesAt ? (
+        {isUpcoming && event.votingStartsAt ? (
+          <>
+            <p className="ev-stage-overline">{tPub('votingOpensIn')}</p>
+            <HeroLiveCountdown
+              closesAt={event.closesAt}
+              startsAt={event.votingStartsAt}
+              variant="card"
+              initialDays={initialDays}
+              votingPhase={phase}
+            />
+            <p className="ev-stage-date">
+              {tPub('opensDate', { date: formatDateTime(event.votingStartsAt, locale) })}
+            </p>
+          </>
+        ) : phase === 'paused' ? (
+          <div className="ev-stage-open-stat">
+            <span className="ev-stage-open-icon">
+              <PauseCircle size={22} />
+            </span>
+            <b>{formatNumber(event.contestants, locale)}</b>
+            <span>{tPub('votingPausedBadge')}</span>
+          </div>
+        ) : isOpen && event.closesAt ? (
           <>
             <p className="ev-stage-overline">{tPub('votingClosesIn')}</p>
             <HeroLiveCountdown
               closesAt={event.closesAt}
+              startsAt={event.votingStartsAt}
               variant="card"
               initialDays={initialDays}
               votingPhase={phase}

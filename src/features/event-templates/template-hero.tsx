@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Clock3, Crown, Lock, Smartphone, Trophy, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock3, Crown, Lock, PauseCircle, Smartphone, Trophy, Users } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { formatNumber, type AppLocale } from '@/lib/i18n/locale';
 import { daysUntilClose, formatClosesAt, type PublicEvent } from '@/lib/services/public-data';
@@ -26,7 +26,11 @@ export async function TemplateEventHero({
       ? tPub('officialWinnersOverline')
       : phase === 'closed'
         ? tPub('votingClosedBadge')
-        : event.heroKicker?.trim() || tTpl('defaultKicker');
+        : phase === 'paused'
+          ? tPub('votingPausedBadge')
+          : phase === 'upcoming'
+            ? tPub('votingOpensSoonBadge')
+            : event.heroKicker?.trim() || tTpl('defaultKicker');
   const cta =
     phase === 'announced'
       ? tPub('viewOfficialWinners')
@@ -95,6 +99,8 @@ export async function TemplateEventStats({
             <Crown />
           ) : phase === 'closed' ? (
             <Lock />
+          ) : phase === 'paused' ? (
+            <PauseCircle />
           ) : (
             <Clock3 />
           )}
@@ -106,6 +112,19 @@ export async function TemplateEventStats({
             ) : phase === 'closed' ? (
               <>
                 <b>{tPub('votingClosedStatus')}</b> {tPub('finalStandingsTitle')}
+              </>
+            ) : phase === 'paused' ? (
+              <>
+                <b>{tPub('votingPausedStatus')}</b> {tPub('votingPausedBadge')}
+              </>
+            ) : phase === 'upcoming' ? (
+              <>
+                <b>
+                  {event.votingStartsAt
+                    ? formatClosesAt(event.votingStartsAt, locale)
+                    : tPub('opensSoonShort')}
+                </b>{' '}
+                {tPub('votingOpensSoonBadge')}
               </>
             ) : (
               <>

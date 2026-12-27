@@ -9,6 +9,7 @@ const FIELD_LABELS: Record<string, string> = {
   pricePerVoteFcfa: 'Price per vote',
   resultVisibility: 'Result visibility',
   commercialModel: 'Commercial model',
+  votingStartsAt: 'Voting start date & time',
   closesAt: 'Closing date & time',
   coverImageUrl: 'Cover poster URL',
   heroVisualMode: 'Hero visual mode',
