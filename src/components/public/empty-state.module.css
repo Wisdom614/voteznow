@@ -769,16 +769,27 @@
   border-bottom: 0;
 }
 
-.factVal {
-  font-size: 16px;
+.factNum {
+  display: block;
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: -0.35px;
+  color: #0e8a73;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.factVal {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
   color: #101827;
 }
 
 .factSub {
-  font-size: 12px;
-  color: #5b6978;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #556272;
 }
 
 /* ---------- 3. Spacious Asymmetric Product Bento ---------- */
@@ -802,6 +813,13 @@
   color: #101827;
   margin: 0;
   font-weight: 700;
+}
+
+.sectionLead {
+  margin: 12px 0 0;
+  font-size: 15.5px;
+  line-height: 1.58;
+  color: #536273;
 }
 
 .bentoGrid {
@@ -855,9 +873,11 @@
   margin: 0;
 }
 
-.bentoMicro {
-  margin: 5px 0 0;
+.bentoMicro,
+.bentoDesc {
+  margin: 6px 0 0;
   font-size: 13.5px;
+  line-height: 1.55;
   color: #556272;
 }
 
@@ -2116,6 +2136,13 @@
   color: #e5b963;
 }
 
+.processDarkLead {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.58;
+  color: #b4c0cf;
+}
+
 .processDarkGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2238,6 +2265,13 @@
 
 .closingTitle em {
   color: #e5b963;
+}
+
+.closingSub {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #b8c6d4;
 }
 
 .closingActions {

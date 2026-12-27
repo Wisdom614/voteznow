@@ -68,10 +68,10 @@ export default async function HomePage({
   ]);
 
   const facts = [
-    { val: tEmpty('fact1Val'), sub: tEmpty('fact1Sub') },
-    { val: tEmpty('fact2Val'), sub: tEmpty('fact2Sub') },
-    { val: tEmpty('fact3Val'), sub: tEmpty('fact3Sub') },
-    { val: tEmpty('fact4Val'), sub: tEmpty('fact4Sub') },
+    { num: '01', val: tEmpty('fact1Val'), sub: tEmpty('fact1Sub') },
+    { num: '02', val: tEmpty('fact2Val'), sub: tEmpty('fact2Sub') },
+    { num: '03', val: tEmpty('fact3Val'), sub: tEmpty('fact3Sub') },
+    { num: '04', val: tEmpty('fact4Val'), sub: tEmpty('fact4Sub') },
   ];
 
   const steps = [
@@ -112,7 +112,8 @@ export default async function HomePage({
           <div className="site-wrap">
             <div className={styles.factGrid}>
               {facts.map((fact, idx) => (
-                <ScrollReveal key={fact.val} delay={idx * 70} className={styles.factItem}>
+                <ScrollReveal key={fact.num} delay={idx * 70} className={styles.factItem}>
+                  <span className={styles.factNum}>{fact.num}</span>
                   <span className={styles.factVal}>{fact.val}</span>
                   <span className={styles.factSub}>{fact.sub}</span>
                 </ScrollReveal>
@@ -128,6 +129,7 @@ export default async function HomePage({
               <h2 className={styles.sectionTitle}>
                 {tEmpty('bentoTitleLead')} <em>{tEmpty('bentoTitleEm')}</em>
               </h2>
+              <p className={styles.sectionLead}>{tEmpty('bentoLead')}</p>
             </ScrollReveal>
 
             <div className={styles.bentoGrid}>
@@ -135,6 +137,7 @@ export default async function HomePage({
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx1')}</span>
                   <h3>{tEmpty('simTitle')}</h3>
+                  <p className={styles.bentoDesc}>{tEmpty('simDesc')}</p>
                 </div>
                 <BentoVoteSimulator />
               </ScrollReveal>
@@ -143,6 +146,7 @@ export default async function HomePage({
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx2')}</span>
                   <h3>{tEmpty('visTitle')}</h3>
+                  <p className={styles.bentoDesc}>{tEmpty('visDesc')}</p>
                 </div>
                 <BentoVisibilityToggle />
               </ScrollReveal>
@@ -151,7 +155,7 @@ export default async function HomePage({
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx3')}</span>
                   <h3>{tEmpty('promoKitTitle')}</h3>
-                  <p className={styles.bentoMicro}>{tEmpty('promoKitShort')}</p>
+                  <p className={styles.bentoDesc}>{tEmpty('promoKitShort')}</p>
                 </div>
                 <PromoKitShowcaseArt />
               </ScrollReveal>
@@ -160,7 +164,7 @@ export default async function HomePage({
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx4')}</span>
                   <h3>{tEmpty('studioFlowTitle')}</h3>
-                  <p className={styles.bentoMicro}>{tEmpty('studioFlowShort')}</p>
+                  <p className={styles.bentoDesc}>{tEmpty('studioFlowShort')}</p>
                 </div>
                 <StudioWorkflowArt />
               </ScrollReveal>
@@ -176,6 +180,7 @@ export default async function HomePage({
                 <h2 className={styles.processDarkTitle}>
                   {tEmpty('processTitleLead')} <em>{tEmpty('processTitleEm')}</em>
                 </h2>
+                <p className={styles.processDarkLead}>{tEmpty('stepsSubtitle')}</p>
               </ScrollReveal>
               <ScrollReveal variant="scale" delay={80} className={styles.launchArcSlot}>
                 <LaunchArcArt />
@@ -201,6 +206,7 @@ export default async function HomePage({
               <h2 className={styles.sectionTitle}>
                 {tEmpty('faqTitleLead')} <em>{tEmpty('faqTitleEm')}</em>
               </h2>
+              <p className={styles.sectionLead}>{tEmpty('faqLead')}</p>
               <Link className={styles.faqLink} href="/contact">
                 {tEmpty('faqMoreHelp')} <ArrowRight size={15} />
               </Link>
@@ -219,6 +225,7 @@ export default async function HomePage({
                 <h2 className={styles.closingTitle}>
                   {tEmpty('closingTitleLead')} <em>{tEmpty('closingTitleEm')}</em>
                 </h2>
+                <p className={styles.closingSub}>{tEmpty('closingSub')}</p>
               </div>
               <div className={styles.closingActions}>
                 <Link className="btn btn-primary" href="/contact">
