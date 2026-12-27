@@ -126,14 +126,14 @@ export const EVENT_TEMPLATE_REGISTRY: Record<EventTemplateKey, EventTemplateSpec
     use: 'Tech, startups & demo days',
     styleTag: 'Venture Demo Day',
     description:
-      'Pure carbon, electric indigo & ice cyan with crisp platinum directory surfaces, Space Grotesk display, JetBrains Mono telemetry, and pitch-first cards.',
-    swatch: 'linear-gradient(135deg, #09090b 0%, #1e1b4b 55%, #5b5bf7 100%)',
+      'Founder obsidian, blueprint grids & venture signal orange with Space Grotesk display, JetBrains Mono telemetry, live traction command deck, and pitch-first cards.',
+    swatch: 'linear-gradient(135deg, #080b12 0%, #161d2e 58%, #ff5a1f 100%)',
     emblem: '▲',
     defaultKicker: 'DEMO DAY · BATCH 2026',
     defaultCta: 'Explore the startups',
     contestantTerm: 'Startup',
     heroScrim:
-      'linear-gradient(95deg, rgba(9,9,11,0.96) 0%, rgba(17,19,26,0.86) 56%, rgba(9,9,11,0.62) 100%)',
+      'linear-gradient(95deg, rgba(8,11,18,0.96) 0%, rgba(16,22,36,0.86) 56%, rgba(8,11,18,0.62) 100%)',
   },
 };
 
