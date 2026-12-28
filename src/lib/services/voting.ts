@@ -6,6 +6,7 @@ import type {
   ActiveCompetitionPointer,
   OrganizerCommercialModel,
 } from '@/types/domain';
+import { resolvePublicAppOrigin } from '@/lib/app-origin';
 import {
   detectCameroonCarrier,
 } from '@/lib/constants/cameroon-carriers';
@@ -388,11 +389,7 @@ export async function initializeVoteTransaction(
     } catch (directErr) {
       console.warn('Fapshi direct pay failed, falling back to hosted checkout:', directErr);
 
-      const baseOrigin = (
-        process.env.NEXT_PUBLIC_APP_URL ||
-        options?.origin ||
-        'https://voteznow.vercel.app'
-      ).replace(/\/+$/, '');
+      const baseOrigin = resolvePublicAppOrigin({ requestOrigin: options?.origin });
       const redirectUrl = `${baseOrigin}/vote/${encodeURIComponent(
         transaction.contestantId,
       )}?tx=${encodeURIComponent(transaction.id)}`;

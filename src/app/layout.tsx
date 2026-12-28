@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { DEFAULT_PUBLIC_APP_ORIGIN, resolvePublicAppOrigin } from '@/lib/app-origin';
 import { FirebaseAppCheckBootstrap } from '@/components/shared/firebase-app-check';
 import { RuntimeRecovery } from '@/components/shared/runtime-recovery';
 import {
@@ -14,14 +15,12 @@ import '@/features/event-templates/event-templates.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta');
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || 'https://voteznow.vercel.app'
-  ).replace(/\/+$/, '');
+  const appUrl = resolvePublicAppOrigin();
   let metadataBase: URL;
   try {
     metadataBase = new URL(appUrl);
   } catch {
-    metadataBase = new URL('https://voteznow.vercel.app');
+    metadataBase = new URL(DEFAULT_PUBLIC_APP_ORIGIN);
   }
   return {
     metadataBase,

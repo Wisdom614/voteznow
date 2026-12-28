@@ -14,6 +14,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { DEFAULT_PUBLIC_APP_ORIGIN } from '@/lib/app-origin';
 import type { AppLocale } from '@/lib/i18n/locale';
 import {
   buildContestantCaptions,
@@ -94,7 +95,7 @@ export function PromoKitSheet({
   const posterQuery = `format=${format}&lang=${locale}&eventSlug=${encodeURIComponent(eventSlug)}`;
   const posterPreviewUrl = `/api/promo/contestant/${encodeURIComponent(contestantId)}?${posterQuery}`;
   const posterDownloadUrl = `${posterPreviewUrl}&download=1`;
-  const absolutePosterStoryUrl = `${origin || 'https://voteznow.vercel.app'}/api/promo/contestant/${encodeURIComponent(
+  const absolutePosterStoryUrl = `${origin || DEFAULT_PUBLIC_APP_ORIGIN}/api/promo/contestant/${encodeURIComponent(
     contestantId,
   )}?format=story&lang=${locale}&eventSlug=${encodeURIComponent(eventSlug)}`;
   const targetUrl = origin ? `${origin}${votePath || profilePath}` : votePath || profilePath;

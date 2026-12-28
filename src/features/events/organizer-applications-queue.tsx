@@ -14,6 +14,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { DEFAULT_PUBLIC_APP_ORIGIN } from '@/lib/app-origin';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatDateTime } from '@/lib/i18n/locale';
 import {
@@ -100,7 +101,7 @@ export function OrganizerApplicationsQueue({
     whatsappUrl?: string | null;
   } | null>(null);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://voteznow.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : DEFAULT_PUBLIC_APP_ORIGIN;
   const applyUrl = `${origin}/events/${event.slug}/apply`;
   const inviteWhatsappUrl = buildWhatsappUrl(
     null,

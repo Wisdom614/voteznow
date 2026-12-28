@@ -1400,8 +1400,8 @@ export function renderVenueA4PosterElement(input: EventPosterInput): ReactElemen
         ];
   const footerText =
     locale === 'fr'
-      ? 'Vote officiel sécurisé par VotezNow · 100 % vérifié Mobile Money'
-      : 'Official voting powered by VotezNow · 100% verified Mobile Money votes';
+      ? 'Vote officiel · Propulsé par Krenux · 100 % vérifié Mobile Money'
+      : 'Official voting · Powered by Krenux · 100% verified Mobile Money votes';
   const fallbackUrl = `${shortHost}/events/${eventSlug}`;
 
   return (

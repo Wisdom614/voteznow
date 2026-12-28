@@ -187,6 +187,42 @@
   transform: translateY(-1px);
 }
 
+.footer-brand-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.footer-brand-credit i {
+  font-style: normal;
+  opacity: 0.45;
+}
+
+.krenux-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.krenux-credit strong {
+  font-weight: 800;
+  color: #e2e8f0;
+  letter-spacing: 0.12em;
+  transition: color 140ms ease;
+}
+
+.krenux-credit:hover,
+.krenux-credit:hover strong {
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .site-header,
   .mobile-nav-backdrop,

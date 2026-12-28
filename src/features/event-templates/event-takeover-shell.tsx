@@ -434,7 +434,16 @@ export function EventTakeoverLayout({
             </span>
             <span className="ev-powered">
               <LanguageSwitcher variant="event" mode="dropdown" align="right" direction="up" />
-              <Link href="/about">{tNav('poweredBy')}</Link>
+              <a
+                href="https://krenux.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ev-krenux-credit"
+                aria-label={tNav('poweredByKrenuxAria')}
+              >
+                <span>{tNav('poweredByKrenuxPrefix')}</span>
+                <strong>KRENUX</strong>
+              </a>
               <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
               <button
                 type="button"

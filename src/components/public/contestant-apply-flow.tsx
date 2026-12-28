@@ -17,6 +17,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { DEFAULT_PUBLIC_APP_ORIGIN } from '@/lib/app-origin';
 import { uploadImageToCloudinary } from '@/lib/cloudinary/upload';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import {
@@ -351,7 +352,7 @@ export function ContestantApplyFlow({
 
   const whatsappMessage = useMemo(() => {
     if (!submitted) return '';
-    const appOrigin = origin || 'https://voteznow.vercel.app';
+    const appOrigin = origin || DEFAULT_PUBLIC_APP_ORIGIN;
     const reviewUrl = `${appOrigin}/organizer/events?tab=applications&event=${event.id}`;
     return buildApplicationWhatsappMessage({
       locale,

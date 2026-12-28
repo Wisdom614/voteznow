@@ -110,6 +110,8 @@
     "officialFooterLine": "Site officiel de vote pour {title}, présenté par {organizer}.",
     "allRightsReserved": "© {year} {organizer}. Tous droits réservés.",
     "poweredBy": "Propulsé par VotezNow",
+    "poweredByKrenuxPrefix": "Propulsé par",
+    "poweredByKrenuxAria": "Propulsé par Krenux (ouvre krenux.com)",
     "organiserSignIn": "Espace organisateur",
     "secureMobileMoney": "Mobile Money sécurisé",
     "toggleCompetitionMenu": "Afficher le menu",

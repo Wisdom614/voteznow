@@ -14,6 +14,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { DEFAULT_PUBLIC_APP_ORIGIN } from '@/lib/app-origin';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatShortDate, type AppLocale } from '@/lib/i18n/locale';
 import {
@@ -150,7 +151,7 @@ export function EventPromoSheet({
   const previewUrl = `/api/promo/event/${encodeURIComponent(eventId)}?${query.toString()}`;
   const downloadUrl = `${previewUrl}&download=1`;
   const filename = safeEventPosterFilename(eventSlug, asset, socialFormat);
-  const resolvedOrigin = origin || 'https://voteznow.vercel.app';
+  const resolvedOrigin = origin || DEFAULT_PUBLIC_APP_ORIGIN;
   const eventPageUrl = `${resolvedOrigin}/events/${encodeURIComponent(eventSlug)}`;
   const closesAtLabel = closesAt ? formatShortDate(closesAt, locale) : null;
 

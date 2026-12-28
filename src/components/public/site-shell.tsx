@@ -341,7 +341,20 @@ export function Footer() {
         </span>
       </div>
       <div className="site-wrap footer-bottom">
-        <span>© {new Date().getUTCFullYear()} VotezNow.</span>
+        <span className="footer-brand-credit">
+          <span>© {new Date().getUTCFullYear()} VotezNow.</span>
+          <i aria-hidden="true">·</i>
+          <a
+            href="https://krenux.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="krenux-credit"
+            aria-label={tNav('poweredByKrenuxAria')}
+          >
+            <span>{tNav('poweredByKrenuxPrefix')}</span>
+            <strong>KRENUX</strong>
+          </a>
+        </span>
         <div className="footer-bottom-right">
           <LanguageSwitcher variant="dark" mode="dropdown" align="right" direction="up" />
           <span>

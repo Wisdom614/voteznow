@@ -4502,6 +4502,29 @@
   color: #fff;
 }
 
+.ev-krenux-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: inherit;
+  opacity: 0.82;
+  transition: opacity 140ms ease, color 140ms ease;
+}
+
+.ev-krenux-credit strong {
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #f8fafc;
+}
+
+.ev-krenux-credit:hover {
+  opacity: 1;
+  color: #ffffff;
+}
+
 .ev-back-top {
   appearance: none;
   border: 1px solid rgba(255, 255, 255, 0.2);

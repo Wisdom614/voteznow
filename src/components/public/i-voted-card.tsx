@@ -15,6 +15,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type CSSProperties } from 'react';
 import { copyTextReliable } from '@/components/public/candidate-share-kit';
+import { DEFAULT_PUBLIC_APP_ORIGIN } from '@/lib/app-origin';
 import {
   carrierLabel,
   type CameroonCarrier,
@@ -131,7 +132,7 @@ export function IVotedCard({
   const baseVoteUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/vote/${encodeURIComponent(contestantId)}`
-      : `https://voteznow.vercel.app${profilePath}`;
+      : `${DEFAULT_PUBLIC_APP_ORIGIN}${profilePath}`;
 
   const query = new URLSearchParams({
     lang: locale,

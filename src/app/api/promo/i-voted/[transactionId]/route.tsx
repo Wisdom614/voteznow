@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import { displayPublicHost, resolvePublicAppOrigin } from '@/lib/app-origin';
 import { getCachedEventById, listEventContestants } from '@/lib/services/competitions';
 import { getFirebaseAdminFirestore } from '@/lib/firebase/admin';
 import { sanitizeVoterDisplayName } from '@/lib/promo/captions';
@@ -13,14 +14,6 @@ import {
 } from '@/lib/security/rate-limit';
 
 export const runtime = 'nodejs';
-
-function displayHost(origin: string): string {
-  try {
-    return new URL(origin).host;
-  } catch {
-    return 'voteznow.vercel.app';
-  }
-}
 
 const SAFE_TX_ID_RE = /^[a-zA-Z0-9_-]{8,128}$/;
 
@@ -101,13 +94,9 @@ export async function GET(
     580,
   );
 
-  const baseOrigin = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    request.nextUrl.origin ||
-    'https://voteznow.vercel.app'
-  ).replace(/\/+$/, '');
+  const baseOrigin = resolvePublicAppOrigin({ request });
   const voteUrl = `${baseOrigin}/vote/${encodeURIComponent(contestantId)}`;
-  const shortHost = displayHost(baseOrigin);
+  const shortHost = displayPublicHost(baseOrigin);
 
   const filename = safeIVotedFilename(contestantNumber, contestantName, locale);
   const headers: Record<string, string> = {

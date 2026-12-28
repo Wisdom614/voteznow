@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import { displayPublicHost, resolvePublicAppOrigin } from '@/lib/app-origin';
 import { getServerSession } from '@/lib/auth/session';
 import {
   getCachedEventById,
@@ -54,14 +55,6 @@ const VALID_TEMPLATES = new Set<EventTemplateKey>([
   'church',
   'startup',
 ]);
-
-function displayHost(origin: string): string {
-  try {
-    return new URL(origin).host;
-  } catch {
-    return 'voteznow.vercel.app';
-  }
-}
 
 function toIso(value: unknown): string | null {
   if (!value) return null;
@@ -179,12 +172,8 @@ export async function GET(
   const pricePerVoteFcfa = Number.isFinite(rawPrice) && rawPrice > 0 ? Math.round(rawPrice) : 100;
   const closesAtLabel = closesAtIso ? formatShortDate(closesAtIso, locale) : null;
 
-  const baseOrigin = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    request.nextUrl.origin ||
-    'https://voteznow.vercel.app'
-  ).replace(/\/+$/, '');
-  const shortHost = displayHost(baseOrigin);
+  const baseOrigin = resolvePublicAppOrigin({ request });
+  const shortHost = displayPublicHost(baseOrigin);
   const filename = safeEventPosterFilename(eventSlug, variant, format);
   const width = variant === 'venue-a4' ? 1240 : 1080;
   const height = variant === 'venue-a4' ? 1754 : format === 'square' ? 1080 : 1920;

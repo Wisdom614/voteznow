@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import { displayPublicHost, resolvePublicAppOrigin } from '@/lib/app-origin';
 import { loadPosterFonts } from '@/lib/promo/poster-fonts';
 import { renderContestantPosterElement } from '@/lib/promo/poster-template';
 import {
@@ -18,14 +19,6 @@ import {
 } from '@/lib/services/public-data';
 
 export const runtime = 'nodejs';
-
-function displayHost(origin: string): string {
-  try {
-    return new URL(origin).host;
-  } catch {
-    return 'voteznow.vercel.app';
-  }
-}
 
 const SAFE_CONTESTANT_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
 
@@ -73,13 +66,9 @@ export async function GET(
 
   const width = 1080;
   const height = format === 'story' ? 1920 : 1080;
-  const baseOrigin = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    request.nextUrl.origin ||
-    'https://voteznow.vercel.app'
-  ).replace(/\/+$/, '');
+  const baseOrigin = resolvePublicAppOrigin({ request });
   const voteUrl = `${baseOrigin}/vote/${encodeURIComponent(contestant.id)}`;
-  const shortHost = displayHost(baseOrigin);
+  const shortHost = displayPublicHost(baseOrigin);
   const photoUrl =
     format === 'story'
       ? toPosterPhotoUrl(contestant.photoUrl, 640, 760)
