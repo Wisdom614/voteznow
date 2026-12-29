@@ -4,6 +4,7 @@ import robots from '@/app/robots';
 import {
   buildContestantJsonLd,
   buildEventJsonLd,
+  buildFaqJsonLd,
   buildOrganizationAndWebsiteJsonLd,
   serializeJsonLd,
 } from '@/lib/seo/json-ld';
@@ -20,7 +21,7 @@ describe('technical SEO modules', () => {
   it('builds Organization and WebSite JSON-LD linked to Krenux', () => {
     const data = buildOrganizationAndWebsiteJsonLd('https://vote.krenux.com/');
     expect(data['@context']).toBe('https://schema.org');
-    expect(data['@graph']).toHaveLength(2);
+    expect(data['@graph']).toHaveLength(3);
     expect(data['@graph'][0]).toMatchObject({
       '@type': 'Organization',
       name: 'VotezNow',
@@ -37,6 +38,27 @@ describe('technical SEO modules', () => {
       url: 'https://vote.krenux.com',
       inLanguage: ['en', 'fr'],
     });
+    expect(data['@graph'][2]).toMatchObject({
+      '@type': 'SoftwareApplication',
+      name: 'VotezNow',
+      areaServed: { '@type': 'Country', name: 'Cameroon' },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'XAF' },
+    });
+  });
+
+  it('builds valid FAQPage JSON-LD', () => {
+    const data = buildFaqJsonLd([
+      { question: 'How much does it cost?', answer: 'Setup is free.' },
+    ]);
+    expect(data['@context']).toBe('https://schema.org');
+    expect(data['@type']).toBe('FAQPage');
+    expect(data.mainEntity).toEqual([
+      {
+        '@type': 'Question',
+        name: 'How much does it cost?',
+        acceptedAnswer: { '@type': 'Answer', text: 'Setup is free.' },
+      },
+    ]);
   });
 
   it('builds Event JSON-LD with XAF offer and schedule dates', () => {

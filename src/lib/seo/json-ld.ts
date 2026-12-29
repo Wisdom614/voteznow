@@ -55,7 +55,55 @@ export function buildOrganizationAndWebsiteJsonLd(origin: string) {
           '@id': `${base}/#organization`,
         },
       },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${base}/#app`,
+        name: 'VotezNow',
+        url: base,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web, Android, iOS',
+        description:
+          'Online competition voting platform in Cameroon with free setup, custom event branding, live leaderboards, promo posters, and instant MTN MoMo & Orange Money voting.',
+        areaServed: {
+          '@type': 'Country',
+          name: 'Cameroon',
+        },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'XAF',
+          description:
+            'Free competition setup with a small transparent fee on confirmed Mobile Money votes.',
+        },
+        featureList: [
+          'Instant MTN MoMo and Orange Money voting',
+          'Server-verified anti-fraud vote counting',
+          '8 custom competition website themes',
+          'Live or hidden leaderboards',
+          'Auto-generated promo posters and QR codes',
+          'Fast FCFA organiser payouts',
+          'Bilingual English and French interface',
+        ],
+        publisher: {
+          '@id': `${base}/#organization`,
+        },
+      },
     ],
+  };
+}
+
+export function buildFaqJsonLd(items: Array<{ question: string; answer: string }>) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
   };
 }
 

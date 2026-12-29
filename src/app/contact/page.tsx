@@ -3,6 +3,8 @@ import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import { ContactForm } from '@/components/public/contact-form';
 import { FAQ } from '@/components/public/interactions';
+import { JsonLd } from '@/components/shared/json-ld';
+import { buildFaqJsonLd } from '@/lib/seo/json-ld';
 import styles from '@/components/public/editorial-pages.module.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,10 +17,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const tPub = await getTranslations('publicPages');
+  const [tPub, tFaq] = await Promise.all([
+    getTranslations('publicPages'),
+    getTranslations('publicPages.faq'),
+  ]);
+  const faqItems = (['1', '2', '3', '4', '5', '6'] as const).map((num) => ({
+    question: tFaq(`q${num}`),
+    answer: tFaq(`a${num}`),
+  }));
 
   return (
     <PublicLayout emptyState>
+      <JsonLd data={buildFaqJsonLd(faqItems)} />
       <main>
         <section className={styles.pageHero}>
           <div className="site-wrap">
