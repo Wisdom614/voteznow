@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import React, { type ReactElement } from 'react';
 import { sanitizeVoterDisplayName } from '@/lib/promo/captions';
 import { IVOTED_SIGNATURE_THEME } from '@/lib/promo/i-voted-themes';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
@@ -106,7 +106,8 @@ function BrushUnderlineSvg() {
   );
 }
 
-function Starburst({
+function renderStarburst({
+  keyPrefix,
   cx,
   cy,
   outerR,
@@ -115,6 +116,7 @@ function Starburst({
   color,
   opacity = 0.72,
 }: {
+  keyPrefix: string;
   cx: number;
   cy: number;
   outerR: number;
@@ -122,7 +124,7 @@ function Starburst({
   rays: number;
   color: string;
   opacity?: number;
-}) {
+}): ReactElement {
   const elements: ReactElement[] = [];
   for (let i = 0; i < rays; i += 1) {
     const angle = (Math.PI * 2 * i) / rays;
@@ -132,7 +134,7 @@ function Starburst({
     const y2 = cy + Math.sin(angle) * outerR;
     elements.push(
       <line
-        key={`l-${i}`}
+        key={`${keyPrefix}-l-${i}`}
         x1={x1.toFixed(1)}
         y1={y1.toFixed(1)}
         x2={x2.toFixed(1)}
@@ -148,7 +150,7 @@ function Starburst({
       const dy = cy + Math.sin(angle) * (outerR + 10);
       elements.push(
         <circle
-          key={`d-${i}`}
+          key={`${keyPrefix}-d-${i}`}
           cx={dx.toFixed(1)}
           cy={dy.toFixed(1)}
           r="3.2"
@@ -158,7 +160,7 @@ function Starburst({
       );
     }
   }
-  return <g>{elements}</g>;
+  return <g key={keyPrefix}>{elements}</g>;
 }
 
 function CelebrationCanvasIllustration() {
@@ -204,11 +206,11 @@ function CelebrationCanvasIllustration() {
       <circle cx="1018" cy="1210" r="30" fill="none" stroke={theme.gold} strokeWidth="2" opacity="0.22" />
       <circle cx="62" cy="560" r="15" fill="none" stroke={theme.emeraldAccent} strokeWidth="2" opacity="0.18" />
 
-      {/* Celebratory firework starbursts */}
-      <Starburst cx={148} cy={136} outerR={44} innerR={18} rays={10} color={theme.gold} opacity={0.62} />
-      <Starburst cx={948} cy={176} outerR={36} innerR={14} rays={8} color={theme.coral} opacity={0.56} />
-      <Starburst cx={928} cy={1778} outerR={44} innerR={18} rays={10} color={theme.gold} opacity={0.6} />
-      <Starburst cx={126} cy={1794} outerR={30} innerR={12} rays={8} color={theme.emeraldAccent} opacity={0.44} />
+      {/* Celebratory firework starbursts (intrinsic SVG elements only for Satori) */}
+      {renderStarburst({ keyPrefix: 'sb1', cx: 148, cy: 136, outerR: 44, innerR: 18, rays: 10, color: theme.gold, opacity: 0.62 })}
+      {renderStarburst({ keyPrefix: 'sb2', cx: 948, cy: 176, outerR: 36, innerR: 14, rays: 8, color: theme.coral, opacity: 0.56 })}
+      {renderStarburst({ keyPrefix: 'sb3', cx: 928, cy: 1778, outerR: 44, innerR: 18, rays: 10, color: theme.gold, opacity: 0.6 })}
+      {renderStarburst({ keyPrefix: 'sb4', cx: 126, cy: 1794, outerR: 30, innerR: 12, rays: 8, color: theme.emeraldAccent, opacity: 0.44 })}
 
       {/* Curving festive confetti streamers */}
       <path

@@ -1,4 +1,6 @@
+import { ImageResponse } from 'next/og';
 import { describe, expect, it } from 'vitest';
+import { renderIVotedCardElement } from '@/lib/promo/i-voted-template';
 import {
   buildContestantCaptions,
   buildEventBroadcastCaptions,
@@ -186,7 +188,9 @@ describe('promo kit QR and caption helpers', () => {
     const prevCloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
     process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = 'demo';
     try {
-      expect(toPosterPhotoUrl(alreadyTransformed, 520, 600)).toBe(alreadyTransformed);
+      expect(toPosterPhotoUrl(alreadyTransformed, 520, 600)).toBe(
+        'https://res.cloudinary.com/demo/image/upload/f_jpg,q_auto,w_640/v1/sample.jpg',
+      );
       expect(toPosterPhotoUrl('http://169.254.169.254/latest/meta-data/', 520, 600)).toBeNull();
       expect(toPosterPhotoUrl('https://evil.example/image.jpg', 520, 600)).toBeNull();
     } finally {
@@ -386,4 +390,32 @@ describe('promo kit QR and caption helpers', () => {
       }),
     ).toBeTruthy();
   });
+
+  it('renders a valid 1080x1920 I Voted PNG via ImageResponse (Satori)', async () => {
+    const fonts = await loadPosterFonts();
+    const element = renderIVotedCardElement({
+      locale: 'en',
+      eventTitle: 'Miss & Master Fonakeukeu',
+      voterName: 'Besong Wisdom',
+      contestantName: 'Emeric Laport',
+      contestantNumber: '06',
+      category: 'Master Fonakeukeu',
+      city: 'Douala',
+      votes: 2,
+      showVotes: true,
+      photoUrl: null,
+      voteUrl: 'https://vote.krenux.com/vote/tE123456',
+      shortHost: 'vote.krenux.com',
+    });
+
+    const response = new ImageResponse(element, {
+      width: 1080,
+      height: 1920,
+      fonts: fonts.length > 0 ? fonts : undefined,
+    });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(bytes.byteLength).toBeGreaterThan(10_000);
+    // PNG magic bytes: 0x89 0x50 0x4E 0x47
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  }, 45_000);
 });

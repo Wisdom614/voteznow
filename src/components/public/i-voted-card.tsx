@@ -121,6 +121,7 @@ export function IVotedCard({
   const [sharing, setSharing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const theme = IVOTED_SIGNATURE_THEME;
   const numberLabel = formatContestantNumber(contestantNumber, locale);
@@ -179,9 +180,13 @@ export function IVotedCard({
 
   const triggerDownload = async () => {
     setSaving(true);
+    setSaveError(null);
     try {
       const response = await fetch(cardDownloadUrl);
-      if (!response.ok) throw new Error('DOWNLOAD_FAILED');
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('image/')) {
+        throw new Error('DOWNLOAD_FAILED');
+      }
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -194,7 +199,11 @@ export function IVotedCard({
       setSavedFlag(true);
       window.setTimeout(() => setSavedFlag(false), 2400);
     } catch {
-      window.open(cardDownloadUrl, '_blank', 'noopener,noreferrer');
+      setSaveError(
+        locale === 'fr'
+          ? 'Impossible de générer la carte PNG pour le moment. Réessayez.'
+          : 'Unable to save the PNG card right now. Please try again.',
+      );
     } finally {
       setSaving(false);
     }
@@ -514,6 +523,21 @@ export function IVotedCard({
             <span>WhatsApp</span>
           </a>
         </div>
+
+        {saveError && (
+          <p
+            role="alert"
+            style={{
+              margin: '6px 0 0',
+              fontSize: 12.5,
+              color: '#b91c1c',
+              textAlign: 'center',
+              fontWeight: 600,
+            }}
+          >
+            {saveError}
+          </p>
+        )}
       </div>
 
       {/* Collapsible Private Receipt Details */}

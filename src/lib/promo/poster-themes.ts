@@ -291,7 +291,13 @@ export function toPosterPhotoUrl(
     Boolean(firstSeg) &&
     !/^v\d+$/.test(firstSeg) &&
     (firstSeg.includes(',') || /^(f|q|w|h|c|g|ar|dpr)_/.test(firstSeg));
-  if (alreadyTransformed) return parsed.toString();
+  if (alreadyTransformed) {
+    if (/(?:^|,)(?:f_auto|f_webp|f_avif)(?:,|$)/.test(firstSeg)) {
+      const normalizedSeg = firstSeg.replace(/(^|,)(?:f_auto|f_webp|f_avif)(?=,|$)/g, '$1f_jpg');
+      parsed.pathname = `${parsed.pathname.slice(0, idx + marker.length)}${normalizedSeg}/${remainder.slice(firstSeg.length + 1)}`;
+    }
+    return parsed.toString();
+  }
 
   parsed.pathname = `${parsed.pathname.slice(0, idx + marker.length)}f_jpg,w_${width},h_${height},c_fill,g_face,q_88/${remainder}`;
   return parsed.toString();
