@@ -48,6 +48,9 @@ const WARN_COMPETITION_ACTIONS = new Set([
 const WARN_GOVERNANCE_ACTIONS = new Set([
   'organizer.payout_phone.changed',
   'user.role.updated',
+  'user.suspended',
+  'user.unsuspended',
+  'user.sessions.revoked',
   'platform.settings.updated',
 ]);
 

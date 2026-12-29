@@ -25,6 +25,10 @@ function serializeUserProfile(uid: string, data: Record<string, unknown>): UserP
   return {
     ...(data as Omit<UserProfile, 'uid'>),
     uid,
+    suspended: Boolean(data.suspended),
+    suspendedReason: typeof data.suspendedReason === 'string' ? data.suspendedReason : null,
+    suspendedAt: serializeTimestamp(data.suspendedAt),
+    suspendedBy: typeof data.suspendedBy === 'string' ? data.suspendedBy : null,
     createdAt: serializeTimestamp(data.createdAt),
     updatedAt: serializeTimestamp(data.updatedAt),
   };
@@ -173,3 +177,92 @@ const loadUserProfilesCached = unstable_cache(
 export const listUserProfiles = cache(async (limitCount = 50): Promise<UserProfile[]> => {
   return loadUserProfilesCached(limitCount);
 });
+
+/** Suspends or restores a user account, immediately revoking active sessions when suspending. */
+export async function setUserSuspension(
+  uid: string,
+  suspended: boolean,
+  reason: string | null,
+  actorUid: string,
+): Promise<UserProfile> {
+  if (uid === actorUid) {
+    throw new Error('CANNOT_SUSPEND_SELF');
+  }
+
+  const auth = getFirebaseAdminAuth();
+  const db = getFirebaseAdminFirestore();
+  const normalizedReason = reason?.trim() || null;
+
+  await auth.updateUser(uid, { disabled: suspended });
+  if (suspended) {
+    await auth.revokeRefreshTokens(uid);
+  }
+
+  const userRef = db.collection('users').doc(uid);
+  const auditRef = db.collection('auditLogs').doc();
+  const nowIso = new Date().toISOString();
+
+  const updated = await db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(userRef);
+    const existing = snap.exists ? (snap.data() as Record<string, unknown>) : {};
+
+    const patch: Record<string, unknown> = {
+      suspended,
+      suspendedReason: suspended ? normalizedReason : null,
+      suspendedAt: suspended ? FieldValue.serverTimestamp() : null,
+      suspendedBy: suspended ? actorUid : null,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    if (snap.exists) {
+      transaction.update(userRef, patch);
+    } else {
+      transaction.set(userRef, {
+        uid,
+        role: 'voter',
+        ...patch,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+
+    transaction.set(auditRef, {
+      action: suspended ? 'user.suspended' : 'user.unsuspended',
+      actorUid,
+      targetType: 'user',
+      targetId: uid,
+      severity: 'warn',
+      details: { reason: normalizedReason },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return serializeUserProfile(uid, {
+      ...existing,
+      ...patch,
+      suspendedAt: suspended ? nowIso : null,
+      updatedAt: nowIso,
+    });
+  });
+
+  revalidateUserProfileCache();
+  revalidateAdminOverviewCache();
+  return updated;
+}
+
+/** Revokes all active sessions and refresh tokens for a user account with an audit entry. */
+export async function revokeUserSessions(uid: string, actorUid: string): Promise<void> {
+  const auth = getFirebaseAdminAuth();
+  const db = getFirebaseAdminFirestore();
+
+  await auth.revokeRefreshTokens(uid);
+  await db.collection('auditLogs').add({
+    action: 'user.sessions.revoked',
+    actorUid,
+    targetType: 'user',
+    targetId: uid,
+    severity: 'warn',
+    details: {},
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  revalidateAdminOverviewCache();
+}

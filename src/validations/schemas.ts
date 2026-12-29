@@ -584,3 +584,21 @@ export const updateDisputeSchema = z.object({
     .nullable()
     .optional(),
 });
+
+export const adminUserActionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('suspend'),
+    reason: z
+      .string()
+      .trim()
+      .max(300, 'Suspension reason cannot exceed 300 characters.')
+      .optional()
+      .nullable(),
+  }),
+  z.object({
+    action: z.literal('unsuspend'),
+  }),
+  z.object({
+    action: z.literal('revoke_sessions'),
+  }),
+]);

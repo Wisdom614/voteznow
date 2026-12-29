@@ -26,6 +26,9 @@ export const getServerSession = cache(async (): Promise<SessionUser | null> => {
   try {
     const decoded = await getFirebaseAdminAuth().verifySessionCookie(sessionCookie, true);
     const profile = await getUserProfile(decoded.uid).catch(() => null);
+    if (profile?.suspended) {
+      return null;
+    }
     const role = isUserRole(profile?.role) ? profile.role : roleFromToken(decoded);
 
     return {

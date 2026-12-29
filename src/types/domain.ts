@@ -41,6 +41,10 @@ export interface UserProfile {
   displayName: string | null;
   role: UserRole;
   photoUrl?: string | null;
+  suspended?: boolean;
+  suspendedReason?: string | null;
+  suspendedAt?: string | null;
+  suspendedBy?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

@@ -301,3 +301,102 @@
     align-items: end;
   }
 }
+
+.radarHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.radarHead h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  color: #0e1624;
+}
+
+.radarMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.radarClear {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  border-radius: 10px;
+  padding: 13px 14px;
+  font-size: 13px;
+}
+
+.radarClear b {
+  display: block;
+}
+
+.radarClear p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #047857;
+}
+
+.radarGrid {
+  display: grid;
+  gap: 9px;
+}
+
+.radarAlert {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #d97706;
+  background: #fffbeb;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.radarAlertCritical {
+  border-color: #fecaca;
+  border-left-color: #dc2626;
+  background: #fef2f2;
+}
+
+.radarAlert b {
+  display: block;
+  font-size: 13.5px;
+  color: #0e1624;
+}
+
+.radarAlert small {
+  display: block;
+  font-size: 12px;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.radarLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #0b111c;
+  background: #0b111c;
+  color: #f3d796;
+  border-radius: 8px;
+  padding: 7px 12px;
+  min-height: 36px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}

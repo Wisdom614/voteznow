@@ -1,6 +1,14 @@
 'use client';
 
-import { AlertTriangle, Download, Search } from 'lucide-react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  RefreshCw,
+  Search,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { formatDateTime, formatNumber } from '@/lib/i18n/locale';
@@ -10,6 +18,7 @@ import type {
   AuditCategory,
   AuditSeverity,
 } from '@/lib/services/activity';
+import type { RiskRadarReport } from '@/lib/services/risk-radar';
 import adminStyles from '@/app/(admin)/admin/admin-page.module.css';
 import styles from '@/app/(admin)/admin/activity/activity.module.css';
 
@@ -95,6 +104,12 @@ function describeActivityAction(
       return isFr
         ? `Rôle utilisateur mis à jour : ${String(details?.nextRole ?? '')}`
         : `Updated user role to ${String(details?.nextRole ?? '')}`;
+    case 'user.suspended':
+      return isFr ? 'Compte utilisateur suspendu' : 'Suspended user account';
+    case 'user.unsuspended':
+      return isFr ? 'Compte utilisateur réactivé' : 'Restored user account';
+    case 'user.sessions.revoked':
+      return isFr ? 'Sessions utilisateur révoquées' : 'Revoked active user sessions';
     case 'platform.settings.updated':
       return isFr
         ? `Paramètres plateforme mis à jour (${details?.votingPaused ? 'GELÉ' : 'ACTIF'})`
@@ -107,12 +122,20 @@ function describeActivityAction(
 export function AdminActivityExplorer({
   initialLogs,
   initialCounts,
+  initialRiskReport,
 }: {
   initialLogs: ActivityLogEntry[];
   initialCounts: ActivityLogCounts;
+  initialRiskReport?: RiskRadarReport;
 }) {
   const locale = useLocale();
   const t = useTranslations('admin.activity');
+  const tRadar = useTranslations('admin.riskRadar');
+
+  const [riskReport, setRiskReport] = useState<RiskRadarReport | null>(
+    initialRiskReport ?? null,
+  );
+  const [radarLoading, setRadarLoading] = useState(false);
 
   const [logs, setLogs] = useState<ActivityLogEntry[]>(initialLogs);
   const [counts, setCounts] = useState<ActivityLogCounts>(initialCounts);
@@ -197,6 +220,21 @@ export function AdminActivityExplorer({
     }
   }
 
+  async function refreshRiskRadar() {
+    setRadarLoading(true);
+    try {
+      const res = await fetch('/api/admin/risk-radar');
+      const payload = (await res.json()) as { report?: RiskRadarReport };
+      if (res.ok && payload.report) {
+        setRiskReport(payload.report);
+      }
+    } catch {
+      // Keep previous report visible if transient refresh fails.
+    } finally {
+      setRadarLoading(false);
+    }
+  }
+
   return (
     <main className={adminStyles.page}>
       <header className={adminStyles.heading}>
@@ -208,6 +246,82 @@ export function AdminActivityExplorer({
           <p>{t('subtitle')}</p>
         </div>
       </header>
+
+      {riskReport && (
+        <section className={adminStyles.card}>
+          <div className={styles.radarHead}>
+            <div>
+              <p className="overline">{tRadar('overline')}</p>
+              <h2>{tRadar('title')}</h2>
+            </div>
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              disabled={radarLoading}
+              onClick={() => void refreshRiskRadar()}
+            >
+              <RefreshCw size={14} />
+              {radarLoading ? tRadar('refreshing') : tRadar('refresh')}
+            </button>
+          </div>
+
+          <div className={styles.radarMeta}>
+            <span
+              className={`${styles.badge} ${
+                riskReport.summary.critical > 0 ? styles.badgeCritical : ''
+              }`}
+            >
+              {tRadar('criticalCount', { count: riskReport.summary.critical })}
+            </span>
+            <span
+              className={`${styles.badge} ${
+                riskReport.summary.warn > 0 ? styles.badgeWarn : ''
+              }`}
+            >
+              {tRadar('warnCount', { count: riskReport.summary.warn })}
+            </span>
+            <span className={styles.badge}>
+              {tRadar('security24h', { count: riskReport.summary.securityEvents24h })}
+            </span>
+            {riskReport.generatedAt && (
+              <span className={styles.mono}>
+                {tRadar('updatedAt', {
+                  time: formatDateTime(riskReport.generatedAt, locale),
+                })}
+              </span>
+            )}
+          </div>
+
+          {riskReport.alerts.length === 0 ? (
+            <div className={styles.radarClear}>
+              <CheckCircle2 size={18} />
+              <div>
+                <b>{tRadar('allClearTitle')}</b>
+                <p>{tRadar('allClearDesc')}</p>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.radarGrid}>
+              {riskReport.alerts.map((alert) => (
+                <article
+                  key={alert.id}
+                  className={`${styles.radarAlert} ${
+                    alert.severity === 'critical' ? styles.radarAlertCritical : ''
+                  }`}
+                >
+                  <div>
+                    <b>{alert.title}</b>
+                    <small>{alert.detail}</small>
+                  </div>
+                  <Link href={alert.targetHref} className={styles.radarLink}>
+                    {tRadar('openTarget')} <ArrowRight size={13} />
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className={styles.statsGrid}>
         <article className={styles.statCard}>

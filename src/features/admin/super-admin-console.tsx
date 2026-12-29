@@ -121,6 +121,12 @@ function describeAction(action: string, details?: Record<string, unknown>, local
       return isFr
         ? `Litige ${String(details?.refCode ?? '')} marqué « ${String(details?.nextStatus ?? '')} »`
         : `Updated dispute ${String(details?.refCode ?? '')} to "${String(details?.nextStatus ?? '')}"`;
+    case 'user.suspended':
+      return isFr ? 'Compte utilisateur suspendu' : 'Suspended user account';
+    case 'user.unsuspended':
+      return isFr ? 'Compte utilisateur réactivé' : 'Restored user account';
+    case 'user.sessions.revoked':
+      return isFr ? 'Sessions utilisateur révoquées' : 'Revoked active user sessions';
     default:
       return action;
   }
