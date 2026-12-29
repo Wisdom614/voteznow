@@ -433,7 +433,6 @@ export function EventTakeoverLayout({
               })}
             </span>
             <span className="ev-powered">
-              <LanguageSwitcher variant="event" mode="dropdown" align="right" direction="up" />
               <a
                 href="https://krenux.com"
                 target="_blank"

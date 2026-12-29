@@ -7,6 +7,7 @@ import {
   ArrowUp,
   ChevronDown,
   LayoutDashboard,
+  Mail,
   Menu,
   ShieldCheck,
   UserRound,
@@ -300,9 +301,13 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <div className="site-wrap footer-grid">
-        <div>
+        <div className="footer-brand">
           <Logo />
           <p>{tNav('footerTagline')}</p>
+          <a className="footer-email" href="mailto:vote@krenux.com">
+            <Mail size={14} aria-hidden="true" />
+            <span>vote@krenux.com</span>
+          </a>
         </div>
         <div className="footer-cols">
           <div>
@@ -315,16 +320,9 @@ export function Footer() {
             <b>{tNav('companyHeading')}</b>
             <Link href="/about">{tNav('aboutUs')}</Link>
             <Link href="/contact">{tNav('contact')}</Link>
+            <Link href="/privacy">{tNav('privacy')}</Link>
             <Link href="/terms">{tNav('terms')}</Link>
           </div>
-        </div>
-        <div className="secure-note">
-          <ShieldCheck />
-          <span>
-            {tNav('secureNoteLine1')}
-            <br />
-            {tNav('secureNoteLine2')}
-          </span>
         </div>
       </div>
       <div className="site-wrap footer-trust-bar" aria-label={tNav('secureMobileMoney')}>
@@ -356,7 +354,6 @@ export function Footer() {
           </a>
         </span>
         <div className="footer-bottom-right">
-          <LanguageSwitcher variant="dark" mode="dropdown" align="right" direction="up" />
           <span>
             <Link href="/privacy">{tNav('privacy')}</Link> ·{' '}
             <Link href="/terms">{tNav('terms')}</Link>
