@@ -4,7 +4,6 @@ import { ArrowRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { PublicLayout } from '@/components/public/site-shell';
 import {
-  LaunchArcArt,
   PromoKitShowcaseArt,
   StudioWorkflowArt,
 } from '@/components/public/empty-art';
@@ -14,6 +13,12 @@ import {
   HeroThemeShowcase,
 } from '@/components/public/empty-playground';
 import { ScrollProgressBar, ScrollReveal } from '@/components/public/scroll-reveal';
+import {
+  HeroKineticField,
+  LiveVoteStream,
+  ResendVoteCube,
+  ScrollRollingCoin,
+} from '@/components/public/landing-kinetic-motion';
 import { FAQ } from '@/components/public/interactions';
 import styles from '@/components/public/empty-state.module.css';
 import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
@@ -86,16 +91,18 @@ export default async function HomePage({
     <PublicLayout emptyState>
       <main>
         <ScrollProgressBar />
+        <ScrollRollingCoin />
 
         {/* 1. Spacious Hero — concise headline + interactive 7-theme showcase */}
         <section className={styles.hero}>
+          <HeroKineticField />
           <div className={`site-wrap ${styles.heroGrid}`}>
             <div className={styles.heroCopy}>
-              <h1 className={styles.heroTitle}>
+              <h1 className={`${styles.heroTitle} ${styles.heroEnterTitle}`}>
                 {tEmpty('heroTitleLead')} <em>{tEmpty('heroTitleEm')}</em>
               </h1>
-              <p className={styles.heroLead}>{tEmpty('heroLead')}</p>
-              <div className={styles.actions}>
+              <p className={`${styles.heroLead} ${styles.heroEnterLead}`}>{tEmpty('heroLead')}</p>
+              <div className={`${styles.actions} ${styles.heroEnterActions}`}>
                 <Link className="btn btn-primary" href="/contact">
                   {tCommon('hostAnEvent')} <ArrowRight size={17} />
                 </Link>
@@ -105,7 +112,9 @@ export default async function HomePage({
               </div>
             </div>
 
-            <HeroThemeShowcase />
+            <div className={styles.heroEnterStage}>
+              <HeroThemeShowcase />
+            </div>
           </div>
         </section>
 
@@ -135,7 +144,7 @@ export default async function HomePage({
             </ScrollReveal>
 
             <div className={styles.bentoGrid}>
-              <ScrollReveal className={`${styles.bentoCard} ${styles.span7}`}>
+              <ScrollReveal spotlight className={`${styles.bentoCard} ${styles.span7}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx1')}</span>
                   <h3>{tEmpty('simTitle')}</h3>
@@ -144,7 +153,7 @@ export default async function HomePage({
                 <BentoVoteSimulator />
               </ScrollReveal>
 
-              <ScrollReveal delay={80} className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span5}`}>
+              <ScrollReveal spotlight delay={80} className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span5}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx2')}</span>
                   <h3>{tEmpty('visTitle')}</h3>
@@ -153,7 +162,7 @@ export default async function HomePage({
                 <BentoVisibilityToggle />
               </ScrollReveal>
 
-              <ScrollReveal delay={40} className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span6}`}>
+              <ScrollReveal spotlight delay={40} className={`${styles.bentoCard} ${styles.bentoCardWarm} ${styles.span6}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx3')}</span>
                   <h3>{tEmpty('promoKitTitle')}</h3>
@@ -162,7 +171,7 @@ export default async function HomePage({
                 <PromoKitShowcaseArt />
               </ScrollReveal>
 
-              <ScrollReveal delay={110} className={`${styles.bentoCard} ${styles.span6}`}>
+              <ScrollReveal spotlight delay={110} className={`${styles.bentoCard} ${styles.span6}`}>
                 <div className={styles.bentoCardHead}>
                   <span className={styles.bentoIndex}>{tEmpty('bentoIdx4')}</span>
                   <h3>{tEmpty('studioFlowTitle')}</h3>
@@ -185,9 +194,13 @@ export default async function HomePage({
                 <p className={styles.processDarkLead}>{tEmpty('stepsSubtitle')}</p>
               </ScrollReveal>
               <ScrollReveal variant="scale" delay={80} className={styles.launchArcSlot}>
-                <LaunchArcArt />
+                <ResendVoteCube />
               </ScrollReveal>
             </div>
+
+            <ScrollReveal delay={110}>
+              <LiveVoteStream />
+            </ScrollReveal>
 
             <div className={styles.processDarkGrid}>
               {steps.map((step, idx) => (

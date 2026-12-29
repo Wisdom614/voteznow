@@ -7,26 +7,32 @@ export function PageSkeleton({
 }) {
   if (variant === 'public') {
     return (
-      <div className={styles.wrapPublic} aria-busy="true" aria-label="Loading page">
-        <div className="site-wrap">
-          <div className={styles.heroGrid}>
-            <div>
-              <div className={`${styles.block} ${styles.lineLg}`} />
-              <div className={`${styles.block} ${styles.lineMd}`} />
-              <div className={`${styles.block} ${styles.lineSm}`} />
-              <div className={styles.btnRow}>
-                <div className={`${styles.block} ${styles.btnSk}`} />
-                <div className={`${styles.block} ${styles.btnSk}`} />
-              </div>
+      <div className={styles.loaderPublic} role="status" aria-busy="true" aria-label="Loading VotezNow">
+        <span className={styles.loaderGlow} aria-hidden="true" />
+        <div className={styles.loaderStage}>
+          <div className={styles.loaderOrbit} aria-hidden="true">
+            <span className={styles.loaderOrbitDot} />
+          </div>
+          <div className={styles.loaderCoinBob} aria-hidden="true">
+            <div className={styles.loaderCoin}>
+              <span className={styles.loaderCoinRim} />
+              <span className={styles.loaderCoinCore}>
+                <b>100</b>
+                <small>FCFA</small>
+              </span>
+              <span className={styles.loaderCoinGlint} />
             </div>
-            <div className={`${styles.block} ${styles.cardHero}`} />
           </div>
-          <div className={styles.grid3}>
-            <div className={`${styles.block} ${styles.statCard}`} />
-            <div className={`${styles.block} ${styles.statCard}`} />
-            <div className={`${styles.block} ${styles.statCard}`} />
-          </div>
+          <span className={styles.loaderFloor} aria-hidden="true" />
         </div>
+        <div className={styles.loaderBar} aria-hidden="true">
+          <span className={styles.loaderBarSweep} />
+        </div>
+        <p className={styles.loaderLabel}>
+          <span>VOTEZNOW</span>
+          <i aria-hidden="true">·</i>
+          <strong>KRENUX</strong>
+        </p>
       </div>
     );
   }

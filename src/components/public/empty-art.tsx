@@ -198,7 +198,7 @@ export function PromoKitShowcaseArt() {
         {/* Overlapping WhatsApp Share Card (slides out on ScrollReveal) */}
         <div className={styles.promoShareCard}>
           <div className={styles.promoShareBand}>
-            <span className={styles.promoShareUrl}>voteznow.cm/04</span>
+            <span className={styles.promoShareUrl}>vote.krenux.com/04</span>
             <span className={styles.promoShareName}>Amara Ngono</span>
           </div>
           <div className={styles.promoShareBody}>

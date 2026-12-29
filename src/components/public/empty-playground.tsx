@@ -2,7 +2,8 @@
 
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Minus, Plus, Trophy } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import type { PointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { EventTemplateKey } from '@/types/domain';
 import {
   carrierLabel,
@@ -116,11 +117,59 @@ export function HeroThemeShowcase() {
   const tCommon = useTranslations('common');
   const tTplAll = useTranslations('templates');
   const [active, setActive] = useState<EventTemplateKey>('royal');
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const stageFrameRef = useRef<HTMLDivElement>(null);
   const term = tTplAll(`${active}.contestantTerm`);
   const sample = SAMPLE_EVENTS[active];
 
+  const handleStageTilt = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || reducedMotion) return;
+    const el = stageFrameRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const py = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    el.style.setProperty('--rx', `${(-py * 7).toFixed(2)}deg`);
+    el.style.setProperty('--ry', `${(px * 9).toFixed(2)}deg`);
+  };
+
+  const resetStageTilt = () => {
+    const el = stageFrameRef.current;
+    if (!el) return;
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+  };
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setReducedMotion(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (paused || reducedMotion) return;
+    const id = window.setInterval(() => {
+      setActive((current) => {
+        const idx = EVENT_TEMPLATE_LIST.findIndex((t) => t.id === current);
+        const nextIdx = (idx + 1) % EVENT_TEMPLATE_LIST.length;
+        return EVENT_TEMPLATE_LIST[nextIdx].id;
+      });
+    }, 5500);
+    return () => window.clearInterval(id);
+  }, [paused, reducedMotion]);
+
   return (
-    <div className={styles.showcaseWrap}>
+    <div
+      className={styles.showcaseWrap}
+      onPointerEnter={() => setPaused(true)}
+      onFocus={() => setPaused(true)}
+      onTouchStart={() => setPaused(true)}
+    >
       <div className={styles.themeTabsRail}>
         <div className={styles.themeTabs} role="tablist" aria-label={tEmpty('previewThemesAria')}>
           {EVENT_TEMPLATE_LIST.map((tpl) => {
@@ -132,7 +181,10 @@ export function HeroThemeShowcase() {
                 role="tab"
                 aria-selected={isSelected}
                 className={`${styles.themeTab} ${isSelected ? styles.themeTabActive : ''}`}
-                onClick={() => setActive(tpl.id)}
+                onClick={() => {
+                  setPaused(true);
+                  setActive(tpl.id);
+                }}
               >
                 <span
                   className={styles.themeTabSwatch}
@@ -146,10 +198,18 @@ export function HeroThemeShowcase() {
         </div>
       </div>
 
-      <div className={styles.stageFrame}>
+      <div
+        ref={stageFrameRef}
+        className={styles.stageFrame}
+        onPointerMove={handleStageTilt}
+        onPointerLeave={resetStageTilt}
+      >
         <div className={styles.stageFrameBar}>
-          <span className={styles.stageRoute}>voteznow.cm/{sample.slug}</span>
+          <span className={styles.stageRoute}>vote.krenux.com/{sample.slug}</span>
           <span className={styles.stageStyleTag}>{tTplAll(`${active}.styleTag`)}</span>
+          {!paused && !reducedMotion && (
+            <span key={active} className={styles.stageTourBar} aria-hidden="true" />
+          )}
         </div>
 
         <TemplateScope template={active} className={styles.showcaseScope}>
@@ -163,7 +223,7 @@ export function HeroThemeShowcase() {
 
           <div className="tpl-hero" style={{ minHeight: 0 }}>
             <ThemeStageBackdrop template={active} />
-            <div className={styles.miniHeroInner}>
+            <div key={active} className={`${styles.miniHeroInner} ${styles.stageSwap}`}>
               <div className={styles.miniHeroCopy}>
                 <p className="tpl-kicker" style={{ marginBottom: 8 }}>
                   {tTplAll(`${active}.defaultKicker`)}
@@ -222,7 +282,7 @@ export function BentoVoteSimulator() {
   if (showReceipt) {
     return (
       <div className={styles.simBox}>
-        <div className={styles.simReceiptCard} aria-live="polite">
+        <div className={`${styles.simReceiptCard} ${styles.receiptPop}`} aria-live="polite">
           <div className={styles.simReceiptRaysCss} aria-hidden="true" />
 
           <div className={styles.simReceiptTop}>
@@ -334,11 +394,17 @@ export function BentoVoteSimulator() {
           </div>
           <div className={styles.simCarrierRow}>
             {carrier === 'mtn' ? (
-              <span className={`${styles.simCarrierTag} ${styles.simCarrierMtn}`}>
+              <span
+                key="mtn"
+                className={`${styles.simCarrierTag} ${styles.simCarrierMtn} ${styles.simCarrierPop}`}
+              >
                 {tEmpty('carrierDetected', { carrier: carrierLabel('mtn') })}
               </span>
             ) : carrier === 'orange' ? (
-              <span className={`${styles.simCarrierTag} ${styles.simCarrierOrange}`}>
+              <span
+                key="orange"
+                className={`${styles.simCarrierTag} ${styles.simCarrierOrange} ${styles.simCarrierPop}`}
+              >
                 {tEmpty('carrierDetected', { carrier: carrierLabel('orange') })}
               </span>
             ) : (
@@ -353,7 +419,9 @@ export function BentoVoteSimulator() {
           <span>
             {tCommon('votesCount', { count: votes })} × {formatFcfa(SAMPLE_RATE, locale)}
           </span>
-          <strong>{formatFcfa(total, locale)}</strong>
+          <strong key={total} className={styles.simTotalTick}>
+            {formatFcfa(total, locale)}
+          </strong>
         </div>
         <button
           type="button"
@@ -400,7 +468,7 @@ export function BentoVisibilityToggle() {
       </div>
 
       <div className={styles.visRows}>
-        {SAMPLE_STANDINGS.map((row) => (
+        {SAMPLE_STANDINGS.map((row, idx) => (
           <div key={row.number} className={styles.visRow}>
             <span className={styles.visRank}>{live ? formatOrdinalRank(row.rank, locale) : '—'}</span>
             <div className={styles.visMeta}>
@@ -415,8 +483,9 @@ export function BentoVisibilityToggle() {
               <div className={styles.visTrack}>
                 <i
                   style={{
-                    width: live ? `${row.pct}%` : '100%',
+                    transform: `scaleX(${live ? row.pct / 100 : 1})`,
                     opacity: live ? 1 : 0.22,
+                    transitionDelay: `${idx * 65}ms`,
                   }}
                 />
               </div>

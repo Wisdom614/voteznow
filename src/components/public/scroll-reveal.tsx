@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import styles from './empty-state.module.css';
 
@@ -11,11 +11,13 @@ export function ScrollReveal({
   className,
   delay = 0,
   variant = 'up',
+  spotlight = false,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
   variant?: ScrollRevealVariant;
+  spotlight?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -51,6 +53,17 @@ export function ScrollReveal({
     return () => observer.disconnect();
   }, []);
 
+  const handlePointerMove = spotlight
+    ? (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== 'mouse') return;
+        const el = ref.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      }
+    : undefined;
+
   const revealStyle = delay
     ? ({ '--reveal-delay': `${delay}ms` } as CSSProperties)
     : undefined;
@@ -60,6 +73,8 @@ export function ScrollReveal({
       ref={ref}
       data-reveal={variant}
       data-visible={visible ? 'true' : 'false'}
+      data-spotlight={spotlight ? 'true' : undefined}
+      onPointerMove={handlePointerMove}
       style={revealStyle}
       className={className ? `${styles.reveal} ${className}` : styles.reveal}
     >
