@@ -26,7 +26,7 @@ export async function GET() {
       {
         configured: true,
         balanceFcfa: null,
-        error: error instanceof Error ? error.message : 'Unable to fetch Fapshi payout balance.',
+        error: error instanceof Error ? error.message : 'Unable to fetch payout wallet balance.',
       },
       { status: 502 },
     );

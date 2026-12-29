@@ -44,7 +44,7 @@ function cloudinaryImageUrlSchema(message: string) {
     .trim()
     .url(message)
     .refine((val) => isAllowedCloudinaryImageUrl(val), {
-      message: 'Image must be an uploaded VotezNow Cloudinary HTTPS URL.',
+      message: 'Image must be a valid uploaded VotezNow HTTPS URL.',
     });
 }
 

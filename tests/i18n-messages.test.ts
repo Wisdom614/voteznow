@@ -41,4 +41,25 @@ describe('i18n message dictionaries', () => {
     expect(enResult.empty).toEqual([]);
     expect(frResult.empty).toEqual([]);
   });
+
+  it('never leaks internal infrastructure or vendor names in user-facing copy', () => {
+    const leaked: string[] = [];
+    const vendorPattern = /\b(firebase|firestore|cloudinary|fapshi|vercel|next\.?js)\b/i;
+
+    const scan = (obj: Record<string, unknown>, lang: string, prefix = '') => {
+      for (const [key, value] of Object.entries(obj)) {
+        const path = prefix ? `${prefix}.${key}` : key;
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          scan(value as Record<string, unknown>, lang, path);
+        } else if (typeof value === 'string' && vendorPattern.test(value)) {
+          leaked.push(`${lang}:${path} -> ${value}`);
+        }
+      }
+    };
+
+    scan(en as Record<string, unknown>, 'en');
+    scan(fr as Record<string, unknown>, 'fr');
+
+    expect(leaked).toEqual([]);
+  });
 });

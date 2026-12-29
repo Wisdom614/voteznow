@@ -151,7 +151,7 @@ export async function initiateFapshiPayout(input: {
 
   return {
     transId: payload.transId,
-    message: payload.message ?? 'Payout submitted to Fapshi.',
+    message: payload.message ?? 'Payout submitted to payment gateway.',
   };
 }
 
@@ -282,7 +282,7 @@ export async function initiateFapshiHostedCheckout(input: {
   return {
     transId: payload.transId,
     link: payload.link,
-    message: payload.message ?? 'Complete your payment on Fapshi Checkout.',
+    message: payload.message ?? 'Complete your payment on Secure Checkout.',
   };
 }
 

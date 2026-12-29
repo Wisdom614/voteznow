@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
         } catch (verifyErr) {
           console.warn('Fapshi payout webhook status check failed:', verifyErr);
           return NextResponse.json(
-            { error: 'Could not verify payout status with Fapshi.' },
+            { error: 'Could not verify payout status with payment provider.' },
             { status: 502 },
           );
         }
@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
         } catch (verifyErr) {
           console.warn('Fapshi webhook remote status check failed:', verifyErr);
           return NextResponse.json(
-            { error: 'Could not verify transaction status with Fapshi.' },
+            { error: 'Could not verify transaction status with payment provider.' },
             { status: 502 },
           );
         }
@@ -193,7 +193,7 @@ export async function POST(request: NextRequest) {
           (typeof verifiedPaidAmount !== 'number' || !Number.isFinite(verifiedPaidAmount))
         ) {
           return NextResponse.json(
-            { error: 'Unable to verify paid amount from Fapshi.' },
+            { error: 'Unable to verify paid amount from payment provider.' },
             { status: 502 },
           );
         }

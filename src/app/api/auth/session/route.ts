@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'A Firebase ID token is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'An authentication token is required.' }, { status: 400 });
   }
 
   try {

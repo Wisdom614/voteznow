@@ -609,8 +609,8 @@ export function OrganizerEventsStudio({
         kind: 'ok',
         text:
           locale === 'fr'
-            ? `Brouillon « ${payload.event.title} » enregistré dans Firestore.`
-            : `Saved draft "${payload.event.title}" in Firestore. An admin can activate it once the active slot is free.`,
+            ? `Brouillon « ${payload.event.title} » enregistré.`
+            : `Saved draft "${payload.event.title}". An admin can activate it once the active slot is free.`,
       });
     } catch {
       setFeedback({ kind: 'err', text: 'Network error while creating draft.' });
