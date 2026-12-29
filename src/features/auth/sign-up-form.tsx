@@ -8,11 +8,12 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { ArrowRight, LockKeyhole, Mail, UserRound } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { getFirebaseClientAuth } from '@/lib/firebase/client';
 
 export function SignUpForm() {
+  const locale = useLocale();
   const t = useTranslations('auth');
   const tNav = useTranslations('nav');
   const [name, setName] = useState('');
@@ -62,7 +63,25 @@ export function SignUpForm() {
       const auth = getFirebaseClientAuth();
       const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       await updateProfile(credential.user, { displayName: name.trim() });
-      await sendEmailVerification(credential.user);
+      const idToken = await credential.user.getIdToken(true);
+      const verifyResponse = await fetch('/api/auth/send-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idToken,
+          name: name.trim(),
+          locale: locale === 'fr' ? 'fr' : 'en',
+        }),
+      });
+      const verifyPayload = (await verifyResponse.json().catch(() => ({}))) as {
+        ok?: boolean;
+        fallback?: boolean;
+      };
+      if (verifyPayload.fallback) {
+        await sendEmailVerification(credential.user);
+      } else if (!verifyResponse.ok) {
+        await sendEmailVerification(credential.user);
+      }
       await signOut(auth);
       setCreatedEmail(email.trim());
     } catch (err) {

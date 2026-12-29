@@ -2,11 +2,12 @@
 
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { ArrowRight, Mail } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { getFirebaseClientAuth } from '@/lib/firebase/client';
 
 export function ForgotPasswordForm() {
+  const locale = useLocale();
   const t = useTranslations('auth');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -25,8 +26,19 @@ export function ForgotPasswordForm() {
 
     setSubmitting(true);
     try {
-      const auth = getFirebaseClientAuth();
-      await sendPasswordResetEmail(auth, email.trim());
+      const response = await fetch('/api/auth/password-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          locale: locale === 'fr' ? 'fr' : 'en',
+        }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { fallback?: boolean };
+      if (payload.fallback) {
+        const auth = getFirebaseClientAuth();
+        await sendPasswordResetEmail(auth, email.trim());
+      }
       setSent(true);
     } catch (err) {
       const code = typeof err === 'object' && err && 'code' in err ? String(err.code) : undefined;

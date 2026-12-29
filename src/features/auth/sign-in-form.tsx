@@ -101,7 +101,18 @@ export function SignInForm() {
     try {
       const auth = getFirebaseClientAuth();
       if (auth.currentUser) {
-        await sendEmailVerification(auth.currentUser);
+        const idToken = await auth.currentUser.getIdToken(true);
+        const verifyResponse = await fetch('/api/auth/send-verification', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        });
+        const verifyPayload = (await verifyResponse.json().catch(() => ({}))) as {
+          fallback?: boolean;
+        };
+        if (verifyPayload.fallback || !verifyResponse.ok) {
+          await sendEmailVerification(auth.currentUser);
+        }
         await signOut(auth);
         setNotice(t('resendSent'));
       } else {
