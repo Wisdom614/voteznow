@@ -17,10 +17,13 @@ import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
 import { Breadcrumbs, EventHero, EventStats } from '@/components/public/page-parts';
 import styles from '@/components/public/event-subpages.module.css';
 import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
+import { JsonLd } from '@/components/shared/json-ld';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
 import { eventMonogram } from '@/features/event-templates/registry';
 import { ThemeDivider, ThemeTicker } from '@/features/event-templates/theme-art';
 import { resolveEventLocale } from '@/i18n/server-locale';
+import { resolvePublicAppOrigin } from '@/lib/app-origin';
+import { buildEventJsonLd } from '@/lib/seo/json-ld';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatFcfa, formatNumber } from '@/lib/i18n/locale';
 import { formatClosesAt, getPublicEventBySlug } from '@/lib/services/public-data';
@@ -59,6 +62,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: { canonical: `/events/${event.slug}` },
     openGraph: {
       title,
       description,
@@ -114,6 +118,7 @@ export default async function EventPage({
 
   return (
     <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
+      <JsonLd data={buildEventJsonLd(resolvePublicAppOrigin(), event)} />
       <EventTakeoverLayout event={event}>
         <div className={styles.page}>
           <EventHero event={event} locale={eventLocale} />

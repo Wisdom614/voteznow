@@ -16,9 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: tMeta('leaderboardTitle', { title: event.title }),
       description: event.description,
+      alternates: { canonical: '/leaderboard' },
     };
   }
-  return { title: tMeta('leaderboardEmpty') };
+  return {
+    title: tMeta('leaderboardEmpty'),
+    alternates: { canonical: '/leaderboard' },
+  };
 }
 
 export default async function LeaderboardPage() {

@@ -9,6 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: tMeta('privacyTitle'),
     description: tMeta('privacyDesc'),
+    alternates: { canonical: '/privacy' },
   };
 }
 

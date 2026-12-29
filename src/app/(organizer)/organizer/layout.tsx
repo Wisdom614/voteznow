@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { requirePageRole } from '@/lib/auth/session';
@@ -10,6 +11,10 @@ import { getActiveCompetition, listEvents } from '@/lib/services/competitions';
 import { OrganizerShell } from '@/components/organizer/organizer-shell';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function OrganizerLayout({ children }: { children: React.ReactNode }) {
   const [session, locale, messages] = await Promise.all([

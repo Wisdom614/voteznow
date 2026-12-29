@@ -26,9 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: tMeta('officialVoting', { title: event.title }),
       description: event.description,
+      alternates: { canonical: `/events/${event.slug}` },
     };
   }
-  return { title: tMeta('eventsEmpty') };
+  return {
+    title: tMeta('eventsEmpty'),
+    alternates: { canonical: '/events' },
+  };
 }
 
 export default async function EventsPage() {

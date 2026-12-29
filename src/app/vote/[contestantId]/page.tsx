@@ -38,6 +38,8 @@ export async function generateMetadata({
     return {
       title,
       description,
+      alternates: { canonical: `/vote/${contestant.id}` },
+      robots: { index: false, follow: true },
       openGraph: {
         title,
         description,

@@ -30,11 +30,13 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: tMeta('officialVoting', { title: event.title }),
       description: event.description,
+      alternates: { canonical: '/' },
     };
   }
   return {
     title: tMeta('title'),
     description: tMeta('description'),
+    alternates: { canonical: '/' },
   };
 }
 

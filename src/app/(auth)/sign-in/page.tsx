@@ -8,7 +8,10 @@ import { SignInForm } from '@/features/auth/sign-in-form';
 
 export async function generateMetadata(): Promise<Metadata> {
   const tMeta = await getTranslations('meta');
-  return { title: tMeta('signInTitle') };
+  return {
+    title: tMeta('signInTitle'),
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function SignInPage() {

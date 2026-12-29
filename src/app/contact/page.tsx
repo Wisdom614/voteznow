@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: tMeta('contactTitle'),
     description: tMeta('contactDesc'),
+    alternates: { canonical: '/contact' },
   };
 }
 

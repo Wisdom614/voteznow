@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { requirePageRole } from '@/lib/auth/session';
@@ -11,6 +12,10 @@ import { getPlatformSettings } from '@/lib/services/platform-settings';
 import { AdminShell } from '@/components/admin/admin-shell';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const [session, locale, messages] = await Promise.all([

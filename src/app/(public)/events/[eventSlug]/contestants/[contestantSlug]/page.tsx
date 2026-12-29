@@ -9,7 +9,10 @@ import { QuickShareTrigger } from '@/components/public/candidate-share-kit';
 import styles from '@/components/public/candidate-profile.module.css';
 import { NoOngoingEvent } from '@/components/public/no-ongoing-event';
 import { EventLocaleProvider } from '@/components/shared/event-locale-provider';
+import { JsonLd } from '@/components/shared/json-ld';
 import { resolveEventLocale } from '@/i18n/server-locale';
+import { resolvePublicAppOrigin } from '@/lib/app-origin';
+import { buildContestantJsonLd } from '@/lib/seo/json-ld';
 import { EventTakeoverLayout } from '@/features/event-templates/event-takeover-shell';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { formatNumber } from '@/lib/i18n/locale';
@@ -52,6 +55,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: { canonical: `/events/${event.slug}/contestants/${contestant.slug}` },
     openGraph: {
       title,
       description,
@@ -129,6 +133,7 @@ export default async function ContestantPage({
 
   return (
     <EventLocaleProvider defaultLanguage={event.defaultLanguage}>
+      <JsonLd data={buildContestantJsonLd(resolvePublicAppOrigin(), event, contestant)} />
       <EventTakeoverLayout event={event}>
         <Breadcrumbs
           locale={locale}

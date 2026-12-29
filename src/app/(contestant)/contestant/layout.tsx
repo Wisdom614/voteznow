@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { requirePageRole } from '@/lib/auth/session';
@@ -14,6 +15,10 @@ import {
 import { ContestantShell } from '@/components/contestant/contestant-shell';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function ContestantLayout({ children }: { children: React.ReactNode }) {
   const [session, locale, messages] = await Promise.all([
