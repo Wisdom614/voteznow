@@ -12,6 +12,8 @@ import {
   findPayoutIdByProviderRef,
   syncPayoutFromWebhook,
 } from '@/lib/services/payouts';
+import { getClientIp } from '@/lib/security/rate-limit';
+import { recordSecurityEvent } from '@/lib/services/activity';
 import {
   failVoteTransaction,
   findTransactionById,
@@ -22,8 +24,18 @@ import {
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
   const signature = extractFapshiWebhookSecret(request.headers);
+  const ip = getClientIp(request.headers);
 
   if (!verifyFapshiWebhookSignature(rawBody, signature)) {
+    recordSecurityEvent({
+      action: 'security.webhook_invalid_signature',
+      actorUid: 'anonymous',
+      targetType: 'webhook',
+      targetId: ip,
+      severity: 'critical',
+      details: { ip },
+      dedupeKey: `webhook-sig:${ip}`,
+    });
     return NextResponse.json({ error: 'Invalid webhook signature.' }, { status: 401 });
   }
 
@@ -73,6 +85,15 @@ export async function POST(request: NextRequest) {
           payoutId,
           payload.transId,
         );
+        recordSecurityEvent({
+          action: 'security.trans_id_mismatch',
+          actorUid: 'webhook',
+          targetType: 'payout',
+          targetId: payoutId,
+          severity: 'critical',
+          details: { ip },
+          dedupeKey: `payout-tid:${payoutId}:${ip}`,
+        });
         return NextResponse.json(
           { error: 'Provider transaction reference mismatch.' },
           { status: 409 },
@@ -135,6 +156,15 @@ export async function POST(request: NextRequest) {
           transactionId,
           payload.transId,
         );
+        recordSecurityEvent({
+          action: 'security.trans_id_mismatch',
+          actorUid: 'webhook',
+          targetType: 'transaction',
+          targetId: transactionId,
+          severity: 'critical',
+          details: { ip },
+          dedupeKey: `tx-tid:${transactionId}:${ip}`,
+        });
         return NextResponse.json(
           { error: 'Provider transaction reference mismatch.' },
           { status: 409 },
@@ -163,6 +193,15 @@ export async function POST(request: NextRequest) {
               transactionId,
               remote.externalId,
             );
+            recordSecurityEvent({
+              action: 'security.trans_id_mismatch',
+              actorUid: 'webhook',
+              targetType: 'transaction',
+              targetId: transactionId,
+              severity: 'critical',
+              details: { ip, reason: 'external_id_mismatch' },
+              dedupeKey: `tx-ext:${transactionId}:${ip}`,
+            });
             return NextResponse.json(
               { error: 'Transaction external ID mismatch.' },
               { status: 409 },
@@ -231,6 +270,15 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof Error && error.message === 'PAYMENT_AMOUNT_MISMATCH') {
       console.warn('SECURITY: Fapshi webhook paid amount mismatch for tx:', transactionId);
+      recordSecurityEvent({
+        action: 'security.payment_mismatch',
+        actorUid: 'webhook',
+        targetType: 'transaction',
+        targetId: transactionId ?? 'unknown',
+        severity: 'critical',
+        details: { ip },
+        dedupeKey: `tx-amt:${transactionId ?? 'unknown'}`,
+      });
       return NextResponse.json({ error: 'Payment amount mismatch.' }, { status: 400 });
     }
     if (error instanceof Error && error.message === 'TRANSACTION_NOT_FOUND') {

@@ -109,6 +109,18 @@ function describeAction(action: string, details?: Record<string, unknown>, local
       return isFr
         ? `Rôle mis à jour : ${String(details?.nextRole ?? '')}`
         : `Updated user role to ${String(details?.nextRole ?? '')}`;
+    case 'admin.transaction.reconciled':
+      return isFr
+        ? `Transaction resynchronisée (${String(details?.status ?? '')})`
+        : `Reconciled transaction (${String(details?.status ?? '')})`;
+    case 'dispute.created':
+      return isFr
+        ? `Litige ouvert : ${String(details?.refCode ?? '')} — ${String(details?.subject ?? '')}`
+        : `Opened dispute ${String(details?.refCode ?? '')}: ${String(details?.subject ?? '')}`;
+    case 'dispute.updated':
+      return isFr
+        ? `Litige ${String(details?.refCode ?? '')} marqué « ${String(details?.nextStatus ?? '')} »`
+        : `Updated dispute ${String(details?.refCode ?? '')} to "${String(details?.nextStatus ?? '')}"`;
     default:
       return action;
   }

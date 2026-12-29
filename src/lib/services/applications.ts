@@ -102,6 +102,7 @@ const loadEventApplicationsCached = unstable_cache(
       .collection('events')
       .doc(eventId)
       .collection('applications')
+      .orderBy('createdAt', 'desc')
       .limit(200)
       .get();
 

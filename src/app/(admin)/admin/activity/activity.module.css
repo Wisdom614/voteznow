@@ -1,0 +1,303 @@
+/* Mobile-first styles for Admin Activity & Security Explorer. */
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.statCard {
+  background: #0b111c;
+  color: #f8fafc;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 14px 15px;
+}
+
+.statCard b {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.8px;
+  color: #f3d796;
+}
+
+.statCritical b {
+  color: #f87171;
+}
+
+.statWarn b {
+  color: #fbbf24;
+}
+
+.statSecurity b {
+  color: #60a5fa;
+}
+
+.statCard span {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.filterBar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.input,
+.select {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #0e1624;
+  font-size: 13.5px;
+  padding: 10px 12px;
+  min-height: 44px;
+  outline: none;
+}
+
+.input:focus,
+.select:focus {
+  border-color: #c18d30;
+}
+
+.searchInput {
+  padding-left: 38px;
+}
+
+.dateRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dateField {
+  display: grid;
+  gap: 4px;
+}
+
+.dateField label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  background: linear-gradient(135deg, #e5be6a 0%, #c18d30 100%);
+  color: #0b111c;
+  border-radius: 9px;
+  padding: 10px 15px;
+  min-height: 44px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.exportLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #0b111c;
+  background: #0b111c;
+  color: #f3d796;
+  border-radius: 9px;
+  padding: 10px 15px;
+  min-height: 44px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bannerErr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.logCard {
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #64748b;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: grid;
+  gap: 7px;
+}
+
+.sevInfo {
+  border-left-color: #0f9d83;
+}
+
+.sevWarn {
+  border-left-color: #d97706;
+  background: #fffbeb;
+}
+
+.sevCritical {
+  border-left-color: #dc2626;
+  background: #fef2f2;
+}
+
+.logTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.logTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0e1624;
+  line-height: 1.35;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.badgeCritical {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.badgeWarn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badgeInfo {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.detailsBox {
+  margin-top: 2px;
+}
+
+.detailsBox summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  user-select: none;
+}
+
+.detailsPre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #0b111c;
+  color: #e2e8f0;
+  font-size: 11.5px;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+
+.empty {
+  text-align: center;
+  color: #64748b;
+  font-size: 13.5px;
+  padding: 28px 14px;
+  margin: 0;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+@media (min-width: 720px) {
+  .statsGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .filterBar {
+    grid-template-columns: minmax(220px, 1.8fr) 170px minmax(260px, 1.2fr) auto;
+    align-items: end;
+  }
+}

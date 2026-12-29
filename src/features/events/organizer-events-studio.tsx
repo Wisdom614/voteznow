@@ -18,7 +18,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type {
   ContestantApplicationDocument,
   ContestantDocument,
@@ -228,6 +228,66 @@ export function OrganizerEventsStudio({
 
   // Selected event editor state
   const selectedEvent = events.find((e) => e.id === selectedEventId) ?? events[0] ?? null;
+  const inFlightEventDataRef = useRef<Set<string>>(new Set());
+
+  // Lazily load contestants and applications when switching to an event that wasn't preloaded.
+  useEffect(() => {
+    const eventId = selectedEvent?.id;
+    if (!eventId) return;
+    const needsContestants = !(eventId in contestantsByEvent);
+    const needsApplications = !(eventId in applicationsByEvent);
+    if (!needsContestants && !needsApplications) return;
+    if (inFlightEventDataRef.current.has(eventId)) return;
+
+    const controller = new AbortController();
+    inFlightEventDataRef.current.add(eventId);
+
+    const loadMissing = async () => {
+      try {
+        const [contestantsRes, applicationsRes] = await Promise.all([
+          needsContestants
+            ? fetch(`/api/events/${eventId}/contestants`, { signal: controller.signal })
+            : Promise.resolve(null),
+          needsApplications
+            ? fetch(`/api/events/${eventId}/applications`, { signal: controller.signal })
+            : Promise.resolve(null),
+        ]);
+
+        if (contestantsRes?.ok) {
+          const data = (await contestantsRes.json()) as { contestants?: ContestantDocument[] };
+          if (!controller.signal.aborted && Array.isArray(data.contestants)) {
+            setContestantsByEvent((prev) =>
+              eventId in prev ? prev : { ...prev, [eventId]: data.contestants! },
+            );
+          }
+        }
+
+        if (applicationsRes?.ok) {
+          const data = (await applicationsRes.json()) as {
+            applications?: ContestantApplicationDocument[];
+          };
+          if (!controller.signal.aborted && Array.isArray(data.applications)) {
+            setApplicationsByEvent((prev) =>
+              eventId in prev ? prev : { ...prev, [eventId]: data.applications! },
+            );
+          }
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          console.error('Failed to lazily load event data:', err);
+        }
+      } finally {
+        inFlightEventDataRef.current.delete(eventId);
+      }
+    };
+
+    void loadMissing();
+
+    return () => {
+      controller.abort();
+      inFlightEventDataRef.current.delete(eventId);
+    };
+  }, [selectedEvent?.id, contestantsByEvent, applicationsByEvent]);
   const [editTitle, setEditTitle] = useState('');
   const [editSlug, setEditSlug] = useState('');
   const [editOrganizerName, setEditOrganizerName] = useState('');

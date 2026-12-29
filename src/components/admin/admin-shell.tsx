@@ -8,6 +8,8 @@ import {
   ExternalLink,
   LayoutDashboard,
   Menu,
+  Scale,
+  ShieldAlert,
   ShieldCheck,
   Trophy,
   Users,
@@ -36,6 +38,8 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
     { href: '/admin/finance', label: t('navFinance'), icon: CreditCard },
     { href: '/admin/users', label: t('navUsers'), icon: Users },
     { href: '/admin/analytics', label: t('navAnalytics'), icon: BarChart3 },
+    { href: '/admin/disputes', label: t('navDisputes'), icon: Scale },
+    { href: '/admin/activity', label: t('navActivity'), icon: ShieldAlert },
   ];
 
   return (

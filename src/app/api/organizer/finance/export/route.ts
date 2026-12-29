@@ -23,7 +23,7 @@ export async function GET() {
       query = query.where('organizerId', '==', auth.session.uid);
     }
 
-    const snap = await query.limit(500).get();
+    const snap = await query.orderBy('createdAt', 'desc').limit(500).get();
     const rows = snap.docs
       .map((doc) => {
         const d = doc.data();

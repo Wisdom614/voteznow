@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import type { UserRole } from '@/types/domain';
 import { getFirebaseAdminAuth } from '@/lib/firebase/admin';
 import { getUserProfile } from '@/lib/firebase/firestore';
+import { recordSecurityEvent } from '@/lib/services/activity';
 import { getDefaultRouteForRole, hasRole, isUserRole, roleFromToken } from './authorization';
 
 export const SESSION_COOKIE_NAME = '__session';
@@ -66,6 +67,15 @@ export async function requireApiRole(
   }
 
   if (allowedRoles && !hasRole(allowedRoles, session.role)) {
+    recordSecurityEvent({
+      action: 'security.unauthorized_access',
+      actorUid: session.uid,
+      targetType: 'role_guard',
+      targetId: allowedRoles.join(','),
+      severity: 'warn',
+      details: { userRole: session.role, requiredRoles: allowedRoles },
+      dedupeKey: `unauth:${session.uid}:${allowedRoles.join(',')}`,
+    });
     return {
       error: NextResponse.json({ error: 'Insufficient permissions.' }, { status: 403 }),
     };

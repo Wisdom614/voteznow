@@ -4,7 +4,7 @@ import {
   listEventApplications,
   submitContestantApplication,
 } from '@/lib/services/applications';
-import { getEventById } from '@/lib/services/competitions';
+import { getCachedEventById, getEventById } from '@/lib/services/competitions';
 import {
   checkRateLimit,
   getClientIp,
@@ -22,7 +22,7 @@ export async function GET(
 
   const { eventId } = await context.params;
   try {
-    const event = await getEventById(eventId);
+    const event = (await getCachedEventById(eventId)) ?? (await getEventById(eventId));
     if (!event) {
       return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
     }

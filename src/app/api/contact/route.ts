@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
     return rateLimitResponse(
       limit.retryAfterSeconds,
       'Too many messages sent. Please wait a few minutes and try again.',
+      `contact:${ip}`,
     );
   }
 

@@ -32,18 +32,27 @@ export default async function OrganizerEventsPage() {
       : Promise.resolve(null),
   ]);
 
+  const initialSelectedEvent =
+    events.find((e) => e.status === 'active') ?? events[0] ?? null;
+
   const contestantsByEvent: Record<string, ContestantDocument[]> = {};
   const applicationsByEvent: Record<string, ContestantApplicationDocument[]> = {};
-  await Promise.all(
-    events.slice(0, 5).map(async (event) => {
-      const [contestants, applications] = await Promise.all([
-        safeFetch(listEventContestants(event.id), [], `organizer.events.contestants.${event.id}`),
-        safeFetch(listEventApplications(event.id), [], `organizer.events.applications.${event.id}`),
-      ]);
-      contestantsByEvent[event.id] = contestants;
-      applicationsByEvent[event.id] = applications;
-    }),
-  );
+  if (initialSelectedEvent) {
+    const [contestants, applications] = await Promise.all([
+      safeFetch(
+        listEventContestants(initialSelectedEvent.id),
+        [],
+        `organizer.events.contestants.${initialSelectedEvent.id}`,
+      ),
+      safeFetch(
+        listEventApplications(initialSelectedEvent.id),
+        [],
+        `organizer.events.applications.${initialSelectedEvent.id}`,
+      ),
+    ]);
+    contestantsByEvent[initialSelectedEvent.id] = contestants;
+    applicationsByEvent[initialSelectedEvent.id] = applications;
+  }
 
   return (
     <OrganizerEventsStudio

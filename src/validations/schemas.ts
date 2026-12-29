@@ -522,3 +522,65 @@ export const contactInquirySchema = z.object({
     .min(10, 'Please share a few details (at least 10 characters).')
     .max(2000),
 });
+
+export const disputeCategorySchema = z.enum([
+  'missing_votes',
+  'double_charge',
+  'payout_issue',
+  'fraud_report',
+  'other',
+]);
+
+export const disputeStatusSchema = z.enum([
+  'open',
+  'investigating',
+  'resolved',
+  'rejected',
+]);
+
+export const disputeResolutionSchema = z.enum([
+  'votes_credited',
+  'already_fulfilled',
+  'provider_failed',
+  'refund_guided',
+  'payout_adjusted',
+  'invalid_claim',
+  'other',
+]);
+
+export const createDisputeSchema = z.object({
+  category: disputeCategorySchema,
+  subject: z
+    .string()
+    .trim()
+    .min(3, 'Please provide a short subject (at least 3 characters).')
+    .max(140, 'Subject cannot exceed 140 characters.'),
+  description: z
+    .string()
+    .trim()
+    .min(5, 'Please describe the dispute (at least 5 characters).')
+    .max(1500, 'Description cannot exceed 1,500 characters.'),
+  eventId: z.string().trim().max(128).optional().nullable(),
+  transactionId: z.string().trim().max(128).optional().nullable(),
+  payoutId: z.string().trim().max(128).optional().nullable(),
+  phoneLast4: z
+    .union([
+      z.string().trim().regex(/^\d{4}$/, 'Enter exactly 4 digits.'),
+      z.literal(''),
+      z.null(),
+    ])
+    .optional(),
+  reporterName: z.string().trim().max(100).optional().nullable(),
+  reporterContact: z.string().trim().max(160).optional().nullable(),
+});
+
+export const updateDisputeSchema = z.object({
+  status: disputeStatusSchema.optional(),
+  resolution: disputeResolutionSchema.nullable().optional(),
+  resolutionNote: z
+    .string()
+    .trim()
+    .max(1000, 'Resolution note cannot exceed 1,000 characters.')
+    .nullable()
+    .optional(),
+});

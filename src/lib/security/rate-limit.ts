@@ -84,7 +84,23 @@ export function getClientIp(headers: Headers): string {
 export function rateLimitResponse(
   retryAfterSeconds: number,
   message = 'Too many requests. Please wait a moment and try again.',
+  auditScope?: string,
 ): NextResponse {
+  if (auditScope) {
+    void import('@/lib/services/activity')
+      .then(({ recordSecurityEvent }) => {
+        recordSecurityEvent({
+          action: 'security.rate_limited',
+          actorUid: 'anonymous',
+          targetType: 'rate_limit',
+          targetId: auditScope,
+          severity: 'warn',
+          details: { retryAfterSeconds },
+          dedupeKey: `rl:${auditScope}`,
+        });
+      })
+      .catch(() => {});
+  }
   return NextResponse.json(
     { error: message },
     {

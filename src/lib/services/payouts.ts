@@ -181,7 +181,7 @@ const loadPayoutRequestsCached = unstable_cache(
       query = query.where('organizerId', '==', organizerKey);
     }
 
-    const snap = await query.limit(150).get();
+    const snap = await query.orderBy('createdAt', 'desc').limit(150).get();
     const items = snap.docs.map((doc) =>
       toPayoutDoc(doc.id, doc.data(), { includeSensitivePhone }),
     );
@@ -262,11 +262,19 @@ const loadOrganizerFinanceSummaryCached = unstable_cache(
   async (organizerKey: string): Promise<OrganizerFinanceSummary> => {
     const db = getFirebaseAdminFirestore();
     const ledgerQuery = organizerKey
-      ? db.collection('commissionLedger').where('organizerId', '==', organizerKey).limit(2000)
-      : db.collection('commissionLedger').limit(2000);
+      ? db
+          .collection('commissionLedger')
+          .where('organizerId', '==', organizerKey)
+          .orderBy('createdAt', 'desc')
+          .limit(2000)
+      : db.collection('commissionLedger').orderBy('createdAt', 'desc').limit(2000);
     const payoutQuery = organizerKey
-      ? db.collection('payoutRequests').where('organizerId', '==', organizerKey).limit(500)
-      : db.collection('payoutRequests').limit(500);
+      ? db
+          .collection('payoutRequests')
+          .where('organizerId', '==', organizerKey)
+          .orderBy('createdAt', 'desc')
+          .limit(500)
+      : db.collection('payoutRequests').orderBy('createdAt', 'desc').limit(500);
 
     const [ledgerSnap, payoutsSnap] = await Promise.all([ledgerQuery.get(), payoutQuery.get()]);
 

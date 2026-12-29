@@ -55,6 +55,7 @@ const loadInquiriesCached = unstable_cache(
   async (maxItems: number): Promise<InquiryDoc[]> => {
     const snap = await getFirebaseAdminFirestore()
       .collection('inquiries')
+      .orderBy('createdAt', 'desc')
       .limit(maxItems)
       .get();
 

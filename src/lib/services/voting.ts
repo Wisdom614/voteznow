@@ -802,6 +802,7 @@ const loadEventVotesCached = unstable_cache(
     const snapshot = await getFirebaseAdminFirestore()
       .collection('votes')
       .where('eventId', '==', eventId)
+      .orderBy('createdAt', 'desc')
       .limit(1000)
       .get();
 
@@ -835,15 +836,54 @@ const loadEventVotesCached = unstable_cache(
   { revalidate: 60, tags: [ADMIN_FINANCE_TAG] },
 );
 
+const loadContestantVotesCached = unstable_cache(
+  async (eventId: string, contestantId: string): Promise<VoteRecordDoc[]> => {
+    const snapshot = await getFirebaseAdminFirestore()
+      .collection('votes')
+      .where('eventId', '==', eventId)
+      .where('contestantId', '==', contestantId)
+      .orderBy('createdAt', 'desc')
+      .limit(500)
+      .get();
+
+    const items: VoteRecordDoc[] = snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        transactionId: String(data.transactionId ?? doc.id),
+        eventId: String(data.eventId ?? eventId),
+        contestantId: String(data.contestantId ?? contestantId),
+        contestantName: String(data.contestantName ?? 'Contestant'),
+        packageId: String(data.packageId ?? 'custom'),
+        packageName: String(data.packageName ?? ''),
+        votes: Number(data.votes ?? 0),
+        unitPriceFcfa: Number.isFinite(Number(data.unitPriceFcfa))
+          ? Number(data.unitPriceFcfa)
+          : undefined,
+        amountFcfa: Number(data.amountFcfa ?? 0),
+        paymentMethod: data.paymentMethod === 'orange' ? 'orange' : 'mtn',
+        voterName: (data.voterName as string | null) ?? null,
+        voterUid: (data.voterUid as string | null) ?? null,
+        mode: data.mode === 'fapshi' ? 'fapshi' : 'sandbox',
+        createdAt: toIso(data.createdAt),
+      };
+    });
+
+    items.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+    return items;
+  },
+  ['contestant-votes-raw'],
+  { revalidate: 60, tags: [ADMIN_FINANCE_TAG] },
+);
+
 export const listEventVotes = cache(
   async (
     eventId: string,
     options?: { contestantId?: string; limit?: number },
   ): Promise<VoteRecordDoc[]> => {
-    let items = await loadEventVotesCached(eventId);
-    if (options?.contestantId) {
-      items = items.filter((item) => item.contestantId === options.contestantId);
-    }
+    const items = options?.contestantId
+      ? await loadContestantVotesCached(eventId, options.contestantId)
+      : await loadEventVotesCached(eventId);
     if (options?.limit && options.limit > 0) {
       return items.slice(0, options.limit);
     }
@@ -855,7 +895,12 @@ const loadEventFinanceSummaryCached = unstable_cache(
   async (eventId: string): Promise<EventFinanceSummary> => {
     const db = getFirebaseAdminFirestore();
     const [ledgerSnap, votes] = await Promise.all([
-      db.collection('commissionLedger').where('eventId', '==', eventId).limit(2000).get(),
+      db
+        .collection('commissionLedger')
+        .where('eventId', '==', eventId)
+        .orderBy('createdAt', 'desc')
+        .limit(2000)
+        .get(),
       loadEventVotesCached(eventId),
     ]);
 
@@ -1070,7 +1115,7 @@ const loadPlatformAnalyticsSummaryCached = unstable_cache(
     const db = getFirebaseAdminFirestore();
     const [votesSnap, usersCountSnap, organizersCountSnap, eventsCountSnap] =
       await Promise.all([
-        db.collection('votes').limit(2000).get(),
+        db.collection('votes').orderBy('createdAt', 'desc').limit(2000).get(),
         db.collection('users').count().get(),
         db.collection('users').where('role', '==', 'organizer').count().get(),
         db.collection('events').count().get(),
@@ -1137,6 +1182,7 @@ export const getPlatformAnalyticsSummary = cache(
 export async function listCommissionLedger(limitCount = 500): Promise<CommissionLedgerDoc[]> {
   const snapshot = await getFirebaseAdminFirestore()
     .collection('commissionLedger')
+    .orderBy('createdAt', 'desc')
     .limit(limitCount)
     .get();
 

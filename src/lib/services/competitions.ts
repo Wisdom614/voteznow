@@ -145,7 +145,7 @@ const loadEventsCached = unstable_cache(
       query = query.where('organizerId', '==', organizerKey);
     }
 
-    const snapshot = await query.limit(100).get();
+    const snapshot = await query.orderBy('updatedAt', 'desc').limit(100).get();
     const items = snapshot.docs.map((doc) => toEventDocument(doc.id, doc.data()));
 
     return items.sort((a, b) => timestampToMs(b.updatedAt) - timestampToMs(a.updatedAt));
@@ -463,23 +463,18 @@ export async function closeCompetition(
 }
 
 /**
- * Counts pending Mobile Money transactions for an event using a single-field query
- * to avoid requiring a Firestore composite index.
+ * Counts pending Mobile Money transactions for an event using a server-side
+ * aggregation query backed by the (eventId, status) composite index.
  */
 export async function countPendingEventTransactions(eventId: string): Promise<number> {
   const db = getFirebaseAdminFirestore();
   const snapshot = await db
     .collection('paymentTransactions')
     .where('eventId', '==', eventId)
-    .select('status')
+    .where('status', '==', 'pending')
+    .count()
     .get();
-  let count = 0;
-  for (const doc of snapshot.docs) {
-    if (doc.data()?.status === 'pending') {
-      count += 1;
-    }
-  }
-  return count;
+  return snapshot.data().count;
 }
 
 /**
@@ -864,21 +859,16 @@ export async function deleteContestant(
   return result;
 }
 
-export async function findContestantForUser(
-  uid: string,
-): Promise<{ event: EventDocument; contestant: ContestantDocument } | null> {
-  const { event } = await getActiveCompetition();
-  if (!event) return null;
+export const findContestantForUser = cache(
+  async (
+    uid: string,
+  ): Promise<{ event: EventDocument; contestant: ContestantDocument } | null> => {
+    const { event } = await getActiveCompetition();
+    if (!event) return null;
 
-  const snap = await getFirebaseAdminFirestore()
-    .collection('events')
-    .doc(event.id)
-    .collection('contestants')
-    .where('userId', '==', uid)
-    .limit(1)
-    .get();
-
-  if (snap.empty) return null;
-  const doc = snap.docs[0];
-  return { event, contestant: toContestantDocument(doc.id, doc.data()) };
-}
+    const contestants = await listEventContestants(event.id);
+    const match = contestants.find((item) => item.userId === uid) ?? null;
+    if (!match) return null;
+    return { event, contestant: match };
+  },
+);
