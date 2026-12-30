@@ -1,12 +1,12 @@
 import React, { type ReactElement } from 'react';
 import {
-  POSTER_THEMES,
+  getPosterTheme,
   type PosterDisplayFont,
   type PosterFormat,
 } from '@/lib/promo/poster-themes';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
-import type { EventTemplateKey } from '@/types/domain';
+import type { EventColorPalette, EventTemplateKey } from '@/types/domain';
 
 export interface RushPosterLeader {
   name: string;
@@ -20,6 +20,7 @@ export interface RushPosterLeader {
 export interface RushPosterInput {
   mode: 'countdown' | 'standings';
   template: EventTemplateKey;
+  colorPalette?: EventColorPalette | null;
   format: PosterFormat;
   locale: 'en' | 'fr';
   eventTitle: string;
@@ -230,6 +231,7 @@ export function renderRushPosterElement(input: RushPosterInput): ReactElement {
   const {
     mode,
     template,
+    colorPalette,
     format,
     locale,
     eventTitle,
@@ -245,7 +247,7 @@ export function renderRushPosterElement(input: RushPosterInput): ReactElement {
     nowMs,
   } = input;
 
-  const theme = POSTER_THEMES[template] ?? POSTER_THEMES.royal;
+  const theme = getPosterTheme(template, colorPalette);
   const isStory = format === 'story';
   const width = 1080;
   const height = isStory ? 1920 : 1080;

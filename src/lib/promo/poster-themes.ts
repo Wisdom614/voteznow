@@ -1,5 +1,10 @@
-import type { EventTemplateKey } from '@/types/domain';
+import type { EventColorPalette, EventTemplateKey } from '@/types/domain';
 import { isAllowedCloudinaryImageUrl } from '@/lib/cloudinary/url';
+import {
+  computeResolvedPalette,
+  hexToRgba,
+  isValidHexColor,
+} from '@/lib/theme/color-palette';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 
 export type PosterFormat = 'story' | 'square';
@@ -254,6 +259,51 @@ export const POSTER_THEMES: Record<EventTemplateKey, PosterThemeSpec> = {
 };
 
 const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/;
+
+/**
+ * Applies an organiser's custom 2-color palette onto a poster theme spec while
+ * preserving WCAG AA contrast for accent text, badges, and frames.
+ */
+export function applyCustomPaletteToPosterTheme(
+  base: PosterThemeSpec,
+  palette?: EventColorPalette | null,
+): PosterThemeSpec {
+  if (
+    !palette ||
+    palette.mode !== 'custom' ||
+    !isValidHexColor(palette.primary) ||
+    !isValidHexColor(palette.accent)
+  ) {
+    return base;
+  }
+
+  const resolved = computeResolvedPalette('royal', palette);
+  return {
+    ...base,
+    bg: `linear-gradient(160deg, ${resolved.heroDeep} 0%, ${resolved.heroMid} 52%, ${resolved.heroLight} 100%)`,
+    glow: `radial-gradient(circle, ${hexToRgba(resolved.accent, 0.22)} 0%, ${hexToRgba(resolved.accent, 0.06)} 44%, rgba(0,0,0,0) 72%)`,
+    ink: '#fdfaf6',
+    muted: resolved.cssVars['--tpl-hero-muted'] ?? '#e2e8f0',
+    accent: resolved.accent,
+    secondaryAccent: resolved.accent,
+    accentInk: resolved.accentInk,
+    darkBand: resolved.heroDeep,
+    frameBorder: resolved.accent,
+    frameOuterBorder: hexToRgba(resolved.accent, 0.42),
+    frameBg: resolved.heroDeep,
+    subtleLine: hexToRgba(resolved.accent, 0.24),
+    qrInk: resolved.heroDeep,
+    isLight: false,
+  };
+}
+
+export function getPosterTheme(
+  template: EventTemplateKey,
+  palette?: EventColorPalette | null,
+): PosterThemeSpec {
+  const base = POSTER_THEMES[template] ?? POSTER_THEMES.royal;
+  return applyCustomPaletteToPosterTheme(base, palette);
+}
 
 export function toPosterPhotoUrl(
   url: string | null | undefined,

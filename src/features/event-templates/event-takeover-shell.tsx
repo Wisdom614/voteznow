@@ -173,7 +173,7 @@ export function EventTakeoverLayout({
   const accountLabel = user?.role === 'voter' ? tCommon('account') : tCommon('dashboard');
 
   return (
-    <TemplateScope template={event.template} className="ev-shell">
+    <TemplateScope template={event.template} palette={event.colorPalette} className="ev-shell">
       <header className={`ev-header${scrolled ? ' ev-header-scrolled' : ''}`}>
         <div className="site-wrap ev-header-inner">
           <Link href="/" className="ev-brand">

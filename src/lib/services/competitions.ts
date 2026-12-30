@@ -15,6 +15,7 @@ import {
   PUBLIC_COMPETITION_TAG,
   revalidatePublicCompetitionCache,
 } from '@/lib/services/public-cache';
+import { normalizeColorPalette } from '@/lib/theme/color-palette';
 import { isStopDatePassed, resolveOfficialWinners } from '@/lib/utils/event-lifecycle';
 import type {
   createContestantSchema,
@@ -49,6 +50,7 @@ function toEventDocument(id: string, data: Record<string, unknown>): EventDocume
   const mode = data.contestantRegistrationMode === 'self_apply' ? 'self_apply' : 'manual';
   return serializeTimestamps({
     ...(data as Omit<EventDocument, 'id'>),
+    colorPalette: normalizeColorPalette(data.colorPalette),
     contestantRegistrationMode: mode,
     applicationWhatsappPhone: (data.applicationWhatsappPhone as string | null | undefined) ?? null,
     votingStartsAt: (data.votingStartsAt as string | null | undefined) ?? null,
@@ -193,6 +195,7 @@ export async function createDraftEvent(
     organizerName: input.organizerName,
     description: input.description,
     template: input.template,
+    colorPalette: input.colorPalette ? normalizeColorPalette(input.colorPalette) : null,
     votingMode: input.votingMode,
     pricePerVoteFcfa: input.pricePerVoteFcfa ?? DEFAULT_PRICE_PER_VOTE_FCFA,
     resultVisibility: input.resultVisibility,

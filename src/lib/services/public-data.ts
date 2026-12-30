@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import type {
   ContestantRegistrationMode,
+  EventColorPalette,
   EventDefaultLanguage,
   EventHeroVisualMode,
   EventLogoMode,
@@ -21,6 +22,7 @@ import {
 import { getOrganizerSettings } from '@/lib/services/organizer-settings';
 import { PUBLIC_COMPETITION_TAG } from '@/lib/services/public-cache';
 import { getSafeExternalHref } from '@/lib/security/external-url';
+import { normalizeColorPalette } from '@/lib/theme/color-palette';
 import {
   getEventVotingPhase,
   isEventAcceptingApplications,
@@ -44,6 +46,7 @@ export interface PublicEvent {
   announcedWinnerIds: string[];
   votingPhase: EventVotingPhase;
   template: EventTemplateKey;
+  colorPalette: EventColorPalette | null;
   contestants: number;
   totalVotes: number;
   pricePerVoteFcfa: number;
@@ -115,6 +118,7 @@ function mapLiveEventAndContestants(
         : [],
       votingPhase: getEventVotingPhase(eventDoc),
       template: eventDoc.template,
+      colorPalette: normalizeColorPalette(eventDoc.colorPalette),
       contestants: Math.max(eventDoc.contestantCount || 0, sorted.length),
       totalVotes,
       pricePerVoteFcfa:

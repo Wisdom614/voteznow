@@ -64,6 +64,18 @@ export const eventTemplateSchema = z.enum([
   'church',
   'startup',
 ]);
+
+export const eventColorPaletteSchema = z.object({
+  mode: z.enum(['template', 'custom']),
+  primary: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Enter a valid hex color (e.g. #123c8a).'),
+  accent: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Enter a valid hex color (e.g. #eab308).'),
+});
 export const eventHeroVisualModeSchema = z.enum(['stage', 'minimal', 'poster']);
 export const eventLogoModeSchema = z.enum(['letter', 'image']);
 export const eventDefaultLanguageSchema = z.enum(['auto', 'en', 'fr']);
@@ -154,6 +166,7 @@ const baseEventSchema = z.object({
     .max(40, 'Vote button label cannot exceed 40 characters.')
     .optional()
     .nullable(),
+  colorPalette: eventColorPaletteSchema.optional().nullable(),
   rules: z
     .array(z.string().trim().min(1).max(200, 'Each rule cannot exceed 200 characters.'))
     .max(12, 'You can add up to 12 rules.')

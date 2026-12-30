@@ -1,13 +1,13 @@
 import React, { type ReactElement } from 'react';
 import {
-  POSTER_THEMES,
+  getPosterTheme,
   type PosterDisplayFont,
   type PosterFormat,
   type PosterThemeSpec,
 } from '@/lib/promo/poster-themes';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber } from '@/lib/utils/ranking';
-import type { EventTemplateKey } from '@/types/domain';
+import type { EventColorPalette, EventTemplateKey } from '@/types/domain';
 
 export interface EventPosterContestant {
   name: string;
@@ -17,6 +17,7 @@ export interface EventPosterContestant {
 
 export interface EventPosterInput {
   template: EventTemplateKey;
+  colorPalette?: EventColorPalette | null;
   format: PosterFormat;
   locale: 'en' | 'fr';
   eventTitle: string;
@@ -770,7 +771,7 @@ interface LaunchCopy {
 }
 
 function buildLaunchCopy(input: EventPosterInput): LaunchCopy {
-  const theme = POSTER_THEMES[input.template] ?? POSTER_THEMES.royal;
+  const theme = getPosterTheme(input.template, input.colorPalette);
   const isStory = input.format === 'story';
   const fmt = input.locale === 'fr' ? 'fr-FR' : 'en-US';
   const host = input.organizerName?.trim() || 'VotezNow';

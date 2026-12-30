@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
 import {
-  POSTER_THEMES,
+  getPosterTheme,
   type PosterDisplayFont,
   type PosterFormat,
   type PosterThemeSpec,
 } from '@/lib/promo/poster-themes';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
-import type { EventTemplateKey, WinnerDisplayMode } from '@/types/domain';
+import type { EventColorPalette, EventTemplateKey, WinnerDisplayMode } from '@/types/domain';
 
 export interface WinnerPosterMember {
   id: string;
@@ -22,6 +22,7 @@ export interface WinnerPosterMember {
 
 export interface WinnerPosterInput {
   template: EventTemplateKey;
+  colorPalette?: EventColorPalette | null;
   format: PosterFormat;
   locale: 'en' | 'fr';
   eventTitle: string;
@@ -876,7 +877,7 @@ function buildWinnerContext(input: WinnerPosterInput): ComputedWinnerContext {
     shortHost,
   } = input;
 
-  const theme = POSTER_THEMES[template] ?? POSTER_THEMES.royal;
+  const theme = getPosterTheme(template, input.colorPalette);
   const isStory = format === 'story';
   const width = 1080;
   const height = isStory ? 1920 : 1080;

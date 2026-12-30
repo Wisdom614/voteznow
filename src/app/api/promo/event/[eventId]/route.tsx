@@ -14,6 +14,7 @@ import {
   type EventPosterContestant,
 } from '@/lib/promo/event-poster-template';
 import { loadPosterFonts } from '@/lib/promo/poster-fonts';
+import { normalizeColorPalette } from '@/lib/theme/color-palette';
 import {
   safeEventPosterFilename,
   toPosterPhotoUrl,
@@ -158,6 +159,7 @@ export async function GET(
   const template: EventTemplateKey = VALID_TEMPLATES.has(rawTemplate)
     ? rawTemplate
     : 'royal';
+  const colorPalette = normalizeColorPalette(eventData.colorPalette);
   const eventTitle = String(eventData.title ?? 'VotezNow');
   const eventSlug = String(eventData.slug ?? eventId);
   const organizerName =
@@ -242,6 +244,7 @@ export async function GET(
 
       const element = renderWinnerPosterElement({
         template,
+        colorPalette,
         format,
         locale,
         eventTitle,
@@ -302,6 +305,7 @@ export async function GET(
       const element = renderRushPosterElement({
         mode: variant,
         template,
+        colorPalette,
         format,
         locale,
         eventTitle,
@@ -347,6 +351,7 @@ export async function GET(
     const eventUrl = `${baseOrigin}/events/${encodeURIComponent(eventSlug)}`;
     const input = {
       template,
+      colorPalette,
       format,
       locale,
       eventTitle,

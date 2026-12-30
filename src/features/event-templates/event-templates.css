@@ -4985,23 +4985,23 @@
 }
 
 .tpl-scope[data-template='startup'] .ev-brand-mark-letter {
-  background: #ff4d00;
-  color: #ffffff;
+  background: var(--tpl-accent, #ff4d00);
+  color: var(--tpl-accent-ink, #ffffff);
   border-radius: 6px;
   font-family: var(--font-jetbrains-mono), monospace;
   font-weight: 800;
 }
 
 .tpl-scope[data-template='startup'] .btn-primary {
-  background: #ff4d00;
-  border-color: #ff4d00;
-  color: #ffffff;
+  background: var(--tpl-btn-bg, #ff4d00);
+  border-color: var(--tpl-btn-bg, #ff4d00);
+  color: var(--tpl-btn-ink, #ffffff);
   border-radius: 8px;
 }
 
 .tpl-scope[data-template='startup'] .btn-primary:hover {
-  background: #e04400;
-  border-color: #e04400;
+  background: var(--tpl-accent-hover, #e04400);
+  border-color: var(--tpl-accent-hover, #e04400);
 }
 
 .startup-page {

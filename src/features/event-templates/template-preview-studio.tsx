@@ -1,10 +1,20 @@
 'use client';
 
-import { AlignCenter, ArrowRight, Image as ImageIcon, LayoutGrid, Save, Trophy } from 'lucide-react';
+import {
+  AlignCenter,
+  ArrowRight,
+  Image as ImageIcon,
+  LayoutGrid,
+  Palette,
+  Save,
+  ShieldCheck,
+  Trophy,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   ContestantDocument,
+  EventColorPalette,
   EventDocument,
   EventHeroVisualMode,
   EventTemplateKey,
@@ -12,10 +22,17 @@ import type {
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { DEFAULT_PRICE_PER_VOTE_FCFA } from '@/lib/constants/voting-packages';
 import { formatNumber } from '@/lib/i18n/locale';
+import {
+  CURATED_COLOR_PRESETS,
+  getPaletteContrastAudit,
+  isValidHexColor,
+  normalizeColorPalette,
+} from '@/lib/theme/color-palette';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import { EVENT_TEMPLATE_LIST, eventMonogram } from './registry';
 import { TemplateScope } from './template-shell';
 import { ThemeHeroArt, ThemeTicker } from './theme-art';
+import paletteStyles from './color-palette-studio.module.css';
 import orgStyles from '@/app/(organizer)/organizer/organizer-page.module.css';
 
 export function TemplatePreviewStudio({
@@ -32,6 +49,7 @@ export function TemplatePreviewStudio({
     heroVisualMode: EventHeroVisualMode;
     heroKicker: string | null;
     ctaLabel: string | null;
+    colorPalette: EventColorPalette | null;
   }) => Promise<void> | void;
 }) {
   const locale = useLocale();
@@ -48,6 +66,23 @@ export function TemplatePreviewStudio({
   const [heroKicker, setHeroKicker] = useState(event.heroKicker ?? '');
   const [ctaLabel, setCtaLabel] = useState(event.ctaLabel ?? '');
 
+  const initialNormalizedPalette = normalizeColorPalette(event.colorPalette);
+  const [paletteMode, setPaletteMode] = useState<'template' | 'custom'>(
+    initialNormalizedPalette?.mode === 'custom' ? 'custom' : 'template',
+  );
+  const [primaryHex, setPrimaryHex] = useState(
+    initialNormalizedPalette?.primary ?? CURATED_COLOR_PRESETS[0].primary,
+  );
+  const [accentHex, setAccentHex] = useState(
+    initialNormalizedPalette?.accent ?? CURATED_COLOR_PRESETS[0].accent,
+  );
+  const [primaryDraft, setPrimaryDraft] = useState(
+    initialNormalizedPalette?.primary ?? CURATED_COLOR_PRESETS[0].primary,
+  );
+  const [accentDraft, setAccentDraft] = useState(
+    initialNormalizedPalette?.accent ?? CURATED_COLOR_PRESETS[0].accent,
+  );
+
   useEffect(() => {
     setSelectedTemplate(event.template);
     setHeroVisualMode(
@@ -57,7 +92,49 @@ export function TemplatePreviewStudio({
     );
     setHeroKicker(event.heroKicker ?? '');
     setCtaLabel(event.ctaLabel ?? '');
-  }, [event.id, event.template, event.heroVisualMode, event.heroKicker, event.ctaLabel]);
+    const synced = normalizeColorPalette(event.colorPalette);
+    setPaletteMode(synced?.mode === 'custom' ? 'custom' : 'template');
+    const nextPrimary = synced?.primary ?? CURATED_COLOR_PRESETS[0].primary;
+    const nextAccent = synced?.accent ?? CURATED_COLOR_PRESETS[0].accent;
+    setPrimaryHex(nextPrimary);
+    setAccentHex(nextAccent);
+    setPrimaryDraft(nextPrimary);
+    setAccentDraft(nextAccent);
+  }, [
+    event.id,
+    event.template,
+    event.heroVisualMode,
+    event.heroKicker,
+    event.ctaLabel,
+    event.colorPalette,
+  ]);
+
+  const activePalette: EventColorPalette | null = useMemo(
+    () =>
+      paletteMode === 'custom'
+        ? { mode: 'custom', primary: primaryHex, accent: accentHex }
+        : null,
+    [paletteMode, primaryHex, accentHex],
+  );
+
+  const wcagAudit = useMemo(
+    () =>
+      paletteMode === 'custom'
+        ? getPaletteContrastAudit(selectedTemplate, {
+            primary: primaryHex,
+            accent: accentHex,
+          })
+        : null,
+    [paletteMode, selectedTemplate, primaryHex, accentHex],
+  );
+
+  const savedNormalizedPalette = normalizeColorPalette(event.colorPalette);
+  const savedMode = savedNormalizedPalette?.mode === 'custom' ? 'custom' : 'template';
+  const paletteChanged =
+    paletteMode !== savedMode ||
+    (paletteMode === 'custom' &&
+      (primaryHex !== savedNormalizedPalette?.primary ||
+        accentHex !== savedNormalizedPalette?.accent));
 
   const tplName = tTplAll(`${selectedTemplate}.name`);
   const tplStyle = tTplAll(`${selectedTemplate}.styleTag`);
@@ -76,7 +153,8 @@ export function TemplatePreviewStudio({
     selectedTemplate !== event.template ||
     heroVisualMode !== currentMode ||
     (heroKicker.trim() || null) !== (event.heroKicker ?? null) ||
-    (ctaLabel.trim() || null) !== (event.ctaLabel ?? null);
+    (ctaLabel.trim() || null) !== (event.ctaLabel ?? null) ||
+    paletteChanged;
 
   const previewName = sampleContestant?.name ?? 'Amara Ngono';
   const previewNumber = sampleContestant?.number ?? '01';
@@ -134,6 +212,7 @@ export function TemplatePreviewStudio({
               heroVisualMode,
               heroKicker: heroKicker.trim() || null,
               ctaLabel: ctaLabel.trim() || null,
+              colorPalette: activePalette,
             })
           }
           style={{ opacity: !hasChanges ? 0.6 : 1 }}
@@ -168,6 +247,175 @@ export function TemplatePreviewStudio({
             </button>
           );
         })}
+      </div>
+
+      <div className={paletteStyles.panel}>
+        <div className={paletteStyles.header}>
+          <p className={paletteStyles.title}>
+            <Palette size={15} />
+            {tOrg('paletteLabel')}
+          </p>
+          <div className={paletteStyles.modeToggle} role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={paletteMode === 'template'}
+              className={`${paletteStyles.modeBtn} ${
+                paletteMode === 'template' ? paletteStyles.modeBtnActive : ''
+              }`}
+              onClick={() => setPaletteMode('template')}
+            >
+              {tOrg('paletteTemplateDefault')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={paletteMode === 'custom'}
+              className={`${paletteStyles.modeBtn} ${
+                paletteMode === 'custom' ? paletteStyles.modeBtnActive : ''
+              }`}
+              onClick={() => setPaletteMode('custom')}
+            >
+              {tOrg('paletteCustom')}
+            </button>
+          </div>
+        </div>
+
+        <p className={paletteStyles.hint}>{tOrg('paletteHint')}</p>
+
+        <div>
+          <p className={paletteStyles.sectionLabel}>{tOrg('palettePresetsLabel')}</p>
+          <div className={paletteStyles.presetGrid}>
+            {CURATED_COLOR_PRESETS.map((preset) => {
+              const isSelected =
+                paletteMode === 'custom' &&
+                primaryHex.toLowerCase() === preset.primary.toLowerCase() &&
+                accentHex.toLowerCase() === preset.accent.toLowerCase();
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`${paletteStyles.presetBtn} ${
+                    isSelected ? paletteStyles.presetBtnActive : ''
+                  }`}
+                  onClick={() => {
+                    setPaletteMode('custom');
+                    setPrimaryHex(preset.primary);
+                    setAccentHex(preset.accent);
+                    setPrimaryDraft(preset.primary);
+                    setAccentDraft(preset.accent);
+                  }}
+                >
+                  <span className={paletteStyles.swatchPair} aria-hidden="true">
+                    <span
+                      className={paletteStyles.swatchDot}
+                      style={{ background: preset.primary }}
+                    />
+                    <span
+                      className={`${paletteStyles.swatchDot} ${paletteStyles.swatchDotAccent}`}
+                      style={{ background: preset.accent }}
+                    />
+                  </span>
+                  <span>{preset.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {paletteMode === 'custom' && (
+          <>
+            <div className={paletteStyles.pickerGrid}>
+              <div className={paletteStyles.pickerCard}>
+                <label htmlFor="palette-primary-hex">{tOrg('palettePrimary')}</label>
+                <div className={paletteStyles.pickerRow}>
+                  <input
+                    type="color"
+                    aria-label={tOrg('palettePrimary')}
+                    className={paletteStyles.colorInput}
+                    value={primaryHex}
+                    onChange={(e) => {
+                      const val = e.target.value.toLowerCase();
+                      setPrimaryHex(val);
+                      setPrimaryDraft(val);
+                    }}
+                  />
+                  <input
+                    id="palette-primary-hex"
+                    type="text"
+                    maxLength={7}
+                    className={paletteStyles.hexInput}
+                    value={primaryDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setPrimaryDraft(raw);
+                      if (isValidHexColor(raw)) {
+                        setPrimaryHex(raw.toLowerCase());
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!isValidHexColor(primaryDraft)) {
+                        setPrimaryDraft(primaryHex);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className={paletteStyles.pickerCard}>
+                <label htmlFor="palette-accent-hex">{tOrg('paletteAccent')}</label>
+                <div className={paletteStyles.pickerRow}>
+                  <input
+                    type="color"
+                    aria-label={tOrg('paletteAccent')}
+                    className={paletteStyles.colorInput}
+                    value={accentHex}
+                    onChange={(e) => {
+                      const val = e.target.value.toLowerCase();
+                      setAccentHex(val);
+                      setAccentDraft(val);
+                    }}
+                  />
+                  <input
+                    id="palette-accent-hex"
+                    type="text"
+                    maxLength={7}
+                    className={paletteStyles.hexInput}
+                    value={accentDraft}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setAccentDraft(raw);
+                      if (isValidHexColor(raw)) {
+                        setAccentHex(raw.toLowerCase());
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!isValidHexColor(accentDraft)) {
+                        setAccentDraft(accentHex);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={paletteStyles.auditRow}>
+              {wcagAudit && (
+                <span className={paletteStyles.wcagBadge}>
+                  <ShieldCheck size={14} />
+                  {tOrg('paletteWcagPass', { ratio: wcagAudit.minContrast.toFixed(1) })}
+                </span>
+              )}
+              <button
+                type="button"
+                className={paletteStyles.resetBtn}
+                onClick={() => setPaletteMode('template')}
+              >
+                {tOrg('paletteReset')}
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="tpl-hero-mode-section">
@@ -233,7 +481,11 @@ export function TemplatePreviewStudio({
           </span>
           <span>{tplUse}</span>
         </div>
-        <TemplateScope template={selectedTemplate} className="tpl-preview-canvas">
+        <TemplateScope
+          template={selectedTemplate}
+          palette={activePalette}
+          className="tpl-preview-canvas"
+        >
           <div className="tpl-preview-hero">
             <div className="tpl-hero">
               <ThemeHeroArt template={selectedTemplate} compact />

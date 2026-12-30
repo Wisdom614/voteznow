@@ -49,6 +49,12 @@ export interface UserProfile {
   updatedAt?: unknown;
 }
 
+export interface EventColorPalette {
+  mode: 'template' | 'custom';
+  primary: string;
+  accent: string;
+}
+
 export interface EventDocument {
   id: string;
   slug: string;
@@ -57,6 +63,7 @@ export interface EventDocument {
   organizerName: string;
   description: string;
   template: EventTemplateKey;
+  colorPalette?: EventColorPalette | null;
   votingMode: VotingMode;
   pricePerVoteFcfa?: number;
   resultVisibility: ResultVisibility;
