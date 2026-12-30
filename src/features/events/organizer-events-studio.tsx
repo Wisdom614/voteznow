@@ -76,7 +76,6 @@ type FeedbackState = {
 } | null;
 
 const SLUG_RE = /^[a-z0-9-]+$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function slugify(value: string): string {
   return value
@@ -220,7 +219,6 @@ export function OrganizerEventsStudio({
   const [logoMode, setLogoMode] = useState<EventLogoMode>('letter');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoLetters, setLogoLetters] = useState('');
-  const [supportEmail, setSupportEmail] = useState('');
   const [supportPhone, setSupportPhone] = useState('');
   const [registrationMode, setRegistrationMode] = useState<ContestantRegistrationMode>('manual');
   const [applicationWhatsappPhone, setApplicationWhatsappPhone] = useState(defaultWhatsappPhone);
@@ -303,7 +301,6 @@ export function OrganizerEventsStudio({
   const [editLogoUrl, setEditLogoUrl] = useState<string | null>(null);
   const [editLogoLetters, setEditLogoLetters] = useState('');
   const [editRulesText, setEditRulesText] = useState('');
-  const [editSupportEmail, setEditSupportEmail] = useState('');
   const [editSupportPhone, setEditSupportPhone] = useState('');
   const [editRegistrationMode, setEditRegistrationMode] =
     useState<ContestantRegistrationMode>('manual');
@@ -332,7 +329,6 @@ export function OrganizerEventsStudio({
     setEditLogoUrl(selectedEvent.logoUrl ?? null);
     setEditLogoLetters(selectedEvent.logoLetters ?? '');
     setEditRulesText(Array.isArray(selectedEvent.rules) ? selectedEvent.rules.join('\n') : '');
-    setEditSupportEmail(selectedEvent.supportEmail ?? '');
     setEditSupportPhone(selectedEvent.supportPhone ?? '');
     setEditRegistrationMode(
       selectedEvent.contestantRegistrationMode === 'self_apply' ? 'self_apply' : 'manual',
@@ -399,7 +395,6 @@ export function OrganizerEventsStudio({
       coverImageUrl: t('coverPosterLabel'),
       heroKicker: t('heroKickerLabel'),
       ctaLabel: t('ctaLabelField'),
-      supportEmail: t('supportEmailLabel'),
       supportPhone: t('supportPhoneLabel'),
       rules: t('rulesOptional'),
     };
@@ -461,7 +456,6 @@ export function OrganizerEventsStudio({
     logoLetters: string;
     heroKicker: string;
     ctaLabel: string;
-    supportEmail: string;
     supportPhone: string;
     rules: string[];
   }): FieldErrors => {
@@ -470,7 +464,6 @@ export function OrganizerEventsStudio({
     const trimmedSlug = values.slug.trim();
     const trimmedOrg = values.organizerName.trim();
     const trimmedDesc = values.description.trim();
-    const trimmedEmail = values.supportEmail.trim();
     const trimmedPhone = values.supportPhone.trim();
     const price = Number(values.priceRaw);
 
@@ -514,10 +507,6 @@ export function OrganizerEventsStudio({
 
     if (values.ctaLabel.trim().length > 40) {
       errs.ctaLabel = t('errCtaLabelMax');
-    }
-
-    if (trimmedEmail && !EMAIL_RE.test(trimmedEmail)) {
-      errs.supportEmail = t('errSupportEmail');
     }
 
     if (trimmedPhone.length > 30) {
@@ -572,7 +561,6 @@ export function OrganizerEventsStudio({
       logoLetters,
       heroKicker,
       ctaLabel,
-      supportEmail,
       supportPhone,
       rules,
     });
@@ -610,7 +598,7 @@ export function OrganizerEventsStudio({
           logoMode,
           logoUrl: logoMode === 'image' ? logoUrl : null,
           logoLetters: logoMode === 'letter' ? logoLetters.trim().toUpperCase() || null : null,
-          supportEmail: supportEmail.trim() || null,
+          supportEmail: null,
           supportPhone: supportPhone.trim() || null,
           contestantRegistrationMode: registrationMode,
           applicationWhatsappPhone:
@@ -658,7 +646,6 @@ export function OrganizerEventsStudio({
       setLogoMode('letter');
       setLogoUrl(null);
       setLogoLetters('');
-      setSupportEmail('');
       setSupportPhone('');
       setRegistrationMode('manual');
       setApplicationWhatsappPhone(defaultWhatsappPhone);
@@ -735,7 +722,6 @@ export function OrganizerEventsStudio({
       logoLetters: editLogoLetters,
       heroKicker: editHeroKicker,
       ctaLabel: editCtaLabel,
-      supportEmail: editSupportEmail,
       supportPhone: editSupportPhone,
       rules,
     });
@@ -764,7 +750,7 @@ export function OrganizerEventsStudio({
         logoUrl: editLogoMode === 'image' ? editLogoUrl : null,
         logoLetters: editLogoMode === 'letter' ? editLogoLetters.trim().toUpperCase().slice(0, 3) || null : null,
         rules,
-        supportEmail: editSupportEmail.trim() || null,
+        supportEmail: null,
         supportPhone: editSupportPhone.trim() || null,
         contestantRegistrationMode: editRegistrationMode,
         applicationWhatsappPhone:
@@ -1438,26 +1424,6 @@ export function OrganizerEventsStudio({
             </div>
 
             <label
-              className={`${styles.field} ${draftErrors.supportEmail ? styles.fieldInvalid : ''}`}
-              data-field="draft-supportEmail"
-            >
-              {t('supportEmailLabel')}
-              <input
-                type="email"
-                placeholder="contact@yourevent.cm"
-                value={supportEmail}
-                aria-invalid={Boolean(draftErrors.supportEmail)}
-                onChange={(e) => {
-                  setSupportEmail(e.target.value);
-                  clearFieldError(setDraftErrors, 'supportEmail');
-                }}
-              />
-              {draftErrors.supportEmail && (
-                <span className={styles.fieldError}>{draftErrors.supportEmail}</span>
-              )}
-            </label>
-
-            <label
               className={`${styles.field} ${draftErrors.supportPhone ? styles.fieldInvalid : ''}`}
               data-field="draft-supportPhone"
             >
@@ -2015,26 +1981,6 @@ export function OrganizerEventsStudio({
                     />
                   </div>
                 )}
-
-                <label
-                  className={`${styles.field} ${editErrors.supportEmail ? styles.fieldInvalid : ''}`}
-                  data-field="edit-supportEmail"
-                >
-                  {t('supportEmailLabel')}
-                  <input
-                    type="email"
-                    placeholder="contact@yourevent.cm"
-                    value={editSupportEmail}
-                    aria-invalid={Boolean(editErrors.supportEmail)}
-                    onChange={(e) => {
-                      setEditSupportEmail(e.target.value);
-                      clearFieldError(setEditErrors, 'supportEmail');
-                    }}
-                  />
-                  {editErrors.supportEmail && (
-                    <span className={styles.fieldError}>{editErrors.supportEmail}</span>
-                  )}
-                </label>
 
                 <label
                   className={`${styles.field} ${editErrors.supportPhone ? styles.fieldInvalid : ''}`}

@@ -393,7 +393,7 @@ export async function initializeVoteTransaction(
       const redirectUrl = `${baseOrigin}/vote/${encodeURIComponent(
         transaction.contestantId,
       )}?tx=${encodeURIComponent(transaction.id)}`;
-      const fallbackEmail = options?.voterEmail?.trim() || 'voter@voteznow.app';
+      const fallbackEmail = options?.voterEmail?.trim() || 'vote@krenux.com';
 
       try {
         const hosted = await initiateFapshiHostedCheckout({

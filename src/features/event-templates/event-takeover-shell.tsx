@@ -397,18 +397,13 @@ export function EventTakeoverLayout({
 
               <div className="ev-footer-col">
                 <b>{tNav('supportHeading')}</b>
-                {event.supportEmail && (
-                  <a href={`mailto:${event.supportEmail}`} className="ev-footer-contact-link">
-                    <Mail size={13} aria-hidden="true" /> {event.supportEmail}
-                  </a>
-                )}
+                <a href="mailto:vote@krenux.com" className="ev-footer-contact-link">
+                  <Mail size={13} aria-hidden="true" /> vote@krenux.com
+                </a>
                 {event.supportPhone && (
                   <span className="ev-footer-phone">
                     <Phone size={13} aria-hidden="true" /> {event.supportPhone}
                   </span>
-                )}
-                {!event.supportEmail && !event.supportPhone && (
-                  <Link href="/contact">{tNav('contactOrganiser')}</Link>
                 )}
                 <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
               </div>
