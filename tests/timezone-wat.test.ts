@@ -6,6 +6,7 @@ import {
   isoToWatDatetimeLocal,
   watDatetimeLocalToIso,
 } from '../src/lib/i18n/locale';
+import { daysUntilClose } from '../src/lib/services/public-data';
 
 describe('Cameroon WAT (Africa/Douala) timezone helpers', () => {
   it('uses Africa/Douala as canonical app timezone', () => {
@@ -46,5 +47,18 @@ describe('Cameroon WAT (Africa/Douala) timezone helpers', () => {
 
   it('formats short dates on the WAT calendar day', () => {
     expect(formatShortDate('2026-12-31T23:30:00.000Z', 'en')).toBe('1 Jan 2027');
+  });
+
+  it('computes daysUntilClose with Math.floor to match the live countdown timer', () => {
+    const now = Date.parse('2026-12-30T09:41:00.000Z');
+    const target15d13h = new Date(now + (15 * 24 + 13) * 3_600_000 + 18 * 60_000).toISOString();
+    expect(daysUntilClose(target15d13h, now)).toBe('15');
+
+    const target5h = new Date(now + 5 * 3_600_000).toISOString();
+    expect(daysUntilClose(target5h, now)).toBe('00');
+
+    const past = new Date(now - 3_600_000).toISOString();
+    expect(daysUntilClose(past, now)).toBe('00');
+    expect(daysUntilClose(null, now)).toBe('—');
   });
 });

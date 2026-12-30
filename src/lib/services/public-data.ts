@@ -330,10 +330,10 @@ export function formatClosesAt(iso: string | null, locale = 'en'): string {
   return formatShortDate(iso, locale);
 }
 
-export function daysUntilClose(iso: string | null): string {
+export function daysUntilClose(iso: string | null, nowMs: number = Date.now()): string {
   if (!iso) return '—';
   const target = new Date(iso).getTime();
   if (Number.isNaN(target)) return '—';
-  const diffDays = Math.max(0, Math.ceil((target - Date.now()) / (1000 * 60 * 60 * 24)));
+  const diffDays = Math.max(0, Math.floor((target - nowMs) / (1000 * 60 * 60 * 24)));
   return String(diffDays).padStart(2, '0');
 }
