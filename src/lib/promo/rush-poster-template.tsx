@@ -4,6 +4,7 @@ import {
   type PosterDisplayFont,
   type PosterFormat,
 } from '@/lib/promo/poster-themes';
+import { KrenuxPromoCredit } from '@/lib/promo/krenux-badge';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import type { EventColorPalette, EventTemplateKey } from '@/types/domain';
@@ -213,8 +214,35 @@ function RushQrCard({
         <div style={{ display: 'flex', fontSize: isStory ? '18px' : '15px', fontWeight: 500, color: '#475569' }}>
           {rateLine}
         </div>
-        <div style={{ display: 'flex', fontSize: isStory ? '16px' : '14px', fontWeight: 700, color: '#64748b' }}>
-          {displayRoute}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            width: '100%',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              fontSize: isStory ? '16px' : '14px',
+              fontWeight: 700,
+              color: '#64748b',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {displayRoute}
+          </div>
+          <KrenuxPromoCredit
+            size={isStory ? 18 : 15}
+            variant="light"
+            label="krenux.com"
+            color="#64748b"
+            fontSize={isStory ? 15 : 12}
+            clipId="krenux-rush-qr"
+          />
         </div>
       </div>
     </div>

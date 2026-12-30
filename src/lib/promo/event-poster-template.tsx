@@ -5,6 +5,7 @@ import {
   type PosterFormat,
   type PosterThemeSpec,
 } from '@/lib/promo/poster-themes';
+import { KrenuxPromoCredit, renderKrenuxMarkSvg } from '@/lib/promo/krenux-badge';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 import type { EventColorPalette, EventTemplateKey } from '@/types/domain';
@@ -594,8 +595,36 @@ function LaunchQrCard({
         <div style={{ display: 'flex', fontSize: isStory ? '19px' : '16px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>
           {rateLine}
         </div>
-        <div style={{ display: 'flex', fontSize: isStory ? '17px' : '15px', fontWeight: 700, color: '#64748b', marginTop: '2px' }}>
-          {displayRoute}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            marginTop: '2px',
+            width: '100%',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              fontSize: isStory ? '17px' : '15px',
+              fontWeight: 700,
+              color: '#64748b',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {displayRoute}
+          </div>
+          <KrenuxPromoCredit
+            size={isStory ? 20 : 16}
+            variant="light"
+            label="krenux.com"
+            color="#64748b"
+            fontSize={isStory ? 16 : 13}
+            clipId="krenux-launch-qr"
+          />
         </div>
       </div>
     </div>
@@ -1703,7 +1732,9 @@ export function renderVenueA4PosterElement(input: EventPosterInput): ReactElemen
           style={{
             display: 'flex',
             width: '100%',
+            alignItems: 'center',
             justifyContent: 'center',
+            gap: '10px',
             borderTop: '1px solid rgba(11,53,41,0.1)',
             paddingTop: '22px',
             fontSize: '19px',
@@ -1712,7 +1743,8 @@ export function renderVenueA4PosterElement(input: EventPosterInput): ReactElemen
             letterSpacing: '0.02em',
           }}
         >
-          {footerText}
+          {renderKrenuxMarkSvg({ size: 22, variant: 'light', clipId: 'krenux-venue-a4' })}
+          <div style={{ display: 'flex' }}>{footerText}</div>
         </div>
       </div>
     </div>

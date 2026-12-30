@@ -4,13 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ArrowRight,
-  ArrowUp,
   ChevronDown,
   LayoutDashboard,
   Mail,
   Menu,
   Phone,
-  ShieldCheck,
   UserRound,
   X,
 } from 'lucide-react';
@@ -23,6 +21,9 @@ import { optimizeCloudinaryUrl } from '@/lib/cloudinary/url';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
 import { getClientSessionUser, peekClientSessionUser } from '@/lib/auth/client-session';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
+import { KrenuxMark } from '@/components/shared/krenux-mark';
+import { FloatingCornerAction } from '@/components/shared/floating-corner-action';
+import { buildWhatsappUrl } from '@/lib/utils/whatsapp';
 import { SignOutButton } from '@/features/auth/sign-out-button';
 import { eventMonogram } from './registry';
 import { TemplateScope } from './template-shell';
@@ -88,6 +89,10 @@ export function EventTakeoverLayout({
   const [accountOpen, setAccountOpen] = useState(false);
   const [user, setUser] = useState<SessionSummary | null>(() => peekClientSessionUser() ?? null);
   const accountRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement | null>(null);
+  const whatsappHref = event.supportPhone
+    ? buildWhatsappUrl(event.supportPhone, `Hello, I have a question about ${event.title}.`)
+    : null;
   const termPlural = tTpl('contestantPlural');
   const hasRules = event.rules.length > 0;
   const isLightHeader = event.template === 'church';
@@ -359,7 +364,7 @@ export function EventTakeoverLayout({
 
       {children}
 
-      <footer className="ev-footer">
+      <footer ref={footerRef} className="ev-footer">
         <div className="site-wrap">
           <div className="ev-footer-inner">
             <div className="ev-footer-brand">
@@ -376,6 +381,9 @@ export function EventTakeoverLayout({
                   organizer: event.organizer,
                 })}
               </p>
+              <p className="ev-footer-meta">
+                {tNav('mtnMomoShort')} · {tNav('orangeMoneyShort')} · {tNav('serverVerifiedVotes')}
+              </p>
             </div>
 
             <div className="ev-footer-cols">
@@ -388,41 +396,29 @@ export function EventTakeoverLayout({
               </div>
 
               <div className="ev-footer-col">
-                <b>{tNav('contactInfo')}</b>
+                <b>{tNav('supportHeading')}</b>
                 {event.supportEmail && (
-                  <a
-                    href={`mailto:${event.supportEmail}`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <Mail size={13} /> {event.supportEmail}
+                  <a href={`mailto:${event.supportEmail}`} className="ev-footer-contact-link">
+                    <Mail size={13} aria-hidden="true" /> {event.supportEmail}
                   </a>
                 )}
                 {event.supportPhone && (
                   <span className="ev-footer-phone">
-                    <Phone size={13} /> {event.supportPhone}
+                    <Phone size={13} aria-hidden="true" /> {event.supportPhone}
                   </span>
                 )}
                 {!event.supportEmail && !event.supportPhone && (
                   <Link href="/contact">{tNav('contactOrganiser')}</Link>
                 )}
+                <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
+              </div>
+
+              <div className="ev-footer-col">
+                <b>{tNav('legalHeading')}</b>
                 <Link href="/privacy">{tNav('privacy')}</Link>
                 <Link href="/terms">{tNav('terms')}</Link>
               </div>
             </div>
-          </div>
-
-          <div className="ev-footer-trust" aria-label={tNav('secureMobileMoney')}>
-            <span className="ev-footer-trust-badge">
-              <ShieldCheck size={14} aria-hidden="true" />
-              <span>{tNav('secureMobileMoney')}</span>
-            </span>
-            <span className="ev-footer-trust-rails">
-              <span>{tNav('mtnMomoShort')}</span>
-              <i aria-hidden="true">·</i>
-              <span>{tNav('orangeMoneyShort')}</span>
-              <i aria-hidden="true">·</i>
-              <span>{tNav('serverVerifiedVotes')}</span>
-            </span>
           </div>
 
           <div className="ev-footer-bottom">
@@ -441,22 +437,20 @@ export function EventTakeoverLayout({
                 aria-label={tNav('poweredByKrenuxAria')}
               >
                 <span>{tNav('poweredByKrenuxPrefix')}</span>
-                <strong>KRENUX</strong>
+                <KrenuxMark size={14} variant="current" />
+                <strong>Krenux</strong>
               </a>
-              <Link href="/sign-in">{tNav('organiserSignIn')}</Link>
-              <button
-                type="button"
-                className="ev-back-top"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                aria-label={tNav('backToTop')}
-              >
-                <ArrowUp size={13} aria-hidden="true" />
-                <span>{tNav('backToTop')}</span>
-              </button>
             </span>
           </div>
         </div>
       </footer>
+
+      <FloatingCornerAction
+        footerRef={footerRef}
+        whatsappHref={whatsappHref}
+        whatsappLabel={tNav('contactOrganiser')}
+        backToTopLabel={tNav('backToTop')}
+      />
     </TemplateScope>
   );
 }

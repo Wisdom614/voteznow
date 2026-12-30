@@ -6,6 +6,7 @@ import {
   type PosterMotif,
   type PosterThemeSpec,
 } from '@/lib/promo/poster-themes';
+import { KrenuxPromoCredit } from '@/lib/promo/krenux-badge';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 import type { EventTemplateKey } from '@/types/domain';
@@ -688,13 +689,33 @@ function CompactQrCard({
         <div
           style={{
             display: 'flex',
-            fontSize: qrSize >= 150 ? '18px' : '14px',
-            fontWeight: 700,
-            color: '#64748b',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
             marginTop: '2px',
+            width: '100%',
           }}
         >
-          {shortHost}
+          <div
+            style={{
+              display: 'flex',
+              fontSize: qrSize >= 150 ? '18px' : '14px',
+              fontWeight: 700,
+              color: '#64748b',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {shortHost}
+          </div>
+          <KrenuxPromoCredit
+            size={qrSize >= 150 ? 19 : 15}
+            variant="light"
+            label="krenux.com"
+            color="#64748b"
+            fontSize={qrSize >= 150 ? 15 : 12}
+            clipId="krenux-cand-qr"
+          />
         </div>
       </div>
     </div>

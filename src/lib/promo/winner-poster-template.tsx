@@ -5,6 +5,7 @@ import {
   type PosterFormat,
   type PosterThemeSpec,
 } from '@/lib/promo/poster-themes';
+import { KrenuxPromoCredit } from '@/lib/promo/krenux-badge';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber, formatOrdinalRank } from '@/lib/utils/ranking';
 import type { EventColorPalette, EventTemplateKey, WinnerDisplayMode } from '@/types/domain';
@@ -826,12 +827,32 @@ function VerifiedResultsFooter({
         <div
           style={{
             display: 'flex',
-            fontSize: isStory ? '17px' : '14px',
-            fontWeight: 500,
-            color: '#64748b',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            width: '100%',
           }}
         >
-          {displayRoute}
+          <div
+            style={{
+              display: 'flex',
+              fontSize: isStory ? '17px' : '14px',
+              fontWeight: 500,
+              color: '#64748b',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {displayRoute}
+          </div>
+          <KrenuxPromoCredit
+            size={isStory ? 18 : 15}
+            variant="light"
+            label="krenux.com"
+            color="#64748b"
+            fontSize={isStory ? 15 : 12}
+            clipId="krenux-winner-qr"
+          />
         </div>
       </div>
       <div style={{ display: 'flex', width: `${qrSize}px`, height: `${qrSize}px`, flexShrink: 0 }}>

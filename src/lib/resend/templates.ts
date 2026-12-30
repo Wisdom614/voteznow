@@ -116,7 +116,7 @@ function renderEmailShell({
           <tr>
             <td style="padding:18px 32px;background-color:#f8fafc;border-top:1px solid #e2e8f0;">
               <p style="margin:0;font-size:11.5px;line-height:1.6;color:#64748b;">
-                VotezNow &middot; <a href="${KRENUX_URL}" style="color:#475569;text-decoration:none;font-weight:600;">${poweredLine}</a> &middot; <a href="mailto:${SUPPORT_EMAIL}" style="color:#475569;text-decoration:none;">${SUPPORT_EMAIL}</a>
+                VotezNow &middot; <a href="${KRENUX_URL}" style="color:#475569;text-decoration:none;font-weight:600;"><img src="https://vote.krenux.com/brand/krenux-symbol-light-512.png" alt="Krenux" width="14" height="14" style="display:inline-block;vertical-align:-2px;margin-right:5px;border:0;" />${poweredLine} (krenux.com)</a> &middot; <a href="mailto:${SUPPORT_EMAIL}" style="color:#475569;text-decoration:none;">${SUPPORT_EMAIL}</a>
               </p>
             </td>
           </tr>

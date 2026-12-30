@@ -1,4 +1,5 @@
 import React, { type ReactElement } from 'react';
+import { KrenuxPromoCredit, renderKrenuxMarkSvg } from '@/lib/promo/krenux-badge';
 import {
   POSTER_THEMES,
   toPosterPhotoUrl,
@@ -681,13 +682,23 @@ export function renderContestantOgCard(input: ContestantOgInput): ReactElement {
           <div
             style={{
               display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
               fontSize: '20px',
               fontWeight: 700,
               letterSpacing: '0.04em',
               color: theme.muted,
             }}
           >
-            VotezNow
+            <div style={{ display: 'flex' }}>VotezNow ·</div>
+            <KrenuxPromoCredit
+              size={20}
+              variant={theme.isLight ? 'light' : 'dark'}
+              label="Krenux"
+              color={theme.muted}
+              fontSize={18}
+              clipId="krenux-og-cand"
+            />
           </div>
         </div>
       </div>
@@ -907,8 +918,25 @@ export function renderEventOgCard(input: EventOgInput): ReactElement {
             >
               {cta}
             </div>
-            <div style={{ display: 'flex', fontSize: '18px', fontWeight: 700, color: theme.muted }}>
-              VotezNow
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '18px',
+                fontWeight: 700,
+                color: theme.muted,
+              }}
+            >
+              <div style={{ display: 'flex' }}>VotezNow ·</div>
+              <KrenuxPromoCredit
+                size={18}
+                variant={theme.isLight ? 'light' : 'dark'}
+                label="Krenux"
+                color={theme.muted}
+                fontSize={17}
+                clipId="krenux-og-winner"
+              />
             </div>
           </div>
         </div>
@@ -1121,8 +1149,25 @@ export function renderEventOgCard(input: EventOgInput): ReactElement {
           >
             {ctaLabel}
           </div>
-          <div style={{ display: 'flex', fontSize: '19px', fontWeight: 700, color: theme.muted }}>
-            VotezNow
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '19px',
+              fontWeight: 700,
+              color: theme.muted,
+            }}
+          >
+            <div style={{ display: 'flex' }}>VotezNow ·</div>
+            <KrenuxPromoCredit
+              size={19}
+              variant={theme.isLight ? 'light' : 'dark'}
+              label="Krenux"
+              color={theme.muted}
+              fontSize={18}
+              clipId="krenux-og-event"
+            />
           </div>
         </div>
       </div>
@@ -1257,6 +1302,23 @@ export function renderFallbackOgCard(
         }}
       >
         {subtitle}
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '38px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          color: 'rgba(255,253,248,0.78)',
+          fontSize: '18px',
+          fontWeight: 500,
+          letterSpacing: '0.06em',
+        }}
+      >
+        <div style={{ display: 'flex' }}>Powered by</div>
+        {renderKrenuxMarkSvg({ size: 22, variant: 'dark', clipId: 'krenux-og-fallback' })}
+        <div style={{ display: 'flex', fontWeight: 700, color: '#fffdf8' }}>Krenux · krenux.com</div>
       </div>
     </div>
   );

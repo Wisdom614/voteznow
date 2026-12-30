@@ -1,3 +1,4 @@
+import { KrenuxMark } from './krenux-mark';
 import styles from './page-skeleton.module.css';
 
 export function PageSkeleton({
@@ -31,6 +32,7 @@ export function PageSkeleton({
         <p className={styles.loaderLabel}>
           <span>VOTEZNOW</span>
           <i aria-hidden="true">·</i>
+          <KrenuxMark size={14} variant="dark" />
           <strong>KRENUX</strong>
         </p>
       </div>

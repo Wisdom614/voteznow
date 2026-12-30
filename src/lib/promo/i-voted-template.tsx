@@ -1,6 +1,7 @@
 import React, { type ReactElement } from 'react';
 import { sanitizeVoterDisplayName } from '@/lib/promo/captions';
 import { IVOTED_SIGNATURE_THEME } from '@/lib/promo/i-voted-themes';
+import { KrenuxPromoCredit } from '@/lib/promo/krenux-badge';
 import { buildQrSvgData } from '@/lib/promo/qr-svg';
 import { formatContestantNumber } from '@/lib/utils/ranking';
 
@@ -830,14 +831,34 @@ export function renderIVotedCardElement(input: IVotedCardInput): ReactElement {
             <div
               style={{
                 display: 'flex',
-                fontSize: '18px',
-                fontWeight: 700,
-                color: theme.gold,
-                letterSpacing: '0.04em',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
                 marginTop: '4px',
+                width: '100%',
               }}
             >
-              {`${shortHost} · VotezNow`}
+              <div
+                style={{
+                  display: 'flex',
+                  fontSize: '18px',
+                  fontWeight: 700,
+                  color: theme.gold,
+                  letterSpacing: '0.04em',
+                  overflow: 'hidden',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {`${shortHost} · VotezNow`}
+              </div>
+              <KrenuxPromoCredit
+                size={18}
+                variant="light"
+                label="krenux.com"
+                color={theme.muted}
+                fontSize={15}
+                clipId="krenux-ivoted"
+              />
             </div>
           </div>
         </div>

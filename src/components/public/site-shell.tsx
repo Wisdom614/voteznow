@@ -4,12 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ArrowRight,
-  ArrowUp,
   ChevronDown,
   LayoutDashboard,
   Mail,
   Menu,
-  ShieldCheck,
   UserRound,
   X,
 } from 'lucide-react';
@@ -19,6 +17,8 @@ import type { UserRole } from '@/types/domain';
 import { getDefaultRouteForRole } from '@/lib/auth/authorization';
 import { getClientSessionUser, peekClientSessionUser } from '@/lib/auth/client-session';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
+import { KrenuxMark } from '@/components/shared/krenux-mark';
+import { FloatingCornerAction } from '@/components/shared/floating-corner-action';
 import { SignOutButton } from '@/features/auth/sign-out-button';
 
 type NavbarUser = {
@@ -298,12 +298,17 @@ export function Navbar({ emptyState = false }: { emptyState?: boolean }) {
 
 export function Footer() {
   const tNav = useTranslations('nav');
+  const tCommon = useTranslations('common');
+  const footerRef = useRef<HTMLElement | null>(null);
   return (
-    <footer className="site-footer">
+    <footer ref={footerRef} className="site-footer">
       <div className="site-wrap footer-grid">
         <div className="footer-brand">
           <Logo />
           <p>{tNav('footerTagline')}</p>
+          <p className="footer-meta">
+            {tNav('mtnMomoShort')} · {tNav('orangeMoneyShort')} · {tNav('serverVerifiedVotes')}
+          </p>
           <a className="footer-email" href="mailto:vote@krenux.com">
             <Mail size={14} aria-hidden="true" />
             <span>vote@krenux.com</span>
@@ -320,28 +325,20 @@ export function Footer() {
             <b>{tNav('companyHeading')}</b>
             <Link href="/about">{tNav('aboutUs')}</Link>
             <Link href="/contact">{tNav('contact')}</Link>
+            <Link href="/sign-in">{tCommon('signIn')}</Link>
+          </div>
+          <div>
+            <b>{tNav('legalHeading')}</b>
             <Link href="/privacy">{tNav('privacy')}</Link>
             <Link href="/terms">{tNav('terms')}</Link>
           </div>
         </div>
       </div>
-      <div className="site-wrap footer-trust-bar" aria-label={tNav('secureMobileMoney')}>
-        <span className="footer-trust-badge">
-          <ShieldCheck size={14} aria-hidden="true" />
-          <span>{tNav('secureMobileMoney')}</span>
-        </span>
-        <span className="footer-trust-rails">
-          <span>{tNav('mtnMomoShort')}</span>
-          <i aria-hidden="true">·</i>
-          <span>{tNav('orangeMoneyShort')}</span>
-          <i aria-hidden="true">·</i>
-          <span>{tNav('serverVerifiedVotes')}</span>
-        </span>
-      </div>
       <div className="site-wrap footer-bottom">
         <span className="footer-brand-credit">
           <span>© {new Date().getUTCFullYear()} VotezNow.</span>
-          <i aria-hidden="true">·</i>
+        </span>
+        <div className="footer-bottom-right">
           <a
             href="https://krenux.com"
             target="_blank"
@@ -350,25 +347,15 @@ export function Footer() {
             aria-label={tNav('poweredByKrenuxAria')}
           >
             <span>{tNav('poweredByKrenuxPrefix')}</span>
-            <strong>KRENUX</strong>
+            <KrenuxMark size={15} variant="dark" />
+            <strong>Krenux</strong>
           </a>
-        </span>
-        <div className="footer-bottom-right">
-          <span>
-            <Link href="/privacy">{tNav('privacy')}</Link> ·{' '}
-            <Link href="/terms">{tNav('terms')}</Link>
-          </span>
-          <button
-            type="button"
-            className="footer-back-top"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-label={tNav('backToTop')}
-          >
-            <ArrowUp size={13} aria-hidden="true" />
-            <span>{tNav('backToTop')}</span>
-          </button>
         </div>
       </div>
+      <FloatingCornerAction
+        footerRef={footerRef}
+        backToTopLabel={tNav('backToTop')}
+      />
     </footer>
   );
 }
