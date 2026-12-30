@@ -19,6 +19,7 @@ export function TemplateScope({
   return (
     <div
       data-template={safeTemplate}
+      data-custom-palette={customVars ? 'true' : undefined}
       className={classes}
       style={customVars as CSSProperties | undefined}
     >

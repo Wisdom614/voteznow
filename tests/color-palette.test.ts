@@ -83,6 +83,22 @@ describe('computeResolvedPalette adversarial WCAG AA matrix', () => {
       }
     }
   });
+
+  it('preserves distinct organiser primary colors and flips ink dynamically for bright vs dark primaries', () => {
+    const blue = computeResolvedPalette('royal', { primary: '#1d4ed8', accent: '#eab308' });
+    const red = computeResolvedPalette('royal', { primary: '#b91c1c', accent: '#f5c451' });
+    const green = computeResolvedPalette('royal', { primary: '#059669', accent: '#facc15' });
+    const gold = computeResolvedPalette('royal', { primary: '#facc15', accent: '#0f172a' });
+
+    expect(blue.heroMid).toBe('#1d4ed8');
+    expect(red.heroMid).toBe('#b91c1c');
+    expect(green.heroMid).toBe('#059669');
+    expect(gold.heroMid).toBe('#facc15');
+
+    expect(blue.cssVars['--tpl-hero-ink']).toBe('#ffffff');
+    expect(gold.cssVars['--tpl-hero-ink']).toBe('#0b111c');
+    expect(new Set([blue.heroMid, red.heroMid, green.heroMid, gold.heroMid]).size).toBe(4);
+  });
 });
 
 describe('palette schema, CSS vars, and poster theme integration', () => {

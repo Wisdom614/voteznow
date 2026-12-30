@@ -38,14 +38,14 @@ export interface ResolvedPaletteResult {
 export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export const CURATED_COLOR_PRESETS: ColorPreset[] = [
-  { id: 'ub-royal', name: 'UB Royal Blue', primary: '#123c8a', accent: '#eab308' },
-  { id: 'cameroon-emerald', name: 'Emerald Gold', primary: '#0b5d3b', accent: '#f5b82e' },
-  { id: 'imperial-crimson', name: 'Imperial Crimson', primary: '#7a1632', accent: '#f0c46c' },
+  { id: 'ub-royal', name: 'UB Royal Blue', primary: '#1d4ed8', accent: '#eab308' },
+  { id: 'cameroon-emerald', name: 'Emerald Gold', primary: '#059669', accent: '#facc15' },
+  { id: 'imperial-crimson', name: 'Imperial Crimson', primary: '#b91c1c', accent: '#f5c451' },
   { id: 'obsidian-brass', name: 'Obsidian Brass', primary: '#181c26', accent: '#d4a355' },
-  { id: 'electric-violet', name: 'Electric Violet', primary: '#3b1c7a', accent: '#e879f9' },
-  { id: 'terracotta-gold', name: 'Terracotta Gold', primary: '#7c2d12', accent: '#fbbf24' },
-  { id: 'cobalt-cyan', name: 'Cobalt Signal', primary: '#0f2942', accent: '#22d3ee' },
-  { id: 'forest-coral', name: 'Forest Coral', primary: '#133a2c', accent: '#ff6b4a' },
+  { id: 'electric-violet', name: 'Electric Violet', primary: '#6d28d9', accent: '#e879f9' },
+  { id: 'terracotta-gold', name: 'Terracotta Gold', primary: '#c2410c', accent: '#fbbf24' },
+  { id: 'cobalt-cyan', name: 'Cobalt Signal', primary: '#0369a1', accent: '#22d3ee' },
+  { id: 'forest-coral', name: 'Forest Coral', primary: '#0f766e', accent: '#ff6b4a' },
 ];
 
 export function isValidHexColor(value: unknown): value is string {
@@ -288,32 +288,44 @@ export function computeResolvedPalette(
     aHsl.l > 55 ? aHsl.l - 8 : aHsl.l + 8,
   );
 
-  // Dark canvas theme (Spotlight)
+  // Dark canvas theme (Spotlight) — rich dark stage reflecting the true primary hue
   if (template === 'spotlight') {
-    const heroDeep = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 62), 6);
-    const heroMid = hslToHex(pHsl.h, clampBetween(pHsl.s, 16, 66), 12);
-    const heroLight = hslToHex(pHsl.h, clampBetween(pHsl.s, 18, 68), 18);
-    const pageBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 12, 48), 6);
-    const cardBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 48), 11);
-    const sectionAlt = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 52), 9);
-    const heroInk = '#f8fafc';
-    const heroMuted = ensureContrast(hslToHex(pHsl.h, 24, 82), heroMid, 4.5);
+    const heroMid = hslToHex(
+      pHsl.h,
+      clampBetween(pHsl.s, 24, 88),
+      clampBetween(pHsl.l, 16, 34),
+    );
+    const heroDeep = hslToHex(pHsl.h, clampBetween(pHsl.s, 20, 82), 9);
+    const heroLight = hslToHex(
+      pHsl.h,
+      clampBetween(pHsl.s, 28, 90),
+      clampBetween(pHsl.l + 10, 24, 42),
+    );
+    const pageBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 52), 7);
+    const cardBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 16, 52), 12);
+    const sectionAlt = hslToHex(pHsl.h, clampBetween(pHsl.s, 16, 56), 10);
+    const heroInk = pickReadableInk(heroMid, '#0b111c', '#f8fafc');
+    const heroMuted = ensureContrast(
+      heroInk === '#f8fafc' ? hslToHex(pHsl.h, 24, 86) : hslToHex(pHsl.h, 24, 24),
+      heroMid,
+      4.5,
+    );
     const btnBg = accent;
     const btnInk = pickReadableInk(btnBg);
     const kickerInk = ensureContrast(accent, heroMid, 4.5);
     const link = ensureContrast(accent, cardBg, 4.5);
-    const border = hslToHex(pHsl.h, clampBetween(pHsl.s, 12, 40), 22);
-    const statMuted = ensureContrast(hslToHex(pHsl.h, 18, 72), cardBg, 4.5);
+    const border = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 44), 24);
+    const statMuted = ensureContrast(hslToHex(pHsl.h, 20, 74), cardBg, 4.5);
 
     const cssVars: Record<string, string> = {
-      '--tpl-hero-bg': `radial-gradient(circle at 78% 24%, ${hexToRgba(accent, 0.24)}, transparent 46%), linear-gradient(155deg, ${heroDeep} 0%, ${heroMid} 56%, ${heroLight} 100%)`,
+      '--tpl-hero-bg': `radial-gradient(circle at 78% 24%, ${hexToRgba(accent, 0.28)}, transparent 46%), linear-gradient(155deg, ${heroDeep} 0%, ${heroMid} 56%, ${heroLight} 100%)`,
       '--tpl-hero-ink': heroInk,
       '--tpl-hero-muted': heroMuted,
       '--tpl-accent': accent,
       '--tpl-accent-hover': accentHover,
       '--tpl-accent-ink': accentInk,
       '--tpl-link': link,
-      '--tpl-soft': hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 42), 16),
+      '--tpl-soft': hslToHex(pHsl.h, clampBetween(pHsl.s, 16, 46), 17),
       '--tpl-border': border,
       '--tpl-card-bg': cardBg,
       '--tpl-card-ink': '#f8fafc',
@@ -326,18 +338,19 @@ export function computeResolvedPalette(
       '--tpl-emblem-ring': hexToRgba(accent, 0.55),
       '--tpl-poster-bg': `linear-gradient(145deg, ${heroLight}, ${heroDeep})`,
       '--tpl-badge-bg': hexToRgba(heroDeep, 0.92),
-      '--tpl-badge-ink': kickerInk,
+      '--tpl-badge-ink': ensureContrast(accent, heroDeep, 4.5),
       '--tpl-kicker-ink': kickerInk,
       '--tpl-page-bg': pageBg,
       '--tpl-page-ink': '#f8fafc',
       '--tpl-muted-ink': heroMuted,
       '--tpl-section-alt': sectionAlt,
       '--tpl-nav-bg': hexToRgba(heroDeep, 0.95),
-      '--tpl-nav-border': hexToRgba(accent, 0.28),
+      '--tpl-nav-border': hexToRgba(accent, 0.34),
       '--tpl-nav-ink': '#f8fafc',
-      '--tpl-nav-muted': heroMuted,
+      '--tpl-nav-muted': '#cbd5e1',
       '--tpl-footer-bg': heroDeep,
-      '--tpl-footer-border': hexToRgba(accent, 0.28),
+      '--tpl-footer-ink': '#f8fafc',
+      '--tpl-footer-border': hexToRgba(accent, 0.3),
     };
 
     return {
@@ -367,113 +380,59 @@ export function computeResolvedPalette(
     };
   }
 
-  // Light sunlit canvas theme (Church)
-  if (template === 'church') {
-    const heroLight = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 28), 96);
-    const heroMid = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 24), 94);
-    const heroDeep = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 48), 14);
-    const pageBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 22), 95);
-    const cardBg = '#fdfcf9';
-    const heroInk = hslToHex(pHsl.h, clampBetween(pHsl.s, 12, 34), 12);
-    const heroMuted = ensureContrast(hslToHex(pHsl.h, 14, 34), heroMid, 4.5);
-    const btnBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 16, 56), 17);
-    const btnInk = pickReadableInk(btnBg);
-    const kickerInk = ensureContrast(accent, heroMid, 4.5);
-    const link = ensureContrast(rawPrimary, cardBg, 4.5);
-    const border = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 26), 84);
-    const soft = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 28), 92);
-
-    const cssVars: Record<string, string> = {
-      '--tpl-hero-bg': `radial-gradient(circle at 50% 8%, #ffffff 0%, ${hexToRgba(heroLight, 0)} 56%), linear-gradient(180deg, ${heroLight} 0%, ${heroMid} 100%)`,
-      '--tpl-hero-ink': heroInk,
-      '--tpl-hero-muted': heroMuted,
-      '--tpl-hero-chip-bg': hexToRgba(heroInk, 0.05),
-      '--tpl-hero-chip-border': hexToRgba(accent, 0.45),
-      '--tpl-hero-line': hexToRgba(accent, 0.32),
-      '--tpl-accent': accent,
-      '--tpl-accent-hover': accentHover,
-      '--tpl-accent-ink': accentInk,
-      '--tpl-link': link,
-      '--tpl-soft': soft,
-      '--tpl-border': border,
-      '--tpl-card-bg': cardBg,
-      '--tpl-card-ink': heroInk,
-      '--tpl-btn-bg': btnBg,
-      '--tpl-btn-ink': btnInk,
-      '--tpl-stat-bg': cardBg,
-      '--tpl-stat-ink': heroInk,
-      '--tpl-stat-muted': heroMuted,
-      '--tpl-emblem-bg': `radial-gradient(circle at 30% 25%, ${accentHover}, ${accent})`,
-      '--tpl-emblem-ring': hexToRgba(accent, 0.52),
-      '--tpl-poster-bg': `linear-gradient(145deg, ${btnBg}, ${heroDeep})`,
-      '--tpl-badge-bg': hexToRgba(heroDeep, 0.92),
-      '--tpl-badge-ink': ensureContrast(accent, heroDeep, 4.5),
-      '--tpl-kicker-ink': kickerInk,
-      '--tpl-page-bg': pageBg,
-      '--tpl-page-ink': heroInk,
-      '--tpl-muted-ink': heroMuted,
-      '--tpl-section-alt': heroDeep,
-      '--tpl-nav-bg': hexToRgba(cardBg, 0.95),
-      '--tpl-nav-border': hexToRgba(accent, 0.36),
-      '--tpl-nav-ink': heroInk,
-      '--tpl-nav-muted': heroMuted,
-      '--tpl-footer-bg': heroDeep,
-      '--tpl-footer-border': hexToRgba(accent, 0.4),
-    };
-
-    return {
-      primary: rawPrimary,
-      accent,
-      heroDeep,
-      heroMid,
-      heroLight,
-      accentHover,
-      accentInk,
-      btnBg,
-      btnInk,
-      kickerInk,
-      link,
-      cssVars,
-      audit: buildAudit({
-        heroInk,
-        heroMid,
-        btnInk,
-        btnBg,
-        accentInk,
-        accent,
-        link,
-        cardBg,
-        kickerInk,
-      }),
-    };
-  }
-
-  // Standard dark-hero + light-body themes (Royal, Champion, Campus, Prestige, Traditional, Startup)
-  const heroDeep = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 68), 10);
-  const heroMid = hslToHex(pHsl.h, clampBetween(pHsl.s, 16, 72), 18);
-  const heroLight = hslToHex(pHsl.h, clampBetween(pHsl.s, 18, 72), 25);
-  const pageBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 26), 96);
-  const soft = hslToHex(pHsl.h, clampBetween(pHsl.s, 10, 32), 93);
-  const border = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 26), 85);
-  const sectionAlt = hslToHex(pHsl.h, clampBetween(pHsl.s, 8, 28), 92);
-  const cardBg = '#ffffff';
+  // Standard + Church templates — preserve the organiser's EXACT chosen primary color
+  // in heroMid and dynamically switch ink between dark (#0b111c) and white (#ffffff).
+  const heroMid = rawPrimary;
+  const heroDeep = hslToHex(
+    pHsl.h,
+    clampBetween(pHsl.s, 8, 92),
+    clampBetween(pHsl.l - 12, 6, 86),
+  );
+  const heroLight = hslToHex(
+    pHsl.h,
+    clampBetween(pHsl.s + 4, 8, 96),
+    clampBetween(pHsl.l + 10, 14, 96),
+  );
+  const heroInk = pickReadableInk(heroMid, '#0b111c', '#ffffff');
+  const heroMuted = ensureContrast(
+    heroInk === '#ffffff' ? hslToHex(pHsl.h, 24, 88) : hslToHex(pHsl.h, 24, 24),
+    heroMid,
+    4.5,
+  );
+  const navInk = pickReadableInk(heroDeep, '#0b111c', '#f8fafc');
+  const navMuted = ensureContrast(
+    navInk === '#f8fafc' ? '#cbd5e1' : '#334155',
+    heroDeep,
+    4.5,
+  );
+  const pageBg = hslToHex(pHsl.h, clampBetween(pHsl.s * 0.4, 6, 34), 96);
+  const soft = hslToHex(pHsl.h, clampBetween(pHsl.s * 0.5, 8, 40), 91);
+  const border = hslToHex(pHsl.h, clampBetween(pHsl.s * 0.35, 8, 30), 82);
+  const sectionAlt = hslToHex(pHsl.h, clampBetween(pHsl.s * 0.45, 8, 36), 92);
+  const cardBg = template === 'church' ? '#fdfcf9' : '#ffffff';
   const cardInk = '#0f172a';
   const mutedInk = '#475569';
-  const heroInk = '#ffffff';
-  const heroMuted = ensureContrast(hslToHex(pHsl.h, 24, 86), heroMid, 4.5);
   const btnBg =
-    template === 'startup'
+    contrastRatio(accent, heroMid) >= 2.2
       ? accent
-      : hslToHex(pHsl.h, clampBetween(pHsl.s, 18, 70), clampBetween(pHsl.l, 18, 28));
+      : pickReadableInk(heroMid, '#0f172a', '#ffffff');
   const btnInk = pickReadableInk(btnBg);
   const kickerInk = ensureContrast(accent, heroMid, 4.5);
   const link = ensureContrast(rawPrimary, cardBg, 4.5);
-  const footerBg = hslToHex(pHsl.h, clampBetween(pHsl.s, 14, 60), 8);
+  const badgeBg = heroDeep;
+  const badgeInk = ensureContrast(accent, heroDeep, 4.5);
 
   const cssVars: Record<string, string> = {
-    '--tpl-hero-bg': `linear-gradient(145deg, ${heroDeep} 0%, ${heroMid} 56%, ${heroLight} 100%)`,
+    '--tpl-hero-bg':
+      template === 'church'
+        ? `radial-gradient(circle at 50% 8%, ${hexToRgba(heroLight, 0.55)} 0%, ${hexToRgba(heroMid, 0)} 58%), linear-gradient(155deg, ${heroDeep} 0%, ${heroMid} 56%, ${heroLight} 100%)`
+        : `linear-gradient(145deg, ${heroDeep} 0%, ${heroMid} 56%, ${heroLight} 100%)`,
     '--tpl-hero-ink': heroInk,
     '--tpl-hero-muted': heroMuted,
+    '--tpl-hero-chip-bg':
+      heroInk === '#ffffff' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(11, 17, 28, 0.08)',
+    '--tpl-hero-chip-border': hexToRgba(accent, 0.52),
+    '--tpl-hero-line': hexToRgba(accent, 0.36),
     '--tpl-accent': accent,
     '--tpl-accent-hover': accentHover,
     '--tpl-accent-ink': accentInk,
@@ -488,23 +447,24 @@ export function computeResolvedPalette(
     '--tpl-stat-ink': cardInk,
     '--tpl-stat-muted': mutedInk,
     '--tpl-emblem-bg': `radial-gradient(circle at 30% 28%, ${accentHover}, ${accent})`,
-    '--tpl-emblem-ring': hexToRgba(accent, 0.55),
+    '--tpl-emblem-ring': hexToRgba(accent, 0.58),
     '--tpl-poster-bg': `linear-gradient(145deg, ${heroLight}, ${heroDeep})`,
-    '--tpl-badge-bg': hexToRgba(heroDeep, 0.92),
-    '--tpl-badge-ink': ensureContrast(accent, heroDeep, 4.5),
+    '--tpl-badge-bg': badgeBg,
+    '--tpl-badge-ink': badgeInk,
     '--tpl-kicker-ink': kickerInk,
     '--tpl-page-bg': pageBg,
     '--tpl-page-ink': cardInk,
     '--tpl-muted-ink': mutedInk,
     '--tpl-section-alt': sectionAlt,
-    '--tpl-nav-bg': hexToRgba(heroDeep, 0.95),
-    '--tpl-nav-border': hexToRgba(accent, 0.3),
-    '--tpl-nav-ink': '#f8fafc',
-    '--tpl-nav-muted': heroMuted,
-    '--tpl-footer-bg': footerBg,
-    '--tpl-footer-border': hexToRgba(accent, 0.25),
+    '--tpl-nav-bg': hexToRgba(heroDeep, 0.96),
+    '--tpl-nav-border': hexToRgba(accent, 0.34),
+    '--tpl-nav-ink': navInk,
+    '--tpl-nav-muted': navMuted,
+    '--tpl-footer-bg': heroDeep,
+    '--tpl-footer-ink': navInk,
+    '--tpl-footer-border': hexToRgba(accent, 0.32),
     '--tpl-band-bg': heroDeep,
-    '--tpl-band-ink': '#f8fafc',
+    '--tpl-band-ink': navInk,
   };
 
   return {
