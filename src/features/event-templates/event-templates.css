@@ -6546,6 +6546,50 @@
   color: var(--tpl-kicker-ink);
 }
 
+.tpl-scope[data-custom-palette='true'] .ev-cd-inline {
+  background: #0b111c;
+  border-color: var(--tpl-accent-mid);
+  color: #f8fafc;
+}
+
+.tpl-scope[data-custom-palette='true'] .ev-cd-inline-label {
+  color: var(--tpl-accent-on-dark);
+}
+
+.tpl-scope[data-custom-palette='true'] .ev-cd-inline-time b {
+  color: #ffffff;
+}
+
+.tpl-scope[data-custom-palette='true'] .ev-cd-inline-time small,
+.tpl-scope[data-custom-palette='true'] .ev-cd-sep {
+  color: #cbd5e1;
+  opacity: 0.9;
+}
+
+.tpl-scope[data-custom-palette='true'] .ev-stage-card {
+  background: rgba(11, 17, 28, 0.9);
+  border-color: var(--tpl-accent-mid);
+  color: #f8fafc;
+}
+
+.tpl-scope[data-custom-palette='true'] .ev-cd-unit {
+  background: rgba(11, 17, 28, 0.86);
+  border-color: var(--tpl-accent-mid);
+}
+
+.tpl-scope[data-custom-palette='true'] .ev-cd-unit b {
+  color: #ffffff;
+}
+
+.tpl-scope[data-custom-palette='true'] .ev-cd-unit span {
+  color: var(--tpl-accent-on-dark);
+}
+
+.tpl-scope[data-template='campus'][data-custom-palette='true'] .tpl-ticker {
+  background: var(--tpl-btn-bg);
+  color: var(--tpl-btn-ink);
+}
+
 .tpl-scope[data-custom-palette='true'] .tpl-stats-band {
   background: var(--tpl-stat-bg);
   background-image: none;
